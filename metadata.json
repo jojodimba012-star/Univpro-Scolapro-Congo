@@ -1,0 +1,6 @@
+{
+  "name": "UnivPro — ScolaPro Congo",
+  "description": "Application de gestion scolaire et universitaire complète pour écoles et instituts au Congo (ISBFT, Lycée Excellence, École Primaire Moto Moto).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
