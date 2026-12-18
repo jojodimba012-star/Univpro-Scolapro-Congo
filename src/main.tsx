@@ -1,14 +1,27 @@
 import {createRoot} from 'react-dom/client';
-import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 
-// Enregistre le Service Worker pour l'utilisation hors ligne après la 1ère ouverture
-registerSW({
-  immediate: true,
-  onOfflineReady() {
-    console.info('UnivPro est prêt pour une utilisation hors ligne.');
-  },
-});
+// Enregistre le Service Worker /sw.js pour l'installation PWA et l'utilisation hors ligne
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('/sw.js', {scope: '/'})
+      .then((registration) => {
+        registration.addEventListener('updatefound', () => {
+          const installing = registration.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+              console.info('Nouvelle version UnivPro disponible.');
+            }
+          });
+        });
+      })
+      .catch((error) => {
+        console.warn("Échec d'enregistrement du Service Worker :", error);
+      });
+  });
+}
 
 createRoot(document.getElementById('root')!).render(<App />);
