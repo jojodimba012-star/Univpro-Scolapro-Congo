@@ -145,7 +145,11 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                       </span>
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-300">
-                      Parent / Tuteur : {app.parentName} ({app.parentPhone})
+                      Sexe / Genre :{' '}
+                      <strong className="text-[#0A1931] dark:text-white">
+                        {app.gender === 'F' ? 'Féminin' : 'Masculin'}
+                      </strong>{' '}
+                      · Parent / Tuteur : {app.parentName} ({app.parentPhone})
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                       Frais d'inscription payés :{' '}

@@ -50,7 +50,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
   const [academicYear, setAcademicYear] = useState('2026 - 2027');
   const [lastName, setLastName] = useState('');
   const [firstName, setFirstName] = useState('');
-  const [gender, setGender] = useState<'M' | 'F'>('M');
+  const [gender, setGender] = useState<'M' | 'F' | ''>('');
   const [birthDate, setBirthDate] = useState('2008-05-15');
   const [parentName, setParentName] = useState('');
   const [parentPhone, setParentPhone] = useState('+242 06 ');
@@ -70,6 +70,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
     setFiliere(defs.filiere);
     setDesiredClassId(defs.classId);
     setTuitionFee(defs.tuitionFee);
+    setGender('');
     setAcademicYear('2026 - 2027');
     setRegistrationFeePaid(25000);
     setPaymentMethod('Espèces');
@@ -116,6 +117,10 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
       setError('Veuillez remplir le nom, le prénom, le parent/tuteur et le téléphone.');
       return;
     }
+    if (gender !== 'M' && gender !== 'F') {
+      setError('Veuillez sélectionner le sexe / genre (Masculin ou Féminin).');
+      return;
+    }
     if (!desiredClassId && schoolClasses.length > 0) {
       setError('Veuillez sélectionner une classe.');
       return;
@@ -155,6 +160,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
     setResultInfo(null);
     setLastName('');
     setFirstName('');
+    setGender('');
     setParentName('');
     setParentPhone('+242 06 ');
     setPhoto(undefined);
@@ -203,7 +209,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
               </span>
               .{' '}
               {resultInfo.validated
-                ? `L'élève ${lastName.toUpperCase()} ${firstName} apparaît désormais dans la liste des étudiants de ${activeSchoolObj?.shortName}.`
+                ? `L'élève ${lastName.toUpperCase()} ${firstName} (${gender === 'F' ? 'Féminin' : 'Masculin'}) apparaît désormais dans la liste des étudiants de ${activeSchoolObj?.shortName}.`
                 : 'Vous pourrez valider ce dossier à tout moment depuis la page Inscriptions.'}
             </p>
             <button
@@ -259,19 +265,45 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Genre *
-                </label>
-                <select
-                  value={gender}
-                  onChange={(e) => setGender(e.target.value as 'M' | 'F')}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
-                >
-                  <option value="M">Masculin</option>
-                  <option value="F">Féminin</option>
-                </select>
-              </div>
+              <fieldset className="min-w-0">
+                <legend className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Sexe / Genre *
+                </legend>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {(
+                    [
+                      {value: 'M', label: 'Masculin'},
+                      {value: 'F', label: 'Féminin'},
+                    ] as const
+                  ).map((option) => {
+                    const selected = gender === option.value;
+                    return (
+                      <label
+                        key={option.value}
+                        className={`flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl border text-sm font-semibold cursor-pointer select-none touch-manipulation transition-colors ${
+                          selected
+                            ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] border-[#D4AF37]'
+                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-[#0A1931]/50 dark:hover:border-[#D4AF37]/50'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="registration-gender"
+                          value={option.value}
+                          required
+                          checked={selected}
+                          onChange={() => {
+                            setGender(option.value);
+                            setError('');
+                          }}
+                          className="accent-[#D4AF37] w-4 h-4 shrink-0"
+                        />
+                        <span>{option.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Date de naissance *

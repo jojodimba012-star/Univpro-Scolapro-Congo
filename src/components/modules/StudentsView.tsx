@@ -67,7 +67,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   const [matricule, setMatricule] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [gender, setGender] = useState<'M' | 'F'>('M');
+  const [gender, setGender] = useState<'M' | 'F' | ''>('');
   const [birthDate, setBirthDate] = useState('2007-01-15');
   const [classId, setClassId] = useState('');
   const [parentName, setParentName] = useState('');
@@ -75,6 +75,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   const [totalFeeDue, setTotalFeeDue] = useState(250000);
   const [totalFeePaid, setTotalFeePaid] = useState(0);
   const [photo, setPhoto] = useState<string | undefined>(undefined);
+  const [formError, setFormError] = useState('');
 
   const openCreateModal = () => {
     const targetSchool = db.schools.find((s) => s.id === activeSchool.id) ?? db.schools[0];
@@ -86,7 +87,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
     );
     setFirstName('');
     setLastName('');
-    setGender('M');
+    setGender('');
     setBirthDate('2008-03-15');
     setClassId(firstClass?.id ?? '');
     setParentName('');
@@ -94,6 +95,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
     setTotalFeeDue(firstClass?.annualFee ?? 200000);
     setTotalFeePaid(0);
     setPhoto(undefined);
+    setFormError('');
     setIsModalOpen(true);
   };
 
@@ -104,6 +106,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
     setFirstName(st.firstName);
     setLastName(st.lastName);
     setGender(st.gender);
+    setFormError('');
     setBirthDate(st.birthDate);
     setClassId(st.classId);
     setParentName(st.parentName);
@@ -128,7 +131,14 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firstName.trim() || !lastName.trim() || !classId) return;
+    if (!firstName.trim() || !lastName.trim() || !classId) {
+      setFormError('Veuillez remplir le nom, le prénom et la classe.');
+      return;
+    }
+    if (gender !== 'M' && gender !== 'F') {
+      setFormError('Veuillez sélectionner le sexe / genre (Masculin ou Féminin).');
+      return;
+    }
     onSaveStudent({
       id: editingStudent?.id ?? `st-${Date.now()}`,
       schoolId,
@@ -145,7 +155,9 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       totalFeePaid: Number(totalFeePaid) || 0,
       enrollmentDate: editingStudent?.enrollmentDate ?? new Date().toISOString().slice(0, 10),
       status: 'Actif',
+      registrationStatus: editingStudent?.registrationStatus,
     });
+    setFormError('');
     setIsModalOpen(false);
   };
 
@@ -246,7 +258,13 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                         {st.registrationStatus ?? 'Validée'}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">{st.matricule}</div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <span className="font-mono">{st.matricule}</span>
+                      <span>·</span>
+                      <span className="font-semibold text-[#0A1931] dark:text-slate-200">
+                        {st.gender === 'F' ? 'Féminin' : 'Masculin'}
+                      </span>
+                    </div>
                     <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                       {cls?.name ?? 'Classe non définie'} · {st.parentPhone}
                     </div>
@@ -331,6 +349,11 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              {formError && (
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-medium">
+                  {formError}
+                </div>
+              )}
               {isSuperAdminAllMode && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -382,6 +405,46 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                   />
                 </div>
               </div>
+
+              <fieldset className="min-w-0">
+                <legend className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Sexe / Genre *
+                </legend>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {(
+                    [
+                      {value: 'M', label: 'Masculin'},
+                      {value: 'F', label: 'Féminin'},
+                    ] as const
+                  ).map((option) => {
+                    const selected = gender === option.value;
+                    return (
+                      <label
+                        key={option.value}
+                        className={`flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl border text-sm font-semibold cursor-pointer select-none touch-manipulation transition-colors ${
+                          selected
+                            ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] border-[#D4AF37]'
+                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-[#0A1931]/50 dark:hover:border-[#D4AF37]/50'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="student-gender"
+                          value={option.value}
+                          required
+                          checked={selected}
+                          onChange={() => {
+                            setGender(option.value);
+                            setFormError('');
+                          }}
+                          className="accent-[#D4AF37] w-4 h-4 shrink-0"
+                        />
+                        <span>{option.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
