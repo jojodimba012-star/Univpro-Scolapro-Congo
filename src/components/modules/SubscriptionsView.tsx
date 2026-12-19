@@ -22,9 +22,10 @@ import type {
 } from '../../types';
 import {formatDateFR, formatFCFA} from '../../utils/pdfGenerator';
 import {
+  addDaysToISODate,
   addMonthsToISODate,
   computeDaysRemaining,
-  getEffectiveSubscriptionStatus,
+  getSubscriptionAccessInfo,
 } from '../../utils/storage';
 
 interface SubscriptionsViewProps {
@@ -55,16 +56,17 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   const [monthlyAmount, setMonthlyAmount] = useState<number>(75000);
   const [installFeeStatus, setInstallFeeStatus] =
     useState<SubscriptionInstallStatus>('Non payé');
+  const [installFeeAmount, setInstallFeeAmount] = useState<number>(100000);
 
   if (role !== 'super_admin') {
     return (
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-red-200 dark:border-red-900 p-8 text-center space-y-3">
         <Lock className="w-10 h-10 text-red-600 dark:text-red-400 mx-auto" />
         <h2 className="text-lg font-bold text-[#0A1931] dark:text-white">
-          Accès réservé au CEO / Super Administrateur
+          Accès réservé au Pasteur Josué (Super Administrateur)
         </h2>
         <p className="text-sm text-slate-600 dark:text-slate-300">
-          La gestion des abonnements UnivPro est inaccessible aux directeurs, enseignants et secrétaires.
+          Seul le Pasteur Josué peut gérer et activer les abonnements UnivPro / ScolaPro.
         </p>
       </div>
     );
@@ -73,13 +75,22 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   const subscriptions = db.subscriptions ?? [];
 
   const enriched = subscriptions.map((sub) => {
-    const effectiveStatus = getEffectiveSubscriptionStatus(sub);
-    const daysRemaining = computeDaysRemaining(sub.endDate);
-    return {...sub, effectiveStatus, daysRemaining};
+    const access = getSubscriptionAccessInfo(sub);
+    return {
+      ...sub,
+      effectiveStatus: access.effectiveStatus,
+      daysRemaining: access.daysRemaining,
+      activeEndDate: access.activeEndDate,
+      isTrial: access.isTrial,
+    };
   });
 
+  const trialList = enriched.filter((s) => s.effectiveStatus === 'En Essai');
   const expiringSoon = enriched.filter(
-    (s) => s.effectiveStatus === 'Actif' && s.daysRemaining > 0 && s.daysRemaining <= 7
+    (s) =>
+      (s.effectiveStatus === 'Actif' || s.effectiveStatus === 'En Essai') &&
+      s.daysRemaining > 0 &&
+      s.daysRemaining <= 7
   );
   const expiredList = enriched.filter((s) => s.effectiveStatus === 'Expiré');
   const blockedList = enriched.filter((s) => s.effectiveStatus === 'Bloqué');
@@ -87,57 +98,72 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   const filtered = enriched.filter((s) => {
     if (statusFilter === 'all') return true;
     if (statusFilter === 'expiring7') {
-      return s.effectiveStatus === 'Actif' && s.daysRemaining > 0 && s.daysRemaining <= 7;
+      return (
+        (s.effectiveStatus === 'Actif' || s.effectiveStatus === 'En Essai') &&
+        s.daysRemaining > 0 &&
+        s.daysRemaining <= 7
+      );
     }
     return s.effectiveStatus === statusFilter;
   });
 
-  const handleValidate = (sub: SchoolSubscription) => {
-    const today = new Date().toISOString().slice(0, 10);
-    const months = sub.planDuration === '9 mois' ? 9 : sub.planDuration === 'Trimestriel' ? 3 : 1;
-    const validEnd =
-      computeDaysRemaining(sub.endDate) > 0 ? sub.endDate : addMonthsToISODate(today, months);
-    onUpdateSubscription({
-      ...sub,
-      status: 'Actif',
-      endDate: validEnd,
-    });
-  };
+  const getBaseSub = (sub: SchoolSubscription): SchoolSubscription =>
+    subscriptions.find((item) => item.id === sub.id) ?? sub;
 
-  const handleExtend = (sub: SchoolSubscription, months: 1 | 3 | 9) => {
-    const nextPlan: SubscriptionPlanDuration =
-      months === 9 ? '9 mois' : months === 3 ? 'Trimestriel' : 'Mensuel';
-    const nextEnd = addMonthsToISODate(sub.endDate, months);
+  const handleActivate = (sub: SchoolSubscription, months: 1 | 12) => {
+    const baseSub = getBaseSub(sub);
+    const access = getSubscriptionAccessInfo(baseSub);
+    const today = new Date().toISOString().slice(0, 10);
+    const currentEnd = baseSub.paidEndDate || baseSub.endDate;
+    const baseDate =
+      access.effectiveStatus === 'Actif' && computeDaysRemaining(currentEnd) > 0
+        ? currentEnd
+        : today;
+    const nextEnd = addMonthsToISODate(baseDate, months);
+    const nextPlan: SubscriptionPlanDuration = months === 12 ? 'Annuel' : 'Mensuel';
     onUpdateSubscription({
-      ...sub,
+      ...baseSub,
       planDuration: nextPlan,
+      paidEndDate: nextEnd,
       endDate: nextEnd,
       status: 'Actif',
     });
   };
 
   const handleBlock = (sub: SchoolSubscription) => {
+    const baseSub = getBaseSub(sub);
     onUpdateSubscription({
-      ...sub,
+      ...baseSub,
       status: 'Bloqué',
     });
   };
 
   const handleUnblock = (sub: SchoolSubscription) => {
+    const baseSub = getBaseSub(sub);
     const today = new Date().toISOString().slice(0, 10);
-    const nextEnd =
-      computeDaysRemaining(sub.endDate) > 0 ? sub.endDate : addMonthsToISODate(today, 1);
+    const nextEnd = addMonthsToISODate(today, 1);
     onUpdateSubscription({
-      ...sub,
+      ...baseSub,
       status: 'Actif',
+      planDuration: baseSub.planDuration === 'Annuel' ? 'Annuel' : 'Mensuel',
+      paidEndDate: nextEnd,
       endDate: nextEnd,
     });
   };
 
   const handleToggleInstallFee = (sub: SchoolSubscription) => {
+    const baseSub = getBaseSub(sub);
     onUpdateSubscription({
-      ...sub,
-      installFeeStatus: sub.installFeeStatus === 'Payé' ? 'Non payé' : 'Payé',
+      ...baseSub,
+      installFeeStatus: baseSub.installFeeStatus === 'Payé' ? 'Non payé' : 'Payé',
+    });
+  };
+
+  const handleUpdateInstallAmount = (sub: SchoolSubscription, nextAmount: number) => {
+    const baseSub = getBaseSub(sub);
+    onUpdateSubscription({
+      ...baseSub,
+      installFeeAmount: Math.max(0, nextAmount),
     });
   };
 
@@ -145,7 +171,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
     e.preventDefault();
     if (!schoolName.trim() || !directorName.trim() || !phone.trim()) return;
     const today = new Date().toISOString().slice(0, 10);
-    const months = planDuration === '9 mois' ? 9 : planDuration === 'Trimestriel' ? 3 : 1;
+    const trialEnd = addDaysToISODate(today, 14);
     onAddSubscription({
       id: `sub-${Date.now()}`,
       schoolName: schoolName.trim(),
@@ -156,30 +182,35 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
       studentCount: Number(studentCount) || 50,
       monthlyAmount: Number(monthlyAmount) || 50000,
       installFeeStatus,
+      installFeeAmount: Math.max(0, Number(installFeeAmount) || 0),
       startDate: today,
-      endDate: addMonthsToISODate(today, months),
-      status: 'En attente',
+      endDate: trialEnd,
+      trialStartDate: today,
+      trialEndDate: trialEnd,
+      status: 'En Essai',
     });
     setSchoolName('');
     setDirectorName('');
     setPhone('+242 06 ');
+    setInstallFeeAmount(100000);
+    setInstallFeeStatus('Non payé');
     setIsAddOpen(false);
   };
 
   return (
     <div className="space-y-6">
-      {/* En-tête CEO */}
+      {/* En-tête Super Admin — Pasteur Josué */}
       <div className="bg-[#0A1931] text-white rounded-2xl p-5 sm:p-6 border-b-4 border-[#D4AF37] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D4AF37]">
             <Crown className="w-4 h-4" />
-            <span>Espace CEO - Super Administrateur</span>
+            <span>Pasteur Josué · Super Administrateur</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold mt-1">
-            Gestion des Abonnements - Écoles et Instituts
+            Abonnements &amp; Périodes d'Essai (14 jours)
           </h2>
           <p className="text-xs text-slate-300 mt-1">
-            Contrôlez les accès, validez les paiements, prolongez les durées et surveillez les échéances.
+            Seul le Pasteur Josué active les abonnements (Mensuel / Annuel) et suit les frais d'installation.
           </p>
         </div>
         <button
@@ -188,7 +219,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
           className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#D4AF37] text-[#0A1931] text-sm font-bold hover:bg-[#E5C158] transition-colors shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Ajouter un établissement</span>
+          <span>Nouvel établissement (Essai 14 j)</span>
         </button>
       </div>
 
@@ -255,10 +286,10 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                   </span>
                   <button
                     type="button"
-                    onClick={() => handleExtend(s, 1)}
-                    className="px-2 py-1 rounded bg-[#0A1931] text-[#D4AF37] font-bold text-[11px] shrink-0 cursor-pointer"
+                    onClick={() => handleActivate(s, 1)}
+                    className="px-2 py-1 rounded bg-[#0A1931] text-[#D4AF37] font-bold text-[13px] shrink-0 cursor-pointer"
                   >
-                    +1 mois
+                    Activer 1 mois
                   </button>
                 </li>
               ))}
@@ -294,7 +325,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleUnblock(s)}
-                    className="px-2 py-1 rounded bg-emerald-700 text-white font-bold text-[11px] shrink-0 cursor-pointer"
+                    className="px-2 py-1 rounded bg-emerald-700 text-white font-bold text-[13px] shrink-0 cursor-pointer"
                   >
                     Débloquer
                   </button>
@@ -309,13 +340,10 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
       <div className="flex flex-wrap gap-2">
         {[
           {id: 'all', label: `Tous (${enriched.length})`},
+          {id: 'En Essai', label: `En Essai (${trialList.length})`},
           {
             id: 'Actif',
             label: `Actifs (${enriched.filter((s) => s.effectiveStatus === 'Actif').length})`,
-          },
-          {
-            id: 'En attente',
-            label: `En attente (${enriched.filter((s) => s.effectiveStatus === 'En attente').length})`,
           },
           {id: 'expiring7', label: `Expire ≤ 7 jours (${expiringSoon.length})`},
           {id: 'Expiré', label: `Expirés (${expiredList.length})`},
@@ -339,14 +367,115 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
         })}
       </div>
 
-      {/* Liste complète des abonnements clients */}
+      {/* Tableau récapitulatif rapide pour le Pasteur Josué */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#0A1931] text-[#D4AF37] text-xs uppercase tracking-wide">
+                <th className="py-3.5 px-4 font-bold whitespace-nowrap">Établissement</th>
+                <th className="py-3.5 px-4 font-bold whitespace-nowrap">Statut</th>
+                <th className="py-3.5 px-4 font-bold whitespace-nowrap">Jours restants</th>
+                <th className="py-3.5 px-4 font-bold whitespace-nowrap">Fin</th>
+                <th className="py-3.5 px-4 font-bold whitespace-nowrap">Installation</th>
+                <th className="py-3.5 px-4 font-bold whitespace-nowrap text-right">Activation</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+              {filtered.map((sub) => {
+                const st = sub.effectiveStatus;
+                const badgeClass =
+                  st === 'Actif'
+                    ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400'
+                    : st === 'En Essai'
+                    ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
+                    : st === 'Expiré'
+                    ? 'bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-300'
+                    : 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-400';
+                return (
+                  <tr
+                    key={`row-${sub.id}`}
+                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
+                  >
+                    <td className="py-3.5 px-4">
+                      <div className="font-bold text-[#0A1931] dark:text-white">
+                        {sub.schoolName}
+                      </div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                        {sub.establishmentType} · {sub.planDuration}
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}`}>
+                        {st}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap font-bold tabular-nums">
+                      <span
+                        className={
+                          sub.daysRemaining <= 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : sub.daysRemaining <= 3
+                            ? 'text-red-600 dark:text-red-400'
+                            : sub.daysRemaining <= 7
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-emerald-700 dark:text-emerald-400'
+                        }
+                      >
+                        {sub.daysRemaining > 0
+                          ? `${sub.daysRemaining} jour${sub.daysRemaining > 1 ? 's' : ''}`
+                          : '0 jour'}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap text-xs tabular-nums text-slate-700 dark:text-slate-200">
+                      {formatDateFR(sub.activeEndDate)}
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap text-xs tabular-nums">
+                      <span
+                        className={
+                          sub.installFeeStatus === 'Payé'
+                            ? 'font-bold text-emerald-700 dark:text-emerald-400'
+                            : 'font-bold text-red-600 dark:text-red-400'
+                        }
+                      >
+                        {sub.installFeeStatus === 'Payé' ? 'Oui' : 'Non'}
+                      </span>{' '}
+                      · {formatFCFA(sub.installFeeAmount ?? 0)}
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleActivate(sub, 1)}
+                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] text-xs font-bold hover:bg-[#12284B] cursor-pointer whitespace-nowrap"
+                        >
+                          Activer 1 mois
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleActivate(sub, 12)}
+                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 cursor-pointer whitespace-nowrap"
+                        >
+                          Activer 1 an
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Détail des établissements & frais d'installation */}
       <div className="space-y-4">
         {filtered.map((sub) => {
           const st = sub.effectiveStatus;
           const badgeClass =
             st === 'Actif'
               ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400'
-              : st === 'En attente'
+              : st === 'En Essai'
               ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
               : st === 'Expiré'
               ? 'bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-300'
@@ -361,14 +490,14 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] text-[11px] font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] text-[13px] font-bold">
                       {sub.establishmentType}
                     </span>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeClass}`}>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[13px] font-bold ${badgeClass}`}>
                       Statut : {st}
                     </span>
                     {sub.schoolId && (
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-semibold">
+                      <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[12px] font-semibold">
                         Connecté à UnivPro
                       </span>
                     )}
@@ -382,51 +511,73 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                   </p>
                 </div>
 
-                {/* Frais d'installation cliquable Payé / Non payé */}
-                <button
-                  type="button"
-                  onClick={() => handleToggleInstallFee(sub)}
-                  className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors shrink-0 cursor-pointer ${
-                    sub.installFeeStatus === 'Payé'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-red-50 dark:bg-red-950/50 border-red-300 dark:border-red-800 text-red-700 dark:text-red-300'
-                  }`}
-                  title="Cliquer pour basculer Payé / Non payé"
-                >
-                  <span>Frais d'installation : {sub.installFeeStatus}</span>
-                </button>
+                {/* Frais d'installation payés : Oui / Non + Montant */}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleInstallFee(sub)}
+                    className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                      sub.installFeeStatus === 'Payé'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-red-50 dark:bg-red-950/50 border-red-300 dark:border-red-800 text-red-700 dark:text-red-300'
+                    }`}
+                    title="Cliquer pour basculer Oui / Non"
+                  >
+                    <span>
+                      Frais d'installation payés : {sub.installFeeStatus === 'Payé' ? 'Oui' : 'Non'}
+                    </span>
+                  </button>
+                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    <span>Montant :</span>
+                    <input
+                      type="number"
+                      min={0}
+                      step={5000}
+                      value={sub.installFeeAmount ?? 0}
+                      onChange={(e) =>
+                        handleUpdateInstallAmount(sub, Number(e.target.value) || 0)
+                      }
+                      aria-label={`Montant installation ${sub.schoolName}`}
+                      className="w-32 min-h-[40px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-[#0A1931] dark:text-white tabular-nums"
+                    />
+                  </label>
+                </div>
               </div>
 
-              {/* Grille des métriques demandées */}
+              {/* Grille des métriques */}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/70 text-xs">
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400">Offre choisie</div>
+                  <div className="text-slate-500 dark:text-slate-400">Type d'abonnement</div>
                   <div className="font-bold text-[#0A1931] dark:text-white mt-0.5">
                     {sub.planDuration}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400">Élèves / Étudiants</div>
-                  <div className="font-bold text-[#0A1931] dark:text-white mt-0.5 tabular-nums">
-                    {sub.studentCount}
+                  <div className="text-slate-500 dark:text-slate-400">Début essai</div>
+                  <div className="font-semibold text-[#0A1931] dark:text-white mt-0.5 tabular-nums">
+                    {sub.trialStartDate ? formatDateFR(sub.trialStartDate) : formatDateFR(sub.startDate)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400">Montant abonnement</div>
+                  <div className="text-slate-500 dark:text-slate-400">Fin essai (14 j)</div>
+                  <div className="font-semibold text-[#0A1931] dark:text-white mt-0.5 tabular-nums">
+                    {sub.trialEndDate ? formatDateFR(sub.trialEndDate) : '—'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-slate-500 dark:text-slate-400">Fin abonnement payé</div>
+                  <div className="font-semibold text-[#0A1931] dark:text-white mt-0.5 tabular-nums">
+                    {sub.paidEndDate
+                      ? formatDateFR(sub.paidEndDate)
+                      : st === 'Actif'
+                      ? formatDateFR(sub.endDate)
+                      : '—'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-slate-500 dark:text-slate-400">Montant installation</div>
                   <div className="font-bold text-[#B59024] dark:text-[#D4AF37] mt-0.5 tabular-nums">
-                    {formatFCFA(sub.monthlyAmount)} / mois
-                  </div>
-                </div>
-                <div>
-                  <div className="text-slate-500 dark:text-slate-400">Date début</div>
-                  <div className="font-semibold text-[#0A1931] dark:text-white mt-0.5 tabular-nums">
-                    {formatDateFR(sub.startDate)}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-slate-500 dark:text-slate-400">Date fin</div>
-                  <div className="font-semibold text-[#0A1931] dark:text-white mt-0.5 tabular-nums">
-                    {formatDateFR(sub.endDate)}
+                    {formatFCFA(sub.installFeeAmount ?? 0)}
                   </div>
                 </div>
                 <div>
@@ -435,6 +586,8 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     className={`font-bold mt-0.5 tabular-nums ${
                       sub.daysRemaining <= 0
                         ? 'text-red-600 dark:text-red-400'
+                        : sub.daysRemaining <= 3
+                        ? 'text-red-600 dark:text-red-400'
                         : sub.daysRemaining <= 7
                         ? 'text-amber-600 dark:text-amber-400'
                         : 'text-emerald-700 dark:text-emerald-400'
@@ -442,69 +595,58 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                   >
                     {sub.daysRemaining > 0
                       ? `${sub.daysRemaining} jour${sub.daysRemaining > 1 ? 's' : ''}`
-                      : '0 jour (Expiré)'}
+                      : '0 jour (Terminé)'}
                   </div>
                 </div>
               </div>
 
-              {/* Boutons d'action réservés au CEO */}
+              {/* Boutons d'action réservés au Pasteur Josué */}
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                {st === 'En attente' && (
-                  <button
-                    type="button"
-                    onClick={() => handleValidate(sub)}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Valider l'abonnement</span>
-                  </button>
-                )}
-
-                <div className="inline-flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 px-2 flex items-center gap-1">
-                    <CalendarPlus className="w-3.5 h-3.5 text-[#D4AF37]" />
-                    Prolonger :
-                  </span>
-                  {([1, 3, 9] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => handleExtend(sub, m)}
-                      className="min-h-[34px] px-2.5 py-1 rounded-lg bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] text-xs font-bold hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] cursor-pointer"
-                    >
-                      +{m} mois
-                    </button>
-                  ))}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => handleActivate(sub, 1)}
+                  className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] text-xs font-bold hover:bg-[#12284B] cursor-pointer"
+                >
+                  <CalendarPlus className="w-4 h-4" />
+                  <span>Activer 1 mois</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleActivate(sub, 12)}
+                  className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 cursor-pointer"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Activer 1 an</span>
+                </button>
 
                 {st !== 'Bloqué' ? (
                   <button
                     type="button"
                     onClick={() => handleBlock(sub)}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-red-300 dark:border-red-800 text-red-700 dark:text-red-400 text-xs font-bold hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-red-300 dark:border-red-800 text-red-700 dark:text-red-400 text-xs font-bold hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
                   >
                     <Ban className="w-4 h-4" />
-                    <span>Bloquer l'abonnement</span>
+                    <span>Bloquer</span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => handleUnblock(sub)}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 cursor-pointer"
                   >
                     <Unlock className="w-4 h-4" />
-                    <span>Débloquer l'abonnement</span>
+                    <span>Débloquer (1 mois)</span>
                   </button>
                 )}
 
                 <button
                   type="button"
                   onClick={() => handleToggleInstallFee(sub)}
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
                   <span>
-                    Marquer installation : {sub.installFeeStatus === 'Payé' ? 'Non payé' : 'Payé'}
+                    Installation : {sub.installFeeStatus === 'Payé' ? 'Marquer Non' : 'Marquer Oui'}
                   </span>
                 </button>
               </div>
@@ -643,8 +785,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
                   >
                     <option value="Mensuel">Mensuel</option>
-                    <option value="Trimestriel">Trimestriel</option>
-                    <option value="9 mois">9 mois</option>
+                    <option value="Annuel">Annuel</option>
                   </select>
                 </div>
               </div>
@@ -675,7 +816,37 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Frais d'installation payés
+                  </label>
+                  <select
+                    value={installFeeStatus}
+                    onChange={(e) =>
+                      setInstallFeeStatus(e.target.value as SubscriptionInstallStatus)
+                    }
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                  >
+                    <option value="Non payé">Non</option>
+                    <option value="Payé">Oui</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Montant installation (FCFA)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={5000}
+                    value={installFeeAmount}
+                    onChange={(e) => setInstallFeeAmount(Number(e.target.value))}
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Élèves / Étudiants
@@ -690,7 +861,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    FCFA / mois
+                    Montant abonnement (FCFA)
                   </label>
                   <input
                     type="number"
@@ -701,27 +872,15 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Installation
-                  </label>
-                  <select
-                    value={installFeeStatus}
-                    onChange={(e) =>
-                      setInstallFeeStatus(e.target.value as SubscriptionInstallStatus)
-                    }
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
-                  >
-                    <option value="Non payé">Non payé</option>
-                    <option value="Payé">Payé</option>
-                  </select>
-                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 font-semibold">
+                L'établissement démarrera automatiquement en période <strong>« En Essai » de 14 jours</strong> avec toutes les fonctionnalités ouvertes.
               </div>
               <button
                 type="submit"
                 className="w-full min-h-[48px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] cursor-pointer"
               >
-                Enregistrer (En attente)
+                Créer en Essai (14 jours)
               </button>
             </form>
           </div>

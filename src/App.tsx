@@ -10,6 +10,7 @@ import {OfflineBanner} from './components/OfflineBanner';
 import {OnlineRegistrationModal} from './components/OnlineRegistrationModal';
 import {PublicPortal} from './components/PublicPortal';
 import {WorkspaceShell} from './components/WorkspaceShell';
+import {useFontSize} from './hooks/useFontSize';
 import {useThemeMode} from './hooks/useThemeMode';
 import type {
   AppDatabase,
@@ -30,6 +31,8 @@ import type {
   UserRole,
 } from './types';
 import {
+  getEffectiveRegistrationFee,
+  getSubscriptionAccessInfo,
   loadDatabase,
   loadSessionUserId,
   saveDatabase,
@@ -53,7 +56,24 @@ export default function App() {
   const [registrationSchoolId, setRegistrationSchoolId] = useState<string>('isbft');
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [contactOfferSummary, setContactOfferSummary] = useState<string | undefined>(undefined);
+  const [customEstablishmentName, setCustomEstablishmentName] = useState<string>(() => {
+    try {
+      return localStorage.getItem('univpro_custom_establishment') ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const [customEstablishments, setCustomEstablishments] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('univpro_custom_establishments');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
   const {themeMode, isDark, setThemeMode, toggleLightDark} = useThemeMode();
+  const {fontSize, setFontSize} = useFontSize(currentUserId);
 
   useEffect(() => {
     saveDatabase(db);
@@ -63,7 +83,48 @@ export default function App() {
     (u) => u.id === currentUserId
   );
 
-  const handleLoginSuccess = (user: UserAccount) => {
+  const currentUserSub =
+    currentUser && currentUser.role !== 'super_admin'
+      ? (db.subscriptions ?? []).find((s) => s.schoolId === currentUser.schoolId)
+      : undefined;
+  const isSchoolReadOnly =
+    Boolean(currentUser) &&
+    currentUser?.role !== 'super_admin' &&
+    getSubscriptionAccessInfo(currentUserSub).isBlockedReadOnly;
+
+  const handleLoginSuccess = (user: UserAccount, typedEstablishment?: string) => {
+    const cleanEst = typedEstablishment?.trim() ?? '';
+    setCustomEstablishmentName(cleanEst);
+    try {
+      if (cleanEst) {
+        localStorage.setItem('univpro_custom_establishment', cleanEst);
+      } else {
+        localStorage.removeItem('univpro_custom_establishment');
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    if (cleanEst) {
+      const existsInSchools = db.schools.some(
+        (s) =>
+          s.name.toLowerCase() === cleanEst.toLowerCase() ||
+          s.shortName.toLowerCase() === cleanEst.toLowerCase()
+      );
+      if (!existsInSchools) {
+        setCustomEstablishments((prev) => {
+          if (prev.some((p) => p.toLowerCase() === cleanEst.toLowerCase())) return prev;
+          const next = [cleanEst, ...prev].slice(0, 12);
+          try {
+            localStorage.setItem('univpro_custom_establishments', JSON.stringify(next));
+          } catch {
+            // ignore storage errors
+          }
+          return next;
+        });
+      }
+    }
+
     setCurrentUserId(user.id);
     saveSessionUserId(user.id);
     setIsLoginOpen(false);
@@ -79,6 +140,7 @@ export default function App() {
   };
 
   const handleSaveStudent = (student: Student) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => {
       const exists = prev.students.some((s) => s.id === student.id);
       const students = exists
@@ -89,6 +151,7 @@ export default function App() {
   };
 
   const handleDeleteStudent = (studentId: string) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => ({
       ...prev,
       students: prev.students.filter((s) => s.id !== studentId),
@@ -96,6 +159,7 @@ export default function App() {
   };
 
   const handleSaveTeacher = (teacher: Teacher) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => ({
       ...prev,
       teachers: [teacher, ...prev.teachers],
@@ -103,6 +167,7 @@ export default function App() {
   };
 
   const handleDeleteTeacher = (teacherId: string) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => ({
       ...prev,
       teachers: prev.teachers.filter((t) => t.id !== teacherId),
@@ -110,6 +175,7 @@ export default function App() {
   };
 
   const handleToggleSalaryPaid = (teacher: Teacher) => {
+    if (isSchoolReadOnly) return;
     const nextPaid = !teacher.salaryPaidThisMonth;
     setDb((prev) => {
       const teachers = prev.teachers.map((t) =>
@@ -137,10 +203,20 @@ export default function App() {
   };
 
   const handleSaveClass = (cls: SchoolClass) => {
-    setDb((prev) => ({...prev, classes: [...prev.classes, cls]}));
+    if (isSchoolReadOnly) return;
+    setDb((prev) => {
+      const exists = prev.classes.some((c) => c.id === cls.id);
+      return {
+        ...prev,
+        classes: exists
+          ? prev.classes.map((c) => (c.id === cls.id ? cls : c))
+          : [...prev.classes, cls],
+      };
+    });
   };
 
   const handleDeleteClass = (classId: string) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => ({
       ...prev,
       classes: prev.classes.filter((c) => c.id !== classId),
@@ -148,10 +224,12 @@ export default function App() {
   };
 
   const handleSaveSubject = (sub: Subject) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => ({...prev, subjects: [...prev.subjects, sub]}));
   };
 
   const handleDeleteSubject = (subjectId: string) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => ({
       ...prev,
       subjects: prev.subjects.filter((s) => s.id !== subjectId),
@@ -159,9 +237,10 @@ export default function App() {
   };
 
   const handleAddTransaction = (tx: Transaction) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => {
       let students = prev.students;
-      if (tx.type === 'recette' && tx.studentId) {
+      if (tx.type === 'recette' && tx.studentId && tx.category !== "Frais d'inscription") {
         students = prev.students.map((st) =>
           st.id === tx.studentId
             ? {...st, totalFeePaid: st.totalFeePaid + tx.amount}
@@ -176,7 +255,82 @@ export default function App() {
     });
   };
 
+  const handleCollectRegistrationFee = (params: {
+    student: Student;
+    amount: number;
+    paymentMethod: Transaction['paymentMethod'];
+    date: string;
+  }): {
+    transaction: Transaction;
+    updatedStudent: Student;
+    due: number;
+    paid: number;
+    remaining: number;
+    isValidated: boolean;
+  } => {
+    const {student, amount, paymentMethod, date} = params;
+    const schoolObj = db.schools.find((s) => s.id === student.schoolId) ?? db.schools[0];
+    const clsObj = db.classes.find((c) => c.id === student.classId);
+    const due =
+      typeof student.registrationFeeDue === 'number' && student.registrationFeeDue >= 0
+        ? student.registrationFeeDue
+        : getEffectiveRegistrationFee(schoolObj, clsObj);
+    const prevPaid =
+      student.registrationStatus !== 'En attente' &&
+      student.status !== 'En attente' &&
+      typeof student.registrationFeePaid !== 'number'
+        ? due
+        : Math.max(0, Number(student.registrationFeePaid) || 0);
+    const paidNow = Math.max(0, Number(amount) || 0);
+    const newPaid = prevPaid + paidNow;
+    const remaining = Math.max(0, due - newPaid);
+    const isValidated = newPaid >= due;
+
+    const updatedStudent: Student = {
+      ...student,
+      registrationFeeDue: due,
+      registrationFeePaid: newPaid,
+      registrationStatus: isValidated ? 'Validée' : 'En attente',
+      status: isValidated ? 'Actif' : 'En attente',
+    };
+
+    const tx: Transaction = {
+      id: `tr-insc-${Date.now()}`,
+      schoolId: student.schoolId,
+      type: 'recette',
+      category: "Frais d'inscription",
+      description: `Frais d'inscription — ${student.lastName.toUpperCase()} ${student.firstName} (${clsObj?.name ?? ''})`,
+      amount: paidNow,
+      date: date || new Date().toISOString().slice(0, 10),
+      studentId: student.id,
+      paymentMethod,
+      receiptNumber: `INS-${schoolObj?.logoText ?? 'UP'}-2026-${String(
+        db.transactions.length + 101
+      )}`,
+    };
+
+    setDb((prev) => ({
+      ...prev,
+      students: prev.students.map((st) => (st.id === student.id ? updatedStudent : st)),
+      applications: isValidated
+        ? prev.applications.map((a) =>
+            a.linkedStudentId === student.id ||
+            (a.schoolId === student.schoolId &&
+              a.status === 'En attente' &&
+              a.firstName.toLowerCase() === student.firstName.toLowerCase() &&
+              a.lastName.toLowerCase() === student.lastName.toLowerCase())
+              ? {...a, status: 'Validée', linkedStudentId: student.id}
+              : a
+          )
+        : prev.applications,
+      transactions: [tx, ...prev.transactions],
+    }));
+
+    return {transaction: tx, updatedStudent, due, paid: newPaid, remaining, isValidated};
+  };
+
   const handleSaveGrade = (entry: GradeEntry) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => {
       const idx = prev.grades.findIndex(
         (g) =>
@@ -193,6 +347,7 @@ export default function App() {
   };
 
   const handleSaveSlot = (slot: ScheduleSlot) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => ({
       ...prev,
       scheduleSlots: [...prev.scheduleSlots, slot],
@@ -200,6 +355,7 @@ export default function App() {
   };
 
   const handleDeleteSlot = (slotId: string) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => ({
       ...prev,
       scheduleSlots: prev.scheduleSlots.filter((s) => s.id !== slotId),
@@ -207,6 +363,7 @@ export default function App() {
   };
 
   const handleSetAttendance = (record: AttendanceRecord) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => {
       const idx = prev.attendance.findIndex(
         (a) => a.studentId === record.studentId && a.date === record.date
@@ -219,22 +376,28 @@ export default function App() {
     });
   };
 
-  const buildValidatedStudentEntries = (
+  const buildStudentFromApplication = (
     prev: AppDatabase,
-    app: OnlineApplication
+    app: OnlineApplication,
+    forceValidated: boolean
   ): {newStudent: Student; newUser: UserAccount; feeTx?: Transaction} => {
-    const school = prev.schools.find((s) => s.id === app.schoolId);
+    const school = prev.schools.find((s) => s.id === app.schoolId) ?? prev.schools[0];
     const cls = prev.classes.find((c) => c.id === app.desiredClassId);
     const matricule = `${school?.logoText ?? 'UP'}-2026-${String(
       prev.students.length + 1
     ).padStart(3, '0')}`;
-    const newStudentId = `st-${Date.now()}`;
-    const paidAmount = Math.max(0, Number(app.registrationFeePaid) || 0);
+    const newStudentId = app.linkedStudentId ?? `st-${Date.now()}`;
+    const regFeeDue = school ? getEffectiveRegistrationFee(school, cls) : 5000;
+    const paidAmount = forceValidated
+      ? Math.max(Number(app.registrationFeePaid) || 0, regFeeDue)
+      : Math.max(0, Number(app.registrationFeePaid) || 0);
+    const isPaid = forceValidated || paidAmount >= regFeeDue;
     const dueAmount = Number(app.tuitionFee ?? cls?.annualFee ?? 200000);
 
     const newStudent: Student = {
       id: newStudentId,
       schoolId: app.schoolId,
+      establishmentName: app.establishmentName,
       matricule,
       firstName: app.firstName,
       lastName: app.lastName,
@@ -247,10 +410,12 @@ export default function App() {
       parentName: app.parentName,
       parentPhone: app.parentPhone,
       totalFeeDue: dueAmount,
-      totalFeePaid: paidAmount,
+      totalFeePaid: 0,
       enrollmentDate: new Date().toISOString().slice(0, 10),
-      status: 'Actif',
-      registrationStatus: 'Validée',
+      status: isPaid ? 'Actif' : 'En attente',
+      registrationStatus: isPaid ? 'Validée' : 'En attente',
+      registrationFeeDue: regFeeDue,
+      registrationFeePaid: paidAmount,
     };
 
     const newUser: UserAccount = {
@@ -266,7 +431,11 @@ export default function App() {
     let feeTx: Transaction | undefined;
     if (paidAmount > 0) {
       const normalizedMethod: Transaction['paymentMethod'] =
-        app.paymentMethod === 'Virement'
+        app.paymentMethod === 'MTN MoMo'
+          ? 'MTN MoMo'
+          : app.paymentMethod === 'Airtel Money'
+          ? 'Airtel Money'
+          : app.paymentMethod === 'Virement bancaire' || app.paymentMethod === 'Virement'
           ? 'Virement bancaire'
           : app.paymentMethod === 'Mobile Money'
           ? 'Mobile Money'
@@ -282,7 +451,7 @@ export default function App() {
         date: new Date().toISOString().slice(0, 10),
         studentId: newStudentId,
         paymentMethod: normalizedMethod,
-        receiptNumber: `REC-${school?.logoText ?? 'UP'}-2026-${String(
+        receiptNumber: `INS-${school?.logoText ?? 'UP'}-2026-${String(
           prev.transactions.length + 101
         )}`,
       };
@@ -295,32 +464,64 @@ export default function App() {
     app: OnlineApplication,
     validateImmediately: boolean
   ) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => {
-      if (!validateImmediately) {
-        return {
-          ...prev,
-          applications: [app, ...prev.applications],
-        };
-      }
-      const validatedApp: OnlineApplication = {...app, status: 'Validée'};
-      const {newStudent, newUser, feeTx} = buildValidatedStudentEntries(prev, validatedApp);
+      const {newStudent, newUser, feeTx} = buildStudentFromApplication(
+        prev,
+        app,
+        validateImmediately
+      );
+      const isValidated = newStudent.registrationStatus === 'Validée';
+      const storedApp: OnlineApplication = {
+        ...app,
+        linkedStudentId: newStudent.id,
+        status: isValidated ? 'Validée' : 'En attente',
+      };
       return {
         ...prev,
-        applications: [validatedApp, ...prev.applications],
+        applications: [storedApp, ...prev.applications],
         students: [newStudent, ...prev.students],
-        users: [...prev.users, newUser],
+        users: isValidated ? [...prev.users, newUser] : prev.users,
         transactions: feeTx ? [feeTx, ...prev.transactions] : prev.transactions,
       };
     });
   };
 
   const handleApproveApplication = (app: OnlineApplication) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => {
-      const {newStudent, newUser, feeTx} = buildValidatedStudentEntries(prev, app);
+      const existingStudent = app.linkedStudentId
+        ? prev.students.find((s) => s.id === app.linkedStudentId)
+        : undefined;
+      if (existingStudent) {
+        const school = prev.schools.find((s) => s.id === app.schoolId) ?? prev.schools[0];
+        const cls = prev.classes.find((c) => c.id === existingStudent.classId);
+        const regFeeDue =
+          typeof existingStudent.registrationFeeDue === 'number'
+            ? existingStudent.registrationFeeDue
+            : getEffectiveRegistrationFee(school, cls);
+        const updatedStudent: Student = {
+          ...existingStudent,
+          registrationFeeDue: regFeeDue,
+          registrationFeePaid: Math.max(existingStudent.registrationFeePaid ?? 0, regFeeDue),
+          registrationStatus: 'Validée',
+          status: 'Actif',
+        };
+        return {
+          ...prev,
+          applications: prev.applications.map((a) =>
+            a.id === app.id ? {...a, status: 'Validée'} : a
+          ),
+          students: prev.students.map((s) =>
+            s.id === existingStudent.id ? updatedStudent : s
+          ),
+        };
+      }
+      const {newStudent, newUser, feeTx} = buildStudentFromApplication(prev, app, true);
       return {
         ...prev,
         applications: prev.applications.map((a) =>
-          a.id === app.id ? {...a, status: 'Validée'} : a
+          a.id === app.id ? {...a, status: 'Validée', linkedStudentId: newStudent.id} : a
         ),
         students: [newStudent, ...prev.students],
         users: [...prev.users, newUser],
@@ -337,6 +538,7 @@ export default function App() {
   };
 
   const handleRejectApplication = (appId: string) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => ({
       ...prev,
       applications: prev.applications.map((a) =>
@@ -346,9 +548,27 @@ export default function App() {
   };
 
   const handleSaveSchool = (school: School) => {
+    if (isSchoolReadOnly) return;
     setDb((prev) => ({
       ...prev,
       schools: prev.schools.map((s) => (s.id === school.id ? school : s)),
+      subscriptions: (prev.subscriptions ?? []).map((sub) =>
+        sub.schoolId === school.id
+          ? {
+              ...sub,
+              installFeeStatus:
+                typeof school.installFeePaid === 'boolean'
+                  ? school.installFeePaid
+                    ? 'Payé'
+                    : 'Non payé'
+                  : sub.installFeeStatus,
+              installFeeAmount:
+                typeof school.installFeeAmount === 'number'
+                  ? Math.max(0, school.installFeeAmount)
+                  : sub.installFeeAmount,
+            }
+          : sub
+      ),
     }));
   };
 
@@ -369,6 +589,20 @@ export default function App() {
       subscriptions: (prev.subscriptions ?? []).map((s) =>
         s.id === sub.id ? sub : s
       ),
+      schools: sub.schoolId
+        ? prev.schools.map((sch) =>
+            sch.id === sub.schoolId
+              ? {
+                  ...sch,
+                  installFeePaid: sub.installFeeStatus === 'Payé',
+                  installFeeAmount:
+                    typeof sub.installFeeAmount === 'number'
+                      ? Math.max(0, sub.installFeeAmount)
+                      : sch.installFeeAmount,
+                }
+              : sch
+          )
+        : prev.schools,
     }));
   };
 
@@ -387,6 +621,59 @@ export default function App() {
     }));
   };
 
+  const handleSaveStudentAccount = (
+    student: Student,
+    identifier: string,
+    password: string
+  ) => {
+    const cleanId = identifier.trim();
+    const cleanPassword = password;
+    setDb((prev) => {
+      const existing = prev.users.find(
+        (u) => u.role === 'etudiant' && u.linkedStudentId === student.id
+      );
+      if (existing) {
+        return {
+          ...prev,
+          users: prev.users.map((u) =>
+            u.id === existing.id
+              ? {
+                  ...u,
+                  schoolId: student.schoolId,
+                  fullName: `${student.firstName} ${student.lastName}`,
+                  identifier: cleanId,
+                  password: cleanPassword,
+                }
+              : u
+          ),
+        };
+      }
+      const newUser: UserAccount = {
+        id: `u-etu-${Date.now()}`,
+        schoolId: student.schoolId,
+        role: 'etudiant',
+        fullName: `${student.firstName} ${student.lastName}`,
+        identifier: cleanId,
+        password: cleanPassword,
+        linkedStudentId: student.id,
+        blocked: false,
+      };
+      return {
+        ...prev,
+        users: [...prev.users, newUser],
+      };
+    });
+  };
+
+  const handleToggleBlockStudentAccount = (userId: string) => {
+    setDb((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.id === userId && u.role === 'etudiant' ? {...u, blocked: !u.blocked} : u
+      ),
+    }));
+  };
+
   return (
     <>
       <OfflineBanner />
@@ -399,9 +686,12 @@ export default function App() {
           isDark={isDark}
           onSetThemeMode={setThemeMode}
           onToggleLightDark={toggleLightDark}
+          fontSize={fontSize}
+          onSetFontSize={setFontSize}
           onLogout={handleLogout}
           onViewPublicSite={() => setViewMode('public')}
           onOpenNewApplication={() => {
+            if (isSchoolReadOnly) return;
             if (!['super_admin', 'recteur', 'secretaire'].includes(currentUser.role)) {
               return;
             }
@@ -420,6 +710,7 @@ export default function App() {
           onSaveSubject={handleSaveSubject}
           onDeleteSubject={handleDeleteSubject}
           onAddTransaction={handleAddTransaction}
+          onCollectRegistrationFee={handleCollectRegistrationFee}
           onSaveGrade={handleSaveGrade}
           onSaveSlot={handleSaveSlot}
           onDeleteSlot={handleDeleteSlot}
@@ -431,6 +722,8 @@ export default function App() {
           onUpdateSubscription={handleUpdateSubscription}
           onAddSubscription={handleAddSubscription}
           onCreateStaffAccount={handleCreateStaffAccount}
+          onSaveStudentAccount={handleSaveStudentAccount}
+          onToggleBlockStudentAccount={handleToggleBlockStudentAccount}
           initialTab={workspaceInitialTab}
         />
       ) : (
@@ -491,6 +784,7 @@ export default function App() {
         users={db.users}
         defaultSchoolId={loginDefaultSchool}
         defaultRole={loginDefaultRole}
+        customEstablishments={customEstablishments}
         onLoginSuccess={handleLoginSuccess}
       />
 
@@ -508,6 +802,8 @@ export default function App() {
           schools={db.schools}
           classes={db.classes}
           defaultSchoolId={registrationSchoolId}
+          defaultEstablishmentName={customEstablishmentName}
+          customEstablishments={customEstablishments}
           userRole={currentUser.role}
           onSubmitApplication={handleSubmitApplication}
         />

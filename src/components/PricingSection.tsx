@@ -186,7 +186,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({onChooseOffer}) =
                     <div className="text-xs font-semibold opacity-80">
                       Frais d'installation unique
                     </div>
-                    <div className="text-[11px] opacity-70">
+                    <div className="text-[13px] opacity-70">
                       Configuration, logos &amp; prise en main
                     </div>
                   </div>
@@ -253,11 +253,11 @@ export const PricingSection: React.FC<PricingSectionProps> = ({onChooseOffer}) =
                               : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-[#0A1931]/40'
                           }`}
                         >
-                          <span className="text-[11px] sm:text-xs font-bold leading-tight">
+                          <span className="text-[13px] sm:text-xs font-bold leading-tight">
                             {d.label}
                           </span>
                           <span
-                            className={`text-[10px] mt-0.5 font-semibold ${
+                            className={`text-[12px] mt-0.5 font-semibold ${
                               active
                                 ? 'text-[#0A1931]'
                                 : d.discountRate > 0

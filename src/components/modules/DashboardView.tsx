@@ -63,31 +63,43 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const depensesPct = Math.round((totalDepenses / maxFinance) * 100);
 
   // =========================================================================
-  // 1. VUE ÉTUDIANT
+  // 1. VUE ÉTUDIANT (100% LECTURE SEULE — Strictement son propre dossier)
   // =========================================================================
   if (role === 'etudiant') {
-    const student =
-      db.students.find((s) => s.id === currentUser.linkedStudentId) ?? students[0];
-    const studentClass = classes.find((c) => c.id === student?.classId);
-    const remaining = student
-      ? Math.max(0, student.totalFeeDue - student.totalFeePaid)
-      : 0;
-    const myAttendance = db.attendance.filter((a) => a.studentId === student?.id);
+    const student = currentUser.linkedStudentId
+      ? db.students.find((s) => s.id === currentUser.linkedStudentId)
+      : undefined;
+    if (!student) {
+      return (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-2">
+          <h2 className="text-xl font-bold text-[#0A1931] dark:text-white">
+            Dossier étudiant en attente
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Votre compte n'est pas encore lié à une fiche étudiante. Contactez le secrétariat.
+          </p>
+        </div>
+      );
+    }
+
+    const studentClass = classes.find((c) => c.id === student.classId);
+    const remaining = Math.max(0, student.totalFeeDue - student.totalFeePaid);
+    const myAttendance = db.attendance.filter((a) => a.studentId === student.id);
     const presents = myAttendance.filter((a) => a.status === 'Présent').length;
 
     return (
       <div className="space-y-6">
         <div className="bg-[#0A1931] text-white rounded-2xl p-6 border-b-4 border-[#D4AF37]">
           <div className="text-xs font-medium text-[#D4AF37]">
-            Espace Étudiant · {activeSchool.shortName}
+            Espace Étudiant · {student.establishmentName || activeSchool.shortName}
           </div>
           <h2 className="text-2xl font-bold mt-1">
-            Bonjour,{' '}
-            {student ? `${student.firstName} ${student.lastName}` : currentUser.fullName}
+            Bonjour, {student.firstName} {student.lastName}
           </h2>
           <p className="text-sm text-slate-300 mt-1">
-            Classe : {studentClass?.name ?? '—'} · Matricule :{' '}
-            <span className="font-mono text-[#D4AF37]">{student?.matricule ?? '—'}</span>
+            Classe : {studentClass?.name ?? '—'}
+            {student.filiere ? ` · ${student.filiere}` : ''} · Matricule :{' '}
+            <span className="font-mono text-[#D4AF37]">{student.matricule}</span>
           </p>
         </div>
 
@@ -99,12 +111,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Scolarité payée
+                Mes paiements
               </span>
-              <Wallet className="w-4 h-4 text-[#D4AF37]" />
+              <Wallet className="w-5 h-5 text-[#D4AF37]" />
             </div>
             <div className="text-xl font-bold text-[#0A1931] dark:text-white mt-2 tabular-nums">
-              {formatFCFA(student?.totalFeePaid ?? 0)}
+              {formatFCFA(student.totalFeePaid)}
             </div>
             <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
               Reste à payer : {formatFCFA(remaining)}
@@ -118,15 +130,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Bulletins &amp; Notes
+                Notes &amp; Bulletin
               </span>
-              <BookOpen className="w-4 h-4 text-[#D4AF37]" />
+              <BookOpen className="w-5 h-5 text-[#D4AF37]" />
             </div>
             <div className="text-xl font-bold text-[#0A1931] dark:text-white mt-2">
-              Trimestre 1
+              Consulter
             </div>
             <div className="text-xs text-[#B59024] dark:text-[#D4AF37] font-medium mt-1">
-              Télécharger le bulletin PDF
+              Lecture seule &amp; bulletin PDF
             </div>
           </button>
 
@@ -137,15 +149,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Assiduité
+                Mes Présences
               </span>
-              <UserCheck className="w-4 h-4 text-[#D4AF37]" />
+              <UserCheck className="w-5 h-5 text-[#D4AF37]" />
             </div>
             <div className="text-xl font-bold text-[#0A1931] dark:text-white mt-2 tabular-nums">
-              {presents} / {myAttendance.length || 1} séances
+              {presents} / {myAttendance.length} séances
             </div>
             <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Consulter l'emploi du temps
+              Voir l'assiduité et les cours
             </div>
           </button>
         </div>

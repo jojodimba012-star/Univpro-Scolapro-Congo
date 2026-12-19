@@ -6,7 +6,18 @@ export type UserRole =
   | 'enseignant'
   | 'etudiant';
 
-export type TermPeriod = 'Trimestre 1' | 'Trimestre 2' | 'Trimestre 3';
+export type TermPeriod =
+  | 'Trimestre 1'
+  | 'Trimestre 2'
+  | 'Trimestre 3'
+  | 'Semestre 1 - Ordinaire'
+  | 'Semestre 1 - Rattrapage'
+  | 'Semestre 2 - Ordinaire'
+  | 'Semestre 2 - Rattrapage';
+
+export type LmdSemester = 'Semestre 1' | 'Semestre 2';
+export type LmdSession = 'Ordinaire' | 'Rattrapage';
+export type LmdMention = 'Validé' | 'Rattrapage' | 'Échoué';
 
 export type AttendanceStatus = 'Présent' | 'Absent' | 'Retard' | 'Excusé';
 
@@ -30,6 +41,9 @@ export interface School {
   directorName: string;
   foundedYear: number;
   hours: string;
+  registrationFee?: number;
+  installFeePaid?: boolean;
+  installFeeAmount?: number;
 }
 
 export interface UserAccount {
@@ -41,6 +55,7 @@ export interface UserAccount {
   password: string;
   linkedStudentId?: string;
   linkedTeacherId?: string;
+  blocked?: boolean;
 }
 
 export interface SchoolClass {
@@ -50,6 +65,7 @@ export interface SchoolClass {
   level: string;
   capacity: number;
   annualFee: number;
+  registrationFee?: number;
 }
 
 export interface Subject {
@@ -77,6 +93,7 @@ export interface Teacher {
 export interface Student {
   id: string;
   schoolId: string;
+  establishmentName?: string;
   matricule: string;
   firstName: string;
   lastName: string;
@@ -91,8 +108,10 @@ export interface Student {
   totalFeeDue: number;
   totalFeePaid: number;
   enrollmentDate: string;
-  status: 'Actif' | 'Suspendu';
+  status: 'Actif' | 'Suspendu' | 'En attente';
   registrationStatus?: 'En attente' | 'Validée';
+  registrationFeeDue?: number;
+  registrationFeePaid?: number;
 }
 
 export interface Transaction {
@@ -104,7 +123,12 @@ export interface Transaction {
   amount: number;
   date: string;
   studentId?: string;
-  paymentMethod: 'Espèces' | 'Mobile Money' | 'Virement bancaire';
+  paymentMethod:
+    | 'Espèces'
+    | 'MTN MoMo'
+    | 'Airtel Money'
+    | 'Virement bancaire'
+    | 'Mobile Money';
   receiptNumber: string;
 }
 
@@ -142,11 +166,18 @@ export interface AttendanceRecord {
   note?: string;
 }
 
-export type RegistrationPaymentMethod = 'Espèces' | 'Mobile Money' | 'Virement';
+export type RegistrationPaymentMethod =
+  | 'Espèces'
+  | 'MTN MoMo'
+  | 'Airtel Money'
+  | 'Virement bancaire'
+  | 'Mobile Money'
+  | 'Virement';
 
 export interface OnlineApplication {
   id: string;
   schoolId: string;
+  establishmentName?: string;
   desiredClassId: string;
   filiere?: string;
   academicYear?: string;
@@ -164,6 +195,7 @@ export interface OnlineApplication {
   photo?: string;
   submittedAt: string;
   status: 'En attente' | 'Validée' | 'Approuvée' | 'Refusée';
+  linkedStudentId?: string;
 }
 
 export type EstablishmentCategory = 'École' | 'Institut' | 'Université';
@@ -182,9 +214,9 @@ export interface ContactRequest {
   createdAt: string;
 }
 
-export type SubscriptionPlanDuration = 'Mensuel' | 'Trimestriel' | '9 mois';
+export type SubscriptionPlanDuration = 'Mensuel' | 'Annuel' | 'Trimestriel' | '9 mois';
 export type SubscriptionInstallStatus = 'Payé' | 'Non payé';
-export type SubscriptionStatus = 'En attente' | 'Actif' | 'Expiré' | 'Bloqué';
+export type SubscriptionStatus = 'En Essai' | 'Actif' | 'Expiré' | 'Bloqué' | 'En attente';
 
 export interface SchoolSubscription {
   id: string;
@@ -197,8 +229,12 @@ export interface SchoolSubscription {
   studentCount: number;
   monthlyAmount: number;
   installFeeStatus: SubscriptionInstallStatus;
+  installFeeAmount?: number;
   startDate: string;
   endDate: string;
+  trialStartDate?: string;
+  trialEndDate?: string;
+  paidEndDate?: string;
   status: SubscriptionStatus;
 }
 

@@ -12,17 +12,99 @@
   --color-gold-500: #D4AF37;
   --color-gold-400: #E5C158;
   --color-gold-600: #B59024;
+  --text-xs: 1rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 1.0625rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.125rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.3125rem;
+  --text-lg--line-height: 1.35;
+  --text-xl: 1.5625rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 1.875rem;
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 2.625rem;
+  --text-4xl--line-height: 1.15;
 }
 
 @layer base {
   html {
     font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 16px;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+  }
+
+  html[data-font-size="small"] {
+    font-size: 14px;
+  }
+
+  html[data-font-size="normal"] {
+    font-size: 16px;
+  }
+
+  html[data-font-size="large"] {
+    font-size: 18px;
+  }
+
+  html[data-font-size="xlarge"] {
+    font-size: 20px;
+  }
+
+  html[data-font-size="small"] .text-\[12px\],
+  html[data-font-size="small"] .text-\[13px\] {
+    font-size: 0.85rem;
+  }
+
+  html[data-font-size="large"] .text-\[12px\],
+  html[data-font-size="large"] .text-\[13px\],
+  html[data-font-size="xlarge"] .text-\[12px\],
+  html[data-font-size="xlarge"] .text-\[13px\] {
+    font-size: 0.88rem;
+  }
+
+  body {
+    font-size: 1rem;
+    line-height: 1.55;
+    overflow-x: clip;
   }
 
   h1, h2, h3, .font-display {
     font-family: "Outfit", system-ui, sans-serif;
+  }
+
+  h1, h2 {
+    font-weight: 800;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 1rem;
+    line-height: 1.5;
+    min-height: 3rem;
+  }
+
+  table {
+    font-size: 1rem;
+  }
+
+  table th {
+    font-size: 1rem;
+    line-height: 1.4;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+
+  table td {
+    font-size: 1rem;
+    line-height: 1.45;
+    padding-top: 0.9375rem;
+    padding-bottom: 0.9375rem;
   }
 
   .tabular-nums {

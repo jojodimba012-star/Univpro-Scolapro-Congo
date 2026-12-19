@@ -8,6 +8,7 @@ import type {
   UserRole,
 } from '../types';
 import {formatFCFA} from '../utils/pdfGenerator';
+import {getEffectiveRegistrationFee} from '../utils/storage';
 
 interface OnlineRegistrationModalProps {
   isOpen: boolean;
@@ -15,6 +16,8 @@ interface OnlineRegistrationModalProps {
   schools: School[];
   classes: SchoolClass[];
   defaultSchoolId: string;
+  defaultEstablishmentName?: string;
+  customEstablishments?: string[];
   userRole: UserRole;
   onSubmitApplication: (app: OnlineApplication, validateImmediately: boolean) => void;
 }
@@ -25,6 +28,8 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
   schools,
   classes,
   defaultSchoolId,
+  defaultEstablishmentName = '',
+  customEstablishments = [],
   userRole,
   onSubmitApplication,
 }) => {
@@ -43,6 +48,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
   };
 
   const [schoolId, setSchoolId] = useState(defaultSchoolId);
+  const [establishmentName, setEstablishmentName] = useState('');
   const [filiere, setFiliere] = useState(() => getSchoolDefaults(defaultSchoolId).filiere);
   const [desiredClassId, setDesiredClassId] = useState(
     () => getSchoolDefaults(defaultSchoolId).classId
@@ -67,22 +73,28 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
     if (!isOpen) return;
     const defs = getSchoolDefaults(defaultSchoolId);
     setSchoolId(defs.schoolId);
+    setEstablishmentName(defaultEstablishmentName);
     setFiliere(defs.filiere);
     setDesiredClassId(defs.classId);
     setTuitionFee(defs.tuitionFee);
     setGender('');
     setAcademicYear('2026 - 2027');
-    setRegistrationFeePaid(25000);
+    setRegistrationFeePaid(0);
     setPaymentMethod('Espèces');
     setResultInfo(null);
     setError('');
-  }, [isOpen, defaultSchoolId]);
+  }, [isOpen, defaultSchoolId, defaultEstablishmentName]);
 
   if (!isOpen) return null;
 
   const activeSchoolObj = schools.find((s) => s.id === schoolId) ?? schools[0];
   const schoolClasses = classes.filter((c) => c.schoolId === schoolId);
   const schoolPrograms = activeSchoolObj?.programs ?? [];
+  const selectedClassObj = schoolClasses.find((c) => c.id === desiredClassId) ?? schoolClasses[0];
+  const effectiveRegistrationFee = activeSchoolObj
+    ? getEffectiveRegistrationFee(activeSchoolObj, selectedClassObj)
+    : 5000;
+  const isSecretary = userRole === 'secretaire';
 
   const handleSchoolChange = (nextSchoolId: string) => {
     const defs = getSchoolDefaults(nextSchoolId);
@@ -129,9 +141,12 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
     const id = `app-${Date.now()}`;
     const refCode = `INSC-${activeSchoolObj?.logoText ?? 'UP'}-${String(Date.now()).slice(-4)}`;
 
+    const trimmedEstablishment = establishmentName.trim();
+
     const application: OnlineApplication = {
       id,
       schoolId,
+      establishmentName: trimmedEstablishment || undefined,
       desiredClassId: desiredClassId || schoolClasses[0]?.id || '',
       filiere: filiere.trim() || 'Général',
       academicYear: academicYear.trim() || '2026 - 2027',
@@ -139,25 +154,26 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
       lastName: lastName.trim(),
       gender,
       birthDate,
-      previousSchool: 'Inscription interne',
+      previousSchool: trimmedEstablishment || 'Inscription interne',
       parentName: parentName.trim(),
       parentPhone: parentPhone.trim(),
       email: 'dossier-interne@univpro.cg',
-      registrationFeePaid: Number(registrationFeePaid) || 0,
+      registrationFeePaid: isSecretary ? 0 : Number(registrationFeePaid) || 0,
       tuitionFee: Number(tuitionFee) || 0,
       paymentMethod,
       photo,
       submittedAt: new Date().toISOString().slice(0, 10),
-      status: validateImmediately ? 'Validée' : 'En attente',
+      status: !isSecretary && validateImmediately ? 'Validée' : 'En attente',
     };
 
-    onSubmitApplication(application, validateImmediately);
-    setResultInfo({ref: refCode, validated: validateImmediately});
+    onSubmitApplication(application, !isSecretary && validateImmediately);
+    setResultInfo({ref: refCode, validated: !isSecretary && validateImmediately});
     setError('');
   };
 
   const resetAndClose = () => {
     setResultInfo(null);
+    setEstablishmentName('');
     setLastName('');
     setFirstName('');
     setGender('');
@@ -209,8 +225,8 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
               </span>
               .{' '}
               {resultInfo.validated
-                ? `L'élève ${lastName.toUpperCase()} ${firstName} (${gender === 'F' ? 'Féminin' : 'Masculin'}) apparaît désormais dans la liste des étudiants de ${activeSchoolObj?.shortName}.`
-                : 'Vous pourrez valider ce dossier à tout moment depuis la page Inscriptions.'}
+                ? `L'élève ${lastName.toUpperCase()} ${firstName} (${gender === 'F' ? 'Féminin' : 'Masculin'}) apparaît désormais dans la liste des étudiants de ${establishmentName.trim() || activeSchoolObj?.shortName}.`
+                : `Fiche créée avec le statut « Inscription Non Payée / En attente de validation ». La Comptabilité encaissera les frais d'inscription (${formatFCFA(effectiveRegistrationFee)}) pour activer définitivement le dossier.`}
             </p>
             <button
               type="button"
@@ -224,7 +240,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              submitWithStatus(true);
+              submitWithStatus(!isSecretary);
             }}
             className="p-6 space-y-4"
           >
@@ -352,20 +368,40 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Établissement *
+                  Établissement (optionnel)
                 </label>
-                <select
-                  value={schoolId}
-                  disabled={!canSelectAnySchool}
-                  onChange={(e) => handleSchoolChange(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white disabled:opacity-75 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
-                >
+                <input
+                  type="text"
+                  list="registration-establishments-list"
+                  value={establishmentName}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setEstablishmentName(value);
+                    if (canSelectAnySchool) {
+                      const normalized = value.trim().toLowerCase();
+                      const match = schools.find(
+                        (s) =>
+                          s.shortName.toLowerCase() === normalized ||
+                          s.name.toLowerCase() === normalized
+                      );
+                      if (match && match.id !== schoolId) {
+                        handleSchoolChange(match.id);
+                      }
+                    }
+                  }}
+                  placeholder={activeSchoolObj?.shortName || "Saisir le nom de l'établissement"}
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                />
+                <datalist id="registration-establishments-list">
                   {schools.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.shortName} ({s.city})
+                    <option key={s.id} value={s.shortName}>
+                      {s.name} ({s.city})
                     </option>
                   ))}
-                </select>
+                  {customEstablishments.map((name) => (
+                    <option key={`custom-${name}`} value={name} />
+                  ))}
+                </datalist>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -422,57 +458,81 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
               </div>
             </div>
 
-            {/* Frais & Paiement */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Frais d'inscription payés (FCFA)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  step={500}
-                  value={registrationFeePaid}
-                  onChange={(e) => setRegistrationFeePaid(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
-                />
+            {/* Frais d'inscription & Scolarité */}
+            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-800 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#0A1931] dark:text-white">
+                  Frais d'inscription (fiche)
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-amber-200/80 dark:bg-amber-900/70 text-amber-900 dark:text-amber-200 text-xs font-bold">
+                  Inscription Non Payée / En attente de validation
+                </span>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Frais de scolarité (FCFA)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  step={1000}
-                  value={tuitionFee}
-                  onChange={(e) => setTuitionFee(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
-                />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm tabular-nums">
+                <span className="text-slate-700 dark:text-slate-200">
+                  Montant fixé pour {selectedClassObj?.name || activeSchoolObj?.shortName} :
+                </span>
+                <strong className="text-[#0A1931] dark:text-[#D4AF37]">
+                  {formatFCFA(effectiveRegistrationFee)}
+                </strong>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Mode de paiement
-                </label>
-                <select
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value as RegistrationPaymentMethod)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
-                >
-                  <option value="Espèces">Espèces</option>
-                  <option value="Mobile Money">Mobile Money</option>
-                  <option value="Virement">Virement</option>
-                </select>
-              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                La validation définitive et l'encaissement des frais d'inscription sont effectués par le compartiment <strong>Comptabilité</strong>.
+              </p>
             </div>
 
+            {!isSecretary && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Frais d'inscription encaissés (FCFA)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={500}
+                    value={registrationFeePaid}
+                    onChange={(e) => setRegistrationFeePaid(Number(e.target.value))}
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Frais de scolarité (FCFA)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1000}
+                    value={tuitionFee}
+                    onChange={(e) => setTuitionFee(Number(e.target.value))}
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Mode de paiement
+                  </label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value as RegistrationPaymentMethod)}
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  >
+                    <option value="Espèces">Espèces</option>
+                    <option value="MTN MoMo">MTN MoMo</option>
+                    <option value="Airtel Money">Airtel Money</option>
+                    <option value="Virement bancaire">Virement bancaire</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-slate-600 dark:text-slate-300">
-                Récapitulatif : Frais payés{' '}
+              <span className="text-slate-600 dark:text-slate-300 tabular-nums">
+                Frais d'inscription :{' '}
                 <strong className="text-[#0A1931] dark:text-[#D4AF37]">
-                  {formatFCFA(Number(registrationFeePaid) || 0)}
-                </strong>{' '}
-                ({paymentMethod})
+                  {formatFCFA(effectiveRegistrationFee)}
+                </strong>
               </span>
               <span className="text-slate-600 dark:text-slate-300 tabular-nums">
                 Scolarité annuelle : <strong>{formatFCFA(Number(tuitionFee) || 0)}</strong>
@@ -492,22 +552,33 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
               </label>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => submitWithStatus(false)}
-                className="w-full min-h-[48px] rounded-xl border border-slate-300 dark:border-slate-700 text-[#0A1931] dark:text-slate-100 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                Enregistrer (En attente)
-              </button>
-              <button
-                type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] transition-colors flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <UserCheck className="w-4 h-4" />
-                <span>Valider l'inscription</span>
-              </button>
-            </div>
+            {isSecretary ? (
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  className="w-full min-h-[50px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] transition-colors cursor-pointer"
+                >
+                  Enregistrer — En attente de validation comptable
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => submitWithStatus(false)}
+                  className="w-full min-h-[48px] rounded-xl border border-slate-300 dark:border-slate-700 text-[#0A1931] dark:text-slate-100 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  Enregistrer (En attente)
+                </button>
+                <button
+                  type="submit"
+                  className="w-full min-h-[48px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <UserCheck className="w-4 h-4" />
+                  <span>Valider l'inscription</span>
+                </button>
+              </div>
+            )}
           </form>
         )}
       </div>

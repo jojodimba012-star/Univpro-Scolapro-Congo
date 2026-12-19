@@ -145,6 +145,138 @@ export function generateReceiptPDF(
   doc.save(`Recu_${transaction.receiptNumber}.pdf`);
 }
 
+export function generateRegistrationReceiptPDF(
+  school: School,
+  transaction: Transaction,
+  student: Student,
+  studentClass: SchoolClass | undefined,
+  feeSummary: {
+    due: number;
+    paid: number;
+    remaining: number;
+    isValidated: boolean;
+  }
+) {
+  const doc = new jsPDF({unit: 'mm', format: 'a4'});
+  const displaySchoolName = student.establishmentName?.trim() || school.name;
+
+  // En-tête Bleu nuit #0A1931
+  doc.setFillColor(10, 25, 49);
+  doc.rect(0, 0, 210, 44, 'F');
+
+  // Bandeau Or #D4AF37
+  doc.setFillColor(212, 175, 55);
+  doc.rect(0, 44, 210, 3, 'F');
+
+  doc.setTextColor(212, 175, 55);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.text('UNIVPRO / SCOLAPRO — RÉPUBLIQUE DU CONGO', 15, 13);
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(15);
+  doc.text(displaySchoolName, 15, 24, {maxWidth: 180});
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(210, 220, 235);
+  doc.text(`${school.address} · Tél : ${school.phone}`, 15, 37);
+
+  // Titre du reçu spécifique aux Frais d'Inscription
+  doc.setTextColor(10, 25, 49);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.text("REÇU DE FRAIS D'INSCRIPTION", 15, 62);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(80, 90, 105);
+  doc.text(`N° Reçu : ${transaction.receiptNumber}`, 15, 70);
+  doc.text(`Date : ${formatDateFR(transaction.date)}`, 145, 70);
+
+  // Encadré principal
+  doc.setDrawColor(212, 175, 55);
+  doc.setLineWidth(0.7);
+  doc.roundedRect(15, 78, 180, 82, 3, 3);
+
+  let y = 90;
+  const line = (label: string, value: string, boldValue = false) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10.5);
+    doc.setTextColor(95, 105, 120);
+    doc.text(label, 22, y);
+    doc.setFont('helvetica', boldValue ? 'bold' : 'normal');
+    doc.setTextColor(10, 25, 49);
+    doc.text(value, 82, y, {maxWidth: 105});
+    y += 11;
+  };
+
+  line("Nom de l'école :", displaySchoolName, true);
+  line('Objet du paiement :', "Frais d'Inscription", true);
+  line(
+    "Nom de l'élève :",
+    `${student.lastName.toUpperCase()} ${student.firstName} (${student.matricule})`,
+    true
+  );
+  line('Classe / Filière :', studentClass?.name ?? 'Non définie', false);
+  line('Date du paiement :', formatDateFR(transaction.date), false);
+  line('Mode de règlement :', transaction.paymentMethod, false);
+  line(
+    'Statut inscription :',
+    feeSummary.isValidated
+      ? 'Inscription Validée (Élève Actif)'
+      : 'Paiement partiel — En attente de solde',
+    true
+  );
+
+  // Bloc Montant payé
+  doc.setFillColor(246, 248, 252);
+  doc.rect(15, 168, 180, 26, 'F');
+  doc.setDrawColor(10, 25, 49);
+  doc.rect(15, 168, 180, 26);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(10, 25, 49);
+  doc.text("MONTANT PAYÉ (FRAIS D'INSCRIPTION) :", 22, 184);
+
+  doc.setFontSize(16);
+  doc.setTextColor(10, 25, 49);
+  doc.text(formatFCFA(transaction.amount), 188, 184, {align: 'right'});
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(70, 80, 95);
+  doc.text(
+    `Fiche d'inscription — Total dû : ${formatFCFA(feeSummary.due)} | Total payé : ${formatFCFA(feeSummary.paid)} | Reste à payer : ${formatFCFA(feeSummary.remaining)}`,
+    15,
+    206
+  );
+
+  // Signatures
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(10, 25, 49);
+  doc.text('La Comptabilité / Caisse', 30, 228);
+  doc.text('La Direction', 145, 228);
+
+  doc.setDrawColor(180, 190, 205);
+  doc.line(25, 250, 85, 250);
+  doc.line(130, 250, 190, 250);
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(8.5);
+  doc.setTextColor(120, 130, 145);
+  doc.text(
+    `Reçu officiel de Frais d'Inscription — Séparé des frais de scolarité mensuels — ${school.email}`,
+    105,
+    276,
+    {align: 'center'}
+  );
+
+  doc.save(`Recu_Inscription_${transaction.receiptNumber}.pdf`);
+}
+
 export interface BulletinRow {
   subjectName: string;
   coefficient: number;
@@ -164,6 +296,12 @@ export function getAppreciation(avg: number): string {
   return 'Faible';
 }
 
+export function getLmdMention(avg: number): 'Validé' | 'Rattrapage' | 'Échoué' {
+  if (avg >= 10) return 'Validé';
+  if (avg >= 7) return 'Rattrapage';
+  return 'Échoué';
+}
+
 export function generateBulletinPDF(params: {
   school: School;
   student: Student;
@@ -173,6 +311,10 @@ export function generateBulletinPDF(params: {
   overallAverage: number;
   rank: number;
   classSize: number;
+  isUniversity?: boolean;
+  semester1Average?: number | null;
+  semester2Average?: number | null;
+  lmdMention?: 'Validé' | 'Rattrapage' | 'Échoué';
 }) {
   const {
     school,
@@ -183,6 +325,10 @@ export function generateBulletinPDF(params: {
     overallAverage,
     rank,
     classSize,
+    isUniversity = false,
+    semester1Average = null,
+    semester2Average = null,
+    lmdMention,
   } = params;
 
   const doc = new jsPDF({unit: 'mm', format: 'a4'});
@@ -210,8 +356,15 @@ export function generateBulletinPDF(params: {
   // Title
   doc.setTextColor(10, 25, 49);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(16);
-  doc.text(`BULLETIN DE NOTES — ${term.toUpperCase()}`, 105, 54, {align: 'center'});
+  doc.setFontSize(15);
+  doc.text(
+    isUniversity
+      ? `RELEVÉ DE NOTES LMD — ${term.toUpperCase()}`
+      : `BULLETIN DE NOTES — ${term.toUpperCase()}`,
+    105,
+    54,
+    {align: 'center'}
+  );
 
   // Student info box
   doc.setFillColor(246, 248, 252);
@@ -222,7 +375,7 @@ export function generateBulletinPDF(params: {
   doc.setFontSize(10);
   doc.setTextColor(10, 25, 49);
   doc.text(
-    `Élève : ${student.lastName.toUpperCase()} ${student.firstName}`,
+    `${isUniversity ? 'Étudiant' : 'Élève'} : ${student.lastName.toUpperCase()} ${student.firstName}`,
     20,
     69
   );
@@ -230,7 +383,11 @@ export function generateBulletinPDF(params: {
 
   doc.setFont('helvetica', 'normal');
   doc.text(`Classe : ${studentClass.name} (${studentClass.level})`, 20, 78);
-  doc.text(`Année scolaire : 2026 - 2027`, 135, 78);
+  doc.text(
+    `${isUniversity ? 'Année académique' : 'Année scolaire'} : ${student.academicYear ?? '2026 - 2027'}`,
+    135,
+    78
+  );
 
   // Table header
   let y = 96;
@@ -280,36 +437,64 @@ export function generateBulletinPDF(params: {
   // Summary box
   y += 8;
   doc.setFillColor(10, 25, 49);
-  doc.roundedRect(15, y, 180, 24, 2, 2, 'F');
+  doc.roundedRect(15, y, 180, isUniversity ? 30 : 24, 2, 2, 'F');
 
-  doc.setTextColor(212, 175, 55);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.text('MOYENNE GÉNÉRALE', 22, y + 10);
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(16);
-  doc.text(`${overallAverage.toFixed(2)} / 20`, 22, y + 19);
+  if (isUniversity) {
+    const mention = lmdMention ?? getLmdMention(overallAverage);
+    doc.setTextColor(212, 175, 55);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.text('SEMESTRE 1', 22, y + 9);
+    doc.text('SEMESTRE 2', 64, y + 9);
+    doc.text('MOYENNE GÉNÉRALE', 106, y + 9);
+    doc.text('MENTION LMD', 188, y + 9, {align: 'right'});
 
-  doc.setFontSize(10);
-  doc.setTextColor(212, 175, 55);
-  doc.text('RANG', 105, y + 10, {align: 'center'});
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(13);
-  doc.text(`${rank}${rank === 1 ? 'er' : 'ème'} / ${classSize}`, 105, y + 19, {
-    align: 'center',
-  });
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(13);
+    doc.text(
+      semester1Average !== null ? `${semester1Average.toFixed(2)} / 20` : '— / 20',
+      22,
+      y + 20
+    );
+    doc.text(
+      semester2Average !== null ? `${semester2Average.toFixed(2)} / 20` : '— / 20',
+      64,
+      y + 20
+    );
+    doc.text(`${overallAverage.toFixed(2)} / 20`, 106, y + 20);
+    doc.setTextColor(212, 175, 55);
+    doc.text(mention.toUpperCase(), 188, y + 20, {align: 'right'});
+    y += 6;
+  } else {
+    doc.setTextColor(212, 175, 55);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text('MOYENNE GÉNÉRALE', 22, y + 10);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.text(`${overallAverage.toFixed(2)} / 20`, 22, y + 19);
 
-  doc.setFontSize(10);
-  doc.setTextColor(212, 175, 55);
-  doc.text('APPRÉCIATION DU CONSEIL', 188, y + 10, {align: 'right'});
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(12);
-  doc.text(
-    overallAverage >= 10 ? `Admis(e) — ${getAppreciation(overallAverage)}` : 'Effort requis',
-    188,
-    y + 19,
-    {align: 'right'}
-  );
+    doc.setFontSize(10);
+    doc.setTextColor(212, 175, 55);
+    doc.text('RANG', 105, y + 10, {align: 'center'});
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(13);
+    doc.text(`${rank}${rank === 1 ? 'er' : 'ème'} / ${classSize}`, 105, y + 19, {
+      align: 'center',
+    });
+
+    doc.setFontSize(10);
+    doc.setTextColor(212, 175, 55);
+    doc.text('APPRÉCIATION DU CONSEIL', 188, y + 10, {align: 'right'});
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(12);
+    doc.text(
+      overallAverage >= 10 ? `Admis(e) — ${getAppreciation(overallAverage)}` : 'Effort requis',
+      188,
+      y + 19,
+      {align: 'right'}
+    );
+  }
 
   // Signatures
   y += 38;
@@ -317,7 +502,13 @@ export function generateBulletinPDF(params: {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
   doc.text('Visa du Parent / Tuteur', 25, y);
-  doc.text(`Le Recteur / Directeur (${school.directorName})`, 125, y);
+  doc.text(
+    isUniversity
+      ? `Le Recteur (${school.directorName})`
+      : `Le Directeur (${school.directorName})`,
+    125,
+    y
+  );
   doc.setDrawColor(180, 190, 205);
   doc.line(25, y + 18, 80, y + 18);
   doc.line(125, y + 18, 190, y + 18);

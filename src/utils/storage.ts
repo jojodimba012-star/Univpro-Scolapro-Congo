@@ -3,7 +3,10 @@ import type {
   AppDatabase,
   GradeEntry,
   ScheduleSlot,
+  School,
+  SchoolClass,
   SchoolSubscription,
+  Student,
   Subject,
   SubscriptionStatus,
 } from '../types';
@@ -40,10 +43,23 @@ export function loadDatabase(): AppDatabase {
           status: req.status ?? 'Nouvelle',
         };
       }),
-      subscriptions:
-        parsed.subscriptions && parsed.subscriptions.length > 0
-          ? parsed.subscriptions
-          : INITIAL_DATABASE.subscriptions ?? [],
+      subscriptions: (parsed.subscriptions && parsed.subscriptions.length > 0
+        ? parsed.subscriptions
+        : INITIAL_DATABASE.subscriptions ?? []
+      ).map((sub) => ({
+        ...sub,
+        installFeeAmount:
+          typeof sub.installFeeAmount === 'number'
+            ? sub.installFeeAmount
+            : sub.establishmentType === 'Institut'
+            ? 150000
+            : 100000,
+      })),
+      users: (parsed.users ?? []).map((u) =>
+        u.id === 'u-sa' && u.role === 'super_admin'
+          ? {...u, fullName: 'Pasteur Josué (Super Admin)'}
+          : u
+      ),
     };
   } catch {
     return INITIAL_DATABASE;
@@ -120,12 +136,82 @@ export function computeDaysRemaining(endDate: string): number {
   return Math.ceil((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+export function addDaysToISODate(baseDate: string, days: number): string {
+  const parsed = new Date(`${baseDate}T00:00:00`);
+  const anchor = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  anchor.setHours(0, 0, 0, 0);
+  const next = new Date(anchor);
+  next.setDate(next.getDate() + days);
+  return next.toISOString().slice(0, 10);
+}
+
 export function getEffectiveSubscriptionStatus(sub: SchoolSubscription): SubscriptionStatus {
   if (sub.status === 'Bloqué') return 'Bloqué';
-  if (sub.status === 'En attente') return 'En attente';
-  const days = computeDaysRemaining(sub.endDate);
+  if (sub.status === 'En Essai') {
+    const trialEnd = sub.trialEndDate || sub.endDate;
+    if (computeDaysRemaining(trialEnd) <= 0) return 'Bloqué';
+    return 'En Essai';
+  }
+  if (sub.status === 'En attente') {
+    if (sub.trialEndDate && computeDaysRemaining(sub.trialEndDate) <= 0) {
+      return 'Bloqué';
+    }
+    return 'En Essai';
+  }
+  const activeEnd = sub.paidEndDate || sub.endDate;
+  const days = computeDaysRemaining(activeEnd);
   if (sub.status === 'Expiré' || days <= 0) return 'Expiré';
   return 'Actif';
+}
+
+export function getSubscriptionAccessInfo(sub: SchoolSubscription | undefined): {
+  effectiveStatus: SubscriptionStatus;
+  daysRemaining: number;
+  activeEndDate: string;
+  trialStartDate?: string;
+  trialEndDate?: string;
+  paidEndDate?: string;
+  isTrial: boolean;
+  isTrialEndingSoon: boolean;
+  isBlockedReadOnly: boolean;
+  isTrialExpired: boolean;
+} {
+  if (!sub) {
+    return {
+      effectiveStatus: 'Actif',
+      daysRemaining: 30,
+      activeEndDate: '',
+      isTrial: false,
+      isTrialEndingSoon: false,
+      isBlockedReadOnly: false,
+      isTrialExpired: false,
+    };
+  }
+  const effectiveStatus = getEffectiveSubscriptionStatus(sub);
+  const isTrialStatus = sub.status === 'En Essai' || sub.status === 'En attente';
+  const activeEndDate = isTrialStatus
+    ? sub.trialEndDate || sub.endDate
+    : sub.paidEndDate || sub.endDate;
+  const daysRemaining = computeDaysRemaining(activeEndDate);
+  const isTrial = effectiveStatus === 'En Essai';
+  const isTrialEndingSoon = isTrial && daysRemaining > 0 && daysRemaining <= 3;
+  const isBlockedReadOnly =
+    effectiveStatus === 'Bloqué' || effectiveStatus === 'Expiré';
+  const isTrialExpired =
+    isBlockedReadOnly && (isTrialStatus || Boolean(sub.trialEndDate && !sub.paidEndDate));
+
+  return {
+    effectiveStatus,
+    daysRemaining: Math.max(0, daysRemaining),
+    activeEndDate,
+    trialStartDate: sub.trialStartDate,
+    trialEndDate: sub.trialEndDate || (isTrialStatus ? sub.endDate : undefined),
+    paidEndDate: sub.paidEndDate || (!isTrialStatus ? sub.endDate : undefined),
+    isTrial,
+    isTrialEndingSoon,
+    isBlockedReadOnly,
+    isTrialExpired,
+  };
 }
 
 export function addMonthsToISODate(baseDate: string, months: number): string {
@@ -153,3 +239,89 @@ export function getTeacherClassIds(
     .map((sl) => sl.classId);
   return Array.from(new Set([...subClasses, ...slotClasses]));
 }
+
+export function isUniversitySchool(school: Pick<School, 'type' | 'name'>): boolean {
+  const haystack = `${school.type} ${school.name}`.toLowerCase();
+  return (
+    haystack.includes('institut') ||
+    haystack.includes('universit') ||
+    haystack.includes('supérieur') ||
+    haystack.includes('superieur')
+  );
+}
+
+export type RegistrationPaymentLabel = 'Payée' | 'Partielle' | 'Non Payée';
+
+export function getDefaultSchoolRegistrationFee(school: Pick<School, 'type' | 'name'>): number {
+  return isUniversitySchool(school) ? 10000 : 5000;
+}
+
+export function getSchoolRegistrationFee(
+  school: Pick<School, 'type' | 'name' | 'registrationFee'>
+): number {
+  if (typeof school.registrationFee === 'number' && school.registrationFee >= 0) {
+    return school.registrationFee;
+  }
+  return getDefaultSchoolRegistrationFee(school);
+}
+
+export function getEffectiveRegistrationFee(
+  school: Pick<School, 'type' | 'name' | 'registrationFee'>,
+  schoolClass?: Pick<SchoolClass, 'registrationFee'>
+): number {
+  if (typeof schoolClass?.registrationFee === 'number' && schoolClass.registrationFee >= 0) {
+    return schoolClass.registrationFee;
+  }
+  return getSchoolRegistrationFee(school);
+}
+
+export function getStudentRegistrationFeeInfo(
+  student: Pick<
+    Student,
+    'registrationFeeDue' | 'registrationFeePaid' | 'registrationStatus' | 'status'
+  >,
+  school: Pick<School, 'type' | 'name' | 'registrationFee'>,
+  schoolClass?: Pick<SchoolClass, 'registrationFee'>
+): {
+  due: number;
+  paid: number;
+  remaining: number;
+  paymentLabel: RegistrationPaymentLabel;
+  isValidated: boolean;
+} {
+  const due =
+    typeof student.registrationFeeDue === 'number' && student.registrationFeeDue >= 0
+      ? student.registrationFeeDue
+      : getEffectiveRegistrationFee(school, schoolClass);
+
+  const isLegacyValidated =
+    student.registrationStatus !== 'En attente' &&
+    student.status !== 'En attente' &&
+    typeof student.registrationFeePaid !== 'number';
+
+  const paid = isLegacyValidated
+    ? due
+    : Math.max(0, Number(student.registrationFeePaid) || 0);
+
+  const remaining = Math.max(0, due - paid);
+  const isValidated =
+    isLegacyValidated ||
+    (student.registrationStatus === 'Validée' && remaining === 0) ||
+    (remaining === 0 && student.registrationStatus !== 'En attente');
+
+  const paymentLabel: RegistrationPaymentLabel =
+    remaining === 0 && (due === 0 || paid >= due)
+      ? 'Payée'
+      : paid > 0
+      ? 'Partielle'
+      : 'Non Payée';
+
+  return {due, paid, remaining, paymentLabel, isValidated};
+}
+
+export function isStudentValidatedForClassList(
+  student: Pick<Student, 'registrationStatus' | 'status'>
+): boolean {
+  return student.registrationStatus !== 'En attente' && student.status !== 'En attente';
+}
+

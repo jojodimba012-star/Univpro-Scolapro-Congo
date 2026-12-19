@@ -2,7 +2,11 @@ import React, {useState} from 'react';
 import {BookOpen, Layers, Lock, Plus, Trash2} from 'lucide-react';
 import type {AppDatabase, School, SchoolClass, Subject, UserRole} from '../../types';
 import {formatFCFA} from '../../utils/pdfGenerator';
-import {getTeacherClassIds} from '../../utils/storage';
+import {
+  getEffectiveRegistrationFee,
+  getTeacherClassIds,
+  isStudentValidatedForClassList,
+} from '../../utils/storage';
 
 interface ClassesSubjectsViewProps {
   db: AppDatabase;
@@ -55,6 +59,7 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
   const [cLevel, setCLevel] = useState('Secondaire');
   const [cCap, setCCap] = useState(40);
   const [cFee, setCFee] = useState(250000);
+  const [cRegFee, setCRegFee] = useState('');
 
   // Subject form
   const [sName, setSName] = useState('');
@@ -73,8 +78,10 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
       level: cLevel.trim(),
       capacity: Number(cCap) || 40,
       annualFee: Number(cFee) || 0,
+      registrationFee: cRegFee.trim() === '' ? undefined : Math.max(0, Number(cRegFee) || 0),
     });
     setCName('');
+    setCRegFee('');
   };
 
   const handleAddSubject = (e: React.FormEvent) => {
@@ -149,7 +156,7 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
           {canEdit && (
             <form
               onSubmit={handleAddClass}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
             >
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -199,6 +206,20 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                   className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
                 />
               </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Inscription (FCFA)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={500}
+                  value={cRegFee}
+                  onChange={(e) => setCRegFee(e.target.value)}
+                  placeholder="Défaut"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
+                />
+              </div>
               <button
                 type="submit"
                 className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] cursor-pointer"
@@ -211,7 +232,11 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {classes.map((cls) => {
-              const enrolled = db.students.filter((s) => s.classId === cls.id).length;
+              const clsSchool = db.schools.find((s) => s.id === cls.schoolId) ?? activeSchool;
+              const allInClass = db.students.filter((s) => s.classId === cls.id);
+              const validatedCount = allInClass.filter(isStudentValidatedForClassList).length;
+              const pendingCount = allInClass.length - validatedCount;
+              const classRegFee = getEffectiveRegistrationFee(clsSchool, cls);
               return (
                 <div
                   key={cls.id}
@@ -236,14 +261,30 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                       </button>
                     )}
                   </div>
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs tabular-nums">
-                    <span className="text-slate-600 dark:text-slate-300">
-                      Effectif : <strong className="text-[#0A1931] dark:text-white">{enrolled}</strong> / {cls.capacity}
-                    </span>
-                    {role !== 'enseignant' && (
-                      <span className="font-bold text-[#0A1931] dark:text-[#D4AF37]">
-                        {formatFCFA(cls.annualFee)}
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-1.5 text-xs tabular-nums">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-600 dark:text-slate-300">
+                        Effectif définitif :{' '}
+                        <strong className="text-[#0A1931] dark:text-white">{validatedCount}</strong> / {cls.capacity}
+                        {pendingCount > 0 && (
+                          <span className="ml-1.5 text-amber-700 dark:text-amber-400 font-semibold">
+                            (+{pendingCount} en attente)
+                          </span>
+                        )}
                       </span>
+                      {role !== 'enseignant' && (
+                        <span className="font-bold text-[#0A1931] dark:text-[#D4AF37]">
+                          {formatFCFA(cls.annualFee)}
+                        </span>
+                      )}
+                    </div>
+                    {role !== 'enseignant' && (
+                      <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+                        <span>Frais d'inscription</span>
+                        <span className="font-semibold text-[#0A1931] dark:text-slate-200">
+                          {formatFCFA(classRegFee)}
+                        </span>
+                      </div>
                     )}
                   </div>
                 </div>

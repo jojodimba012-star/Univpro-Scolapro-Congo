@@ -2,6 +2,7 @@ import React, {useState} from 'react';
 import {CheckCircle2, Clock, Lock, ShieldAlert, XCircle} from 'lucide-react';
 import type {AppDatabase, AttendanceRecord, AttendanceStatus, School, UserRole} from '../../types';
 import {formatDateFR} from '../../utils/pdfGenerator';
+import {isStudentValidatedForClassList} from '../../utils/storage';
 
 interface AttendanceViewProps {
   db: AppDatabase;
@@ -30,7 +31,9 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
   const activeClass =
     scopedClasses.find((c) => c.id === selectedClassId) ?? scopedClasses[0];
-  const classStudents = db.students.filter((s) => s.classId === activeClass?.id);
+  const classStudents = db.students.filter(
+    (s) => s.classId === activeClass?.id && isStudentValidatedForClassList(s)
+  );
 
   const canAccess = ['recteur', 'etudiant'].includes(role);
   const canMark = role === 'recteur';
@@ -46,8 +49,10 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     );
   }
 
-  if (role === 'etudiant' && linkedStudentId) {
-    const myRecords = db.attendance.filter((a) => a.studentId === linkedStudentId);
+  if (role === 'etudiant') {
+    const myRecords = linkedStudentId
+      ? db.attendance.filter((a) => a.studentId === linkedStudentId)
+      : [];
     return (
       <div className="space-y-5">
         <div>

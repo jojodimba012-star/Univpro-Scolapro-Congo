@@ -69,6 +69,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             s.teacherId === linkedTeacherId &&
             (selectedClassId === 'all' ? true : s.classId === selectedClassId)
         )
+      : role === 'etudiant'
+      ? studentObj
+        ? db.scheduleSlots.filter((s) => s.classId === studentObj.classId)
+        : []
       : db.scheduleSlots.filter((s) => s.classId === activeClass?.id);
 
   const handleAddSlot = (e: React.FormEvent) => {

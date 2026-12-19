@@ -113,7 +113,7 @@ export const INITIAL_DATABASE: AppDatabase = {
       id: 'u-sa',
       schoolId: 'all',
       role: 'super_admin',
-      fullName: 'Jean-Paul Banzouzi (Super Admin)',
+      fullName: 'Pasteur Josué (Super Admin)',
       identifier: 'superadmin@univpro.cg',
       password: 'admin2026',
     },

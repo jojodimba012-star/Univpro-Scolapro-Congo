@@ -55,7 +55,7 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
       {/* Top Bar Contract: 3 zones exactes */}
       <header className="sticky top-0 z-30 bg-[#0A1931]/95 backdrop-blur-md border-b border-[#D4AF37]/30 pt-safe">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex items-center justify-between gap-4 lg:gap-6">
           <a
             href="#accueil"
             className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 font-display"
@@ -63,14 +63,14 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({
             <img
               src={LOGO_EMBLEM_URL}
               alt="Logo UnivPro"
-              className="w-8 h-8 rounded-lg border border-[#D4AF37]/60 object-cover"
+              className="w-9 h-9 rounded-lg border border-[#D4AF37]/60 object-cover"
             />
             <span>
               Univ<span className="text-[#D4AF37]">Pro</span>
             </span>
           </a>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-200">
+          <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-200">
             <a
               href="#etablissements"
               className="hover:text-[#D4AF37] transition-colors whitespace-nowrap shrink-0"

@@ -1,13 +1,17 @@
 import React, {useState} from 'react';
 import {
+  AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
   BookOpen,
   Building2,
   Calendar,
+  CheckCircle2,
   ClipboardCheck,
+  Clock,
   CreditCard,
   Crown,
+  Eye,
   FileCheck2,
   Globe,
   GraduationCap,
@@ -25,6 +29,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import type {FontSizeOption} from '../hooks/useFontSize';
 import type {ThemeMode} from '../hooks/useThemeMode';
 import {LOGO_EMBLEM_URL, ROLE_LABELS} from '../data/seedData';
 import type {
@@ -44,7 +49,9 @@ import type {
   UserAccount,
   UserRole,
 } from '../types';
-import {getEffectiveSubscriptionStatus} from '../utils/storage';
+import {formatDateFR} from '../utils/pdfGenerator';
+import {getSubscriptionAccessInfo, isUniversitySchool} from '../utils/storage';
+import {FontSizeButton} from './FontSizeButton';
 import {PWAInstallButton} from './PWAInstallButton';
 import {AccountsView} from './modules/AccountsView';
 import {ApplicationsSchoolsView} from './modules/ApplicationsSchoolsView';
@@ -65,6 +72,8 @@ interface WorkspaceShellProps {
   isDark: boolean;
   onSetThemeMode: (mode: ThemeMode) => void;
   onToggleLightDark: () => void;
+  fontSize: FontSizeOption;
+  onSetFontSize: (size: FontSizeOption) => void;
   onLogout: () => void;
   onViewPublicSite: () => void;
   onOpenNewApplication: () => void;
@@ -78,6 +87,19 @@ interface WorkspaceShellProps {
   onSaveSubject: (sub: Subject) => void;
   onDeleteSubject: (subjectId: string) => void;
   onAddTransaction: (tx: Transaction) => void;
+  onCollectRegistrationFee: (params: {
+    student: Student;
+    amount: number;
+    paymentMethod: Transaction['paymentMethod'];
+    date: string;
+  }) => {
+    transaction: Transaction;
+    updatedStudent: Student;
+    due: number;
+    paid: number;
+    remaining: number;
+    isValidated: boolean;
+  };
   onSaveGrade: (entry: GradeEntry) => void;
   onSaveSlot: (slot: ScheduleSlot) => void;
   onDeleteSlot: (slotId: string) => void;
@@ -89,6 +111,8 @@ interface WorkspaceShellProps {
   onUpdateSubscription: (sub: SchoolSubscription) => void;
   onAddSubscription: (sub: SchoolSubscription) => void;
   onCreateStaffAccount: (user: UserAccount, newTeacher?: Teacher) => void;
+  onSaveStudentAccount: (student: Student, identifier: string, password: string) => void;
+  onToggleBlockStudentAccount: (userId: string) => void;
   initialTab?: DashboardTab;
 }
 
@@ -101,8 +125,8 @@ interface NavItemConfig {
 function getRoleNavItems(role: UserRole): NavItemConfig[] {
   switch (role) {
     case 'super_admin':
-      // CEO UnivPro : uniquement gestion des abonnements et demandes commerciales
-      return [{id: 'subscriptions', label: 'Abonnements CEO', icon: Crown}];
+      // Pasteur Josué (Super Admin) : gestion des abonnements et périodes d'essai
+      return [{id: 'subscriptions', label: 'Abonnements', icon: Crown}];
 
     case 'recteur':
       // Recteur / Directeur : tout son établissement (jamais les autres écoles, jamais Espace CEO)
@@ -150,9 +174,9 @@ function getRoleNavItems(role: UserRole): NavItemConfig[] {
     case 'etudiant':
       return [
         {id: 'dashboard', label: 'Tableau', icon: LayoutDashboard},
-        {id: 'students', label: 'Mon Dossier', icon: GraduationCap},
-        {id: 'grades', label: 'Notes & Bull.', icon: BookOpen},
-        {id: 'finances', label: 'Scolarité', icon: Wallet},
+        {id: 'students', label: 'Mon Profil', icon: GraduationCap},
+        {id: 'grades', label: 'Notes & Bulletin', icon: BookOpen},
+        {id: 'finances', label: 'Mes Paiements', icon: Wallet},
         {id: 'schedule', label: 'Emploi du temps', icon: Calendar},
         {id: 'attendance', label: 'Présences', icon: ClipboardCheck},
       ];
@@ -187,6 +211,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   isDark,
   onSetThemeMode,
   onToggleLightDark,
+  fontSize,
+  onSetFontSize,
   onLogout,
   onViewPublicSite,
   onOpenNewApplication,
@@ -200,6 +226,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   onSaveSubject,
   onDeleteSubject,
   onAddTransaction,
+  onCollectRegistrationFee,
   onSaveGrade,
   onSaveSlot,
   onDeleteSlot,
@@ -211,6 +238,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   onUpdateSubscription,
   onAddSubscription,
   onCreateStaffAccount,
+  onSaveStudentAccount,
+  onToggleBlockStudentAccount,
   initialTab = 'dashboard',
 }) => {
   const role = currentUser.role;
@@ -221,23 +250,22 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     return allowedNavItems.some((item) => item.id === initialTab) ? initialTab : 'dashboard';
   });
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [allowReadOnlyView, setAllowReadOnlyView] = useState(false);
 
   // Chaque utilisateur d'école est strictement verrouillé sur son propre établissement
   const activeSchool: School =
     db.schools.find((s) => s.id === currentUser.schoolId) ?? db.schools[0];
 
-  // Vérification d'abonnement : si l'école est Bloquée ou Expirée, blocage immédiat pour tout utilisateur non-CEO
+  // Vérification d'abonnement & période d'essai 14 jours
   const schoolSubscription = (db.subscriptions ?? []).find(
     (sub) => sub.schoolId === activeSchool.id
   );
-  const effectiveSubStatus = schoolSubscription
-    ? getEffectiveSubscriptionStatus(schoolSubscription)
-    : 'Actif';
-  const isSchoolBlockedOrExpired =
-    role !== 'super_admin' &&
-    (effectiveSubStatus === 'Bloqué' || effectiveSubStatus === 'Expiré');
+  const subAccess = getSubscriptionAccessInfo(schoolSubscription);
+  const isSchoolBlockedReadOnly =
+    role !== 'super_admin' && subAccess.isBlockedReadOnly;
+  const showBlockedOverlay = isSchoolBlockedReadOnly && !allowReadOnlyView;
 
-  if (isSchoolBlockedOrExpired) {
+  if (showBlockedOverlay) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border-2 border-red-500/70 shadow-2xl overflow-hidden">
@@ -247,20 +275,28 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             </div>
             <div>
               <div className="text-xs font-bold text-[#D4AF37]">{activeSchool.shortName}</div>
-              <h2 className="text-base font-bold text-white">Accès suspendu</h2>
+              <h2 className="text-base font-bold text-white">Mode lecture seule</h2>
             </div>
           </div>
           <div className="p-6 text-center space-y-4">
             <p className="text-base font-bold text-red-700 dark:text-red-400">
-              Abonnement expiré, contactez l'administration UnivPro
+              Votre période d'essai est terminée. Contactez le Pasteur Josué pour activer votre abonnement.
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              L'accès à UnivPro pour <strong>{activeSchool.name}</strong> est actuellement{' '}
-              {effectiveSubStatus === 'Bloqué' ? 'bloqué' : 'expiré'}. Le responsable de
-              l'établissement doit contacter la direction UnivPro pour régulariser ou prolonger
-              l'abonnement.
+              Vous pouvez toujours consulter toutes les données de{' '}
+              <strong>{activeSchool.name}</strong> en lecture seule, mais l'ajout
+              d'élèves, la saisie des notes et l'encaissement des paiements sont bloqués
+              jusqu'à activation de votre abonnement.
             </p>
             <div className="flex flex-col gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setAllowReadOnlyView(true)}
+                className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] rounded-xl bg-[#0A1931] text-[#D4AF37] text-sm font-bold hover:bg-[#12284B] cursor-pointer"
+              >
+                <Eye className="w-4 h-4" />
+                <span>Consulter mes données (lecture seule)</span>
+              </button>
               <button
                 type="button"
                 onClick={onViewPublicSite}
@@ -271,11 +307,52 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               <button
                 type="button"
                 onClick={onLogout}
-                className="w-full min-h-[44px] rounded-xl bg-[#0A1931] text-[#D4AF37] text-sm font-bold hover:bg-[#12284B] cursor-pointer"
+                className="w-full min-h-[44px] rounded-xl border border-red-200 dark:border-red-900 text-sm font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
               >
                 Se déconnecter
               </button>
             </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Sécurité : le compartiment Étudiant est STRICTEMENT réservé aux Universités / Instituts et aux comptes non bloqués
+  const isStudentBlockedOrForbidden =
+    role === 'etudiant' && (!isUniversitySchool(activeSchool) || Boolean(currentUser.blocked));
+
+  if (isStudentBlockedOrForbidden) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border-2 border-red-500/70 shadow-2xl overflow-hidden">
+          <div className="bg-[#0A1931] px-6 py-5 border-b-2 border-[#D4AF37] flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-red-600/20 border border-red-400/50 flex items-center justify-center shrink-0">
+              <Lock className="w-6 h-6 text-red-400" />
+            </div>
+            <div>
+              <div className="text-xs font-bold text-[#D4AF37]">{activeSchool.shortName}</div>
+              <h2 className="text-lg font-bold text-white">Accès refusé</h2>
+            </div>
+          </div>
+          <div className="p-6 text-center space-y-4">
+            <p className="text-base font-bold text-red-700 dark:text-red-400">
+              {currentUser.blocked
+                ? 'Votre compte étudiant est bloqué'
+                : "Compartiment Étudiant réservé aux Universités et Instituts"}
+            </p>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              {currentUser.blocked
+                ? 'Veuillez contacter le secrétariat de votre établissement pour réactiver votre accès.'
+                : "Dans les écoles, collèges et lycées, l'accès étudiant n'est pas autorisé."}
+            </p>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="w-full min-h-[48px] rounded-xl bg-[#0A1931] text-[#D4AF37] text-sm font-bold hover:bg-[#12284B] cursor-pointer"
+            >
+              Se déconnecter
+            </button>
           </div>
         </div>
       </div>
@@ -325,19 +402,19 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col lg:flex-row transition-colors">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0A1931] text-white border-r border-[#D4AF37]/30 z-30">
-        <div className="h-16 px-5 flex items-center gap-3 border-b border-white/10">
+      <aside className="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-[#0A1931] text-white border-r border-[#D4AF37]/30 z-30">
+        <div className="min-h-18 py-3 px-5 flex items-center gap-3 border-b border-white/10">
           <img
             src={LOGO_EMBLEM_URL}
             alt="Logo UnivPro"
-            className="w-9 h-9 rounded-xl border border-[#D4AF37]/60 object-cover"
+            className="w-10 h-10 rounded-xl border border-[#D4AF37]/60 object-cover shrink-0"
           />
           <div className="min-w-0">
-            <div className="font-display font-bold text-base text-white leading-none">
+            <div className="font-display font-bold text-lg text-white leading-none">
               Univ<span className="text-[#D4AF37]">Pro</span>
             </div>
-            <div className="text-[11px] text-slate-400 truncate mt-1">
-              {role === 'super_admin' ? 'CEO · Super Administrateur' : ROLE_LABELS[role]}
+            <div className="text-[13px] text-slate-300 truncate mt-1">
+              {role === 'super_admin' ? 'Pasteur Josué · Super Admin' : ROLE_LABELS[role]}
             </div>
           </div>
         </div>
@@ -389,26 +466,27 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       </aside>
 
       {/* Main Content Column */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen">
+      <div className="flex-1 min-w-0 lg:pl-72 flex flex-col min-h-screen">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 h-14 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 flex items-center justify-between gap-3 pt-safe">
+        <header className="sticky top-0 z-20 min-h-16 py-2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 flex items-center justify-between gap-3 pt-safe">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={LOGO_EMBLEM_URL}
               alt="UnivPro"
-              className="w-8 h-8 rounded-lg lg:hidden border border-[#D4AF37]/50 object-cover shrink-0"
+              className="w-9 h-9 rounded-lg lg:hidden border border-[#D4AF37]/50 object-cover shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-sm font-bold text-[#0A1931] dark:text-white truncate">
+              <div className="text-base font-bold text-[#0A1931] dark:text-white truncate leading-snug">
                 {role === 'super_admin'
-                  ? 'Espace CEO · Super Administrateur'
+                  ? 'Pasteur Josué · Super Administrateur'
                   : activeSchool.shortName}
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              <div className="text-[13px] text-slate-500 dark:text-slate-400 truncate">
                 {currentUser.fullName} ·{' '}
                 {role === 'super_admin' ? 'Direction UnivPro' : ROLE_LABELS[role]}
               </div>
             </div>
+            <FontSizeButton fontSize={fontSize} onChange={onSetFontSize} />
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -455,6 +533,53 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             />
           ) : (
             <>
+              {/* Bandeau permanent d'abonnement / période d'essai */}
+              {schoolSubscription && (
+                <div className="mb-5">
+                  {isSchoolBlockedReadOnly ? (
+                    <div className="rounded-2xl bg-red-600 text-white px-4 py-3.5 border border-red-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-start sm:items-center gap-2.5 text-sm font-bold">
+                        <AlertTriangle className="w-5 h-5 shrink-0" />
+                        <span>
+                          Votre période d'essai est terminée. Contactez le Pasteur Josué pour activer votre abonnement. (Mode lecture seule)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setAllowReadOnlyView(false)}
+                        className="shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white text-red-700 text-xs font-bold hover:bg-red-50 cursor-pointer"
+                      >
+                        Voir l'avis
+                      </button>
+                    </div>
+                  ) : subAccess.isTrialEndingSoon ? (
+                    <div className="rounded-2xl bg-red-600 text-white px-4 py-3.5 border border-red-700 flex items-center gap-2.5 text-sm font-bold">
+                      <AlertTriangle className="w-5 h-5 shrink-0" />
+                      <span>
+                        Il vous reste {subAccess.daysRemaining} jour{subAccess.daysRemaining > 1 ? 's' : ''} d'essai, contactez le Pasteur Josué pour activer votre abonnement
+                      </span>
+                    </div>
+                  ) : subAccess.isTrial ? (
+                    <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 px-4 py-3 border border-amber-300 dark:border-amber-800 flex items-center gap-2.5 text-sm font-bold">
+                      <Clock className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                      <span>
+                        Essai : il vous reste {subAccess.daysRemaining} jour{subAccess.daysRemaining > 1 ? 's' : ''}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/35 text-emerald-800 dark:text-emerald-300 px-4 py-3 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2.5 text-sm font-semibold">
+                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span>
+                        Abonnement actif jusqu'au{' '}
+                        <strong className="tabular-nums">
+                          {formatDateFR(subAccess.activeEndDate)}
+                        </strong>
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {effectiveTab === 'dashboard' && (
                 <DashboardView
                   db={db}
@@ -474,8 +599,11 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                   role={role}
                   linkedStudentId={currentUser.linkedStudentId}
                   linkedTeacherId={currentUser.linkedTeacherId}
+                  isReadOnly={isSchoolBlockedReadOnly}
                   onSaveStudent={onSaveStudent}
                   onDeleteStudent={onDeleteStudent}
+                  onSaveStudentAccount={onSaveStudentAccount}
+                  onToggleBlockStudentAccount={onToggleBlockStudentAccount}
                 />
               )}
 
@@ -516,7 +644,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                   role={role}
                   linkedStudentId={currentUser.linkedStudentId}
                   initialMode={financeMode}
+                  isReadOnly={isSchoolBlockedReadOnly}
                   onAddTransaction={onAddTransaction}
+                  onCollectRegistrationFee={onCollectRegistrationFee}
                 />
               )}
 
@@ -528,6 +658,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                   role={role}
                   linkedStudentId={currentUser.linkedStudentId}
                   linkedTeacherId={currentUser.linkedTeacherId}
+                  isReadOnly={isSchoolBlockedReadOnly}
                   onSaveGrade={onSaveGrade}
                 />
               )}
@@ -563,10 +694,12 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                   activeSchool={activeSchool}
                   isSuperAdminAllMode={false}
                   role={role}
+                  isReadOnly={isSchoolBlockedReadOnly}
                   onApproveApplication={onApproveApplication}
                   onRejectApplication={onRejectApplication}
                   onOpenNewApplication={onOpenNewApplication}
                   onSaveSchool={onSaveSchool}
+                  onSaveClass={onSaveClass}
                   onSelectSchool={() => {}}
                 />
               )}
@@ -578,10 +711,12 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                   activeSchool={activeSchool}
                   isSuperAdminAllMode={false}
                   role={role}
+                  isReadOnly={isSchoolBlockedReadOnly}
                   onApproveApplication={onApproveApplication}
                   onRejectApplication={onRejectApplication}
                   onOpenNewApplication={onOpenNewApplication}
                   onSaveSchool={onSaveSchool}
+                  onSaveClass={onSaveClass}
                   onSelectSchool={() => {}}
                 />
               )}
@@ -604,7 +739,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         aria-label="Navigation mobile"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#0A1931]/95 backdrop-blur-md border-t border-[#D4AF37]/30 pb-safe"
       >
-        <div className={`grid ${mobileGridClass} h-16 items-center`}>
+        <div className={`grid ${mobileGridClass} min-h-[70px] items-center py-1`}>
           {mobileBarItems.map((item) => {
             const Icon = item.icon;
             const active = effectiveTab === item.id && !isMoreOpen;
@@ -613,12 +748,12 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => navigateTo(item.id)}
-                className={`flex flex-col items-center justify-center min-h-[48px] px-1 transition-colors cursor-pointer ${
+                className={`flex flex-col items-center justify-center min-h-[50px] min-w-0 px-1 transition-colors cursor-pointer ${
                   active ? 'text-[#D4AF37]' : 'text-slate-300'
                 }`}
               >
-                <Icon className="w-5 h-5" />
-                <span className="text-[10px] font-medium mt-1 truncate max-w-full">
+                <Icon className="w-5 h-5 shrink-0" />
+                <span className="text-[12px] font-semibold mt-1 truncate max-w-full">
                   {item.label}
                 </span>
               </button>
@@ -628,12 +763,12 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           <button
             type="button"
             onClick={() => setIsMoreOpen(true)}
-            className={`flex flex-col items-center justify-center min-h-[48px] px-1 transition-colors cursor-pointer ${
+            className={`flex flex-col items-center justify-center min-h-[50px] min-w-0 px-1 transition-colors cursor-pointer ${
               isMoreOpen ? 'text-[#D4AF37]' : 'text-slate-300'
             }`}
           >
-            <Menu className="w-5 h-5" />
-            <span className="text-[10px] font-medium mt-1">Plus</span>
+            <Menu className="w-5 h-5 shrink-0" />
+            <span className="text-[12px] font-semibold mt-1">Plus</span>
           </button>
         </div>
       </nav>
@@ -675,7 +810,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                   <span className="text-xs font-bold text-[#0A1931] dark:text-white">
                     Apparence
                   </span>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="text-[13px] text-slate-500 dark:text-slate-400">
                     {themeMode === 'light'
                       ? 'Mode clair'
                       : themeMode === 'dark'

@@ -123,7 +123,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
             className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] text-[11px] font-bold">
+              <span className="px-3 py-1 rounded-full bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] text-[13px] font-bold">
                 {ROLE_LABELS[u.role]}
               </span>
               <Shield className="w-4 h-4 text-[#D4AF37]" />
