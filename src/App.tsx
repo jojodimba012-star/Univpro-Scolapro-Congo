@@ -42,6 +42,10 @@ import {
   saveSessionUserId,
 } from './utils/storage';
 
+const FlagWatermark: React.FC = () => (
+  <div className="flag-watermark" aria-hidden="true"></div>
+);
+
 export default function App() {
   const [db, setDb] = useState<AppDatabase>(() => loadDatabase());
   const [currentUserId, setCurrentUserId] = useState<string | null>(() =>
@@ -804,7 +808,9 @@ export default function App() {
       <OfflineBanner />
 
       {viewMode === 'workspace' && currentUser ? (
-        <WorkspaceShell
+        <>
+          <FlagWatermark />
+          <WorkspaceShell
           db={db}
           currentUser={currentUser}
           themeMode={themeMode}
@@ -851,6 +857,7 @@ export default function App() {
           onToggleBlockStudentAccount={handleToggleBlockStudentAccount}
           initialTab={workspaceInitialTab}
         />
+        </>
       ) : (
         <>
           {currentUser && (

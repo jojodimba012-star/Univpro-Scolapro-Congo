@@ -136,7 +136,7 @@
   --up-card: #FFFFFF;
   --up-border: #E2E8F0;
   --up-text: #000000;
-  --up-text-secondary: #475569;
+  --up-text-secondary: #333333;
   --up-gold: #D4A017;
   --up-hover: #F1F5F9;
   --up-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px -1px rgba(15, 23, 42, 0.06);
@@ -256,27 +256,50 @@ html:not(.dark) .congo-theme .ring-\[\#FACC15\]\/40 {
   --tw-ring-color: rgba(212, 160, 23, 0.45);
 }
 
-/* Typography & readable gold #D4A017 on white */
+/* Typography in Light Mode: pure black #000000 for maximum contrast over the flag watermark */
 html:not(.dark) .congo-theme .text-\[\#FFFFFF\],
 html:not(.dark) .congo-theme .hover\:text-\[\#FFFFFF\]:hover {
   color: #000000;
 }
 
 html:not(.dark) .congo-theme .text-\[\#CBD5E1\] {
-  color: #475569;
+  color: #333333;
 }
 
 html:not(.dark) .congo-theme .placeholder-\[\#CBD5E1\]\/60::placeholder {
-  color: #64748B;
+  color: #525252;
+}
+
+html:not(.dark) .congo-theme h1:not(.text-white),
+html:not(.dark) .congo-theme h2:not(.text-white),
+html:not(.dark) .congo-theme h3:not(.text-white),
+html:not(.dark) .congo-theme h4:not(.text-white),
+html:not(.dark) .congo-theme h5:not(.text-white),
+html:not(.dark) .congo-theme h6:not(.text-white),
+html:not(.dark) .congo-theme p:not(.text-white):not(.text-amber-300):not(.text-emerald-400):not(.text-emerald-300):not(.text-emerald-200):not(.text-red-400):not(.text-orange-400) {
+  color: #000000;
 }
 
 html:not(.dark) .congo-theme .text-\[\#FACC15\] {
   color: #D4A017;
 }
 
+html:not(.dark) .congo-theme h1.text-\[\#FACC15\],
+html:not(.dark) .congo-theme h2.text-\[\#FACC15\],
+html:not(.dark) .congo-theme h3.text-\[\#FACC15\],
+html:not(.dark) .congo-theme h4.text-\[\#FACC15\],
+html:not(.dark) .congo-theme p.text-\[\#FACC15\],
+html:not(.dark) .congo-theme #accueil .text-\[\#FACC15\]:not(svg):not(path):not(circle):not(rect) {
+  color: #000000;
+}
+
+html:not(.dark) .congo-theme #accueil .text-\[\#CBD5E1\] {
+  color: #000000;
+}
+
 html:not(.dark) .congo-theme .hover\:text-\[\#FACC15\]:hover,
 html:not(.dark) .congo-theme .hover\:text-\[\#EAB308\]:hover {
-  color: #B4830E;
+  color: #000000;
 }
 
 html:not(.dark) .congo-theme .accent-\[\#D4AF37\] {
@@ -361,5 +384,109 @@ html:not(.dark) .congo-theme input:not([type="checkbox"]):not([type="radio"]):no
 html:not(.dark) .congo-theme select,
 html:not(.dark) .congo-theme textarea {
   color-scheme: light;
+}
+
+/* =====================================================================
+   Global Internal Flag Watermark — République du Congo (Congo-Brazzaville)
+   ===================================================================== */
+.flag-watermark {
+  position: fixed;
+  right: 0;
+  bottom: 44px;
+  width: 280px;
+  height: 185px;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'%3E%3Cpolygon points='0,0 2,0 0,2' fill='%23009543'/%3E%3Cpolygon points='2,0 3,0 1,2 0,2' fill='%23FBDE4A'/%3E%3Cpolygon points='3,0 3,2 1,2' fill='%23DC241F'/%3E%3C/svg%3E");
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.12;
+  transition: opacity 0.25s ease;
+}
+
+@media (min-width: 1024px) {
+  .flag-watermark {
+    bottom: 0;
+  }
+}
+
+html.dark .flag-watermark {
+  opacity: 0.06;
+}
+
+.workspace-main {
+  position: relative;
+  z-index: 1;
+}
+
+/* Ensure the global watermark stays subtly visible behind non-modal cards in all internal pages */
+html:not(.dark) .congo-theme .workspace-main .bg-\[\#111111\]:not(button):not(input):not(select):not(textarea):not(.fixed):not(.fixed *),
+html:not(.dark) .congo-theme .workspace-main .bg-\[\#000000\]:not(button):not(input):not(select):not(textarea):not(.fixed):not(.fixed *) {
+  background-color: rgba(255, 255, 255, 0.72);
+}
+
+html.dark .congo-theme .workspace-main .bg-\[\#111111\]:not(button):not(input):not(select):not(textarea):not(.fixed):not(.fixed *) {
+  background-color: rgba(17, 17, 17, 0.76);
+}
+
+html.dark .congo-theme .workspace-main .bg-\[\#000000\]:not(button):not(input):not(select):not(textarea):not(.fixed):not(.fixed *) {
+  background-color: rgba(0, 0, 0, 0.68);
+}
+
+/* =====================================================================
+   Modal Flag Watermark — ALL modals (Connexion Établissement, etc.)
+   ===================================================================== */
+.modal-flag-watermark {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 280px;
+  height: 185px;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'%3E%3Cpolygon points='0,0 2,0 0,2' fill='%23009543'/%3E%3Cpolygon points='2,0 3,0 1,2 0,2' fill='%23FBDE4A'/%3E%3Cpolygon points='3,0 3,2 1,2' fill='%23DC241F'/%3E%3C/svg%3E");
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.12;
+}
+
+html.dark .modal-flag-watermark {
+  opacity: 0.06;
+}
+
+.congo-theme [role="dialog"] > div:not(:has(> .modal-flag-watermark)) {
+  position: relative;
+  overflow-x: hidden;
+  isolation: isolate;
+}
+
+.congo-theme [role="dialog"] > div:not(:has(> .modal-flag-watermark))::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 280px;
+  height: 185px;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'%3E%3Cpolygon points='0,0 2,0 0,2' fill='%23009543'/%3E%3Cpolygon points='2,0 3,0 1,2 0,2' fill='%23FBDE4A'/%3E%3Cpolygon points='3,0 3,2 1,2' fill='%23DC241F'/%3E%3C/svg%3E");
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.12;
+}
+
+html.dark .congo-theme [role="dialog"] > div:not(:has(> .modal-flag-watermark))::before {
+  opacity: 0.06;
+}
+
+.congo-theme [role="dialog"] > div:not(:has(> .modal-flag-watermark)) > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Keep modal text crisp black #000000 in Light Mode */
+html:not(.dark) .congo-theme [role="dialog"] .text-\[\#CBD5E1\],
+html:not(.dark) .congo-theme [role="dialog"] label {
+  color: #000000;
 }
 

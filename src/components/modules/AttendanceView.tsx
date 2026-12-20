@@ -35,7 +35,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     (s) => s.classId === activeClass?.id && isStudentValidatedForClassList(s)
   );
 
-  const canAccess = ['recteur', 'etudiant'].includes(role);
+  const canAccess = ['recteur', 'etudiant', 'parent'].includes(role);
   const canMark = role === 'recteur';
 
   if (!canAccess) {
@@ -43,21 +43,27 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
       <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-8 text-center space-y-2">
         <Lock className="w-8 h-8 text-[#FACC15] mx-auto" />
         <p className="text-sm font-semibold text-[#FFFFFF]">
-          Le suivi des présences est réservé au Recteur / Directeur et aux Étudiants.
+          Le suivi des présences est réservé au Recteur / Directeur, aux Parents et aux Étudiants.
         </p>
       </div>
     );
   }
 
-  if (role === 'etudiant') {
+  if (role === 'etudiant' || role === 'parent') {
     const myRecords = linkedStudentId
       ? db.attendance.filter((a) => a.studentId === linkedStudentId)
       : [];
     return (
       <div className="space-y-5">
         <div>
-          <h2 className="text-xl font-bold text-[#FFFFFF]">Mes Présences &amp; Absences</h2>
-          <p className="text-xs text-[#CBD5E1]">Suivi officiel de votre assiduité</p>
+          <h2 className="text-xl font-bold text-[#FFFFFF]">
+            {role === 'parent' ? 'Présences de mon Enfant' : 'Mes Présences & Absences'}
+          </h2>
+          <p className="text-xs text-[#CBD5E1]">
+            {role === 'parent'
+              ? "Suivi officiel de l'assiduité de votre enfant"
+              : 'Suivi officiel de votre assiduité'}
+          </p>
         </div>
 
         <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 divide-y divide-[#D4AF37]/25">

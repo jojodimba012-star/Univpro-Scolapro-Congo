@@ -44,6 +44,14 @@ const ECOLE_ROLES: UserRole[] = [
   'comptable',
 ];
 
+const PRESCOLAIRE_ROLES: UserRole[] = [
+  'recteur',
+  'secretaire',
+  'enseignant',
+  'comptable',
+  'parent',
+];
+
 const UNIVERSITE_ROLES: UserRole[] = [
   'recteur',
   'secretaire',
@@ -203,12 +211,15 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const matchedDemoAccount = users.find((u) => {
     if (selectedRole === 'super_admin') return u.role === 'super_admin';
     return u.role === selectedRole && u.schoolId === effectivePreviewSchoolId;
-  });
+  }) ?? (selectedRole === 'parent' ? users.find((u) => u.role === 'parent') : undefined);
 
   const handleToggleType = (nextType: LoginEstablishmentType) => {
     setEstablishmentType(nextType);
     setError('');
     if ((nextType === 'ecole' || nextType === 'prescolaire') && selectedRole === 'etudiant') {
+      setSelectedRole('recteur');
+    }
+    if (nextType !== 'prescolaire' && selectedRole === 'parent') {
       setSelectedRole('recteur');
     }
     const nextFallback =
@@ -340,7 +351,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       aria-modal="true"
       aria-labelledby="login-modal-title"
     >
-      <div className="w-full sm:max-w-xl max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37] shadow-2xl">
+      <div className="relative overflow-hidden flex flex-col w-full sm:max-w-xl max-h-[94vh] rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37] shadow-2xl">
+        <div className="modal-flag-watermark" aria-hidden="true" />
+        <div className="relative z-[1] overflow-y-auto flex-1">
         <div className="bg-[#000000] px-6 py-5 flex items-center justify-between gap-3 border-b border-[#D4AF37]">
           <div className="flex items-center gap-3 min-w-0">
             <img
@@ -434,25 +447,32 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                       : 'grid-cols-2'
                   }`}
                 >
-                  {(establishmentType === 'universite' ? UNIVERSITE_ROLES : ECOLE_ROLES).map(
-                    (role) => {
-                      const active = selectedRole === role;
-                      return (
-                        <button
-                          key={role}
-                          type="button"
-                          onClick={() => handleRoleSelect(role)}
-                          className={`min-h-[50px] px-4 py-2.5 rounded-xl text-sm font-semibold border transition-colors text-center cursor-pointer ${
-                            active
-                              ? 'bg-[#FACC15] text-[#000000] border-[#FACC15] font-bold'
-                              : 'bg-[#000000] text-[#FFFFFF] border-[#D4AF37]/50 hover:border-[#FACC15]'
-                          }`}
-                        >
-                          {getRoleDisplayLabel(role)}
-                        </button>
-                      );
-                    }
-                  )}
+                  {(establishmentType === 'universite'
+                    ? UNIVERSITE_ROLES
+                    : establishmentType === 'prescolaire'
+                    ? PRESCOLAIRE_ROLES
+                    : ECOLE_ROLES
+                  ).map((role) => {
+                    const active = selectedRole === role;
+                    const isFullWidthParent =
+                      establishmentType === 'prescolaire' && role === 'parent';
+                    return (
+                      <button
+                        key={role}
+                        type="button"
+                        onClick={() => handleRoleSelect(role)}
+                        className={`min-h-[50px] px-4 py-2.5 rounded-xl text-sm font-semibold border transition-colors text-center cursor-pointer ${
+                          isFullWidthParent ? 'col-span-2' : ''
+                        } ${
+                          active
+                            ? 'bg-[#FACC15] text-[#000000] border-[#FACC15] font-bold'
+                            : 'bg-[#000000] text-[#FFFFFF] border-[#D4AF37]/50 hover:border-[#FACC15]'
+                        }`}
+                      >
+                        {getRoleDisplayLabel(role)}
+                      </button>
+                    );
+                  })}
                 </div>
                 <p className="mt-2 text-xs text-[#CBD5E1]">
                   {getRoleDisplayDescription(selectedRole)}
@@ -621,6 +641,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             Se connecter en tant que {getRoleDisplayLabel(selectedRole)}
           </button>
         </form>
+        </div>
       </div>
     </div>
   );

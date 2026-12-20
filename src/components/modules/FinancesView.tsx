@@ -110,7 +110,8 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
     setViewMode(initialMode);
   }, [initialMode]);
 
-  const canAccess = ['recteur', 'comptable', 'etudiant'].includes(role);
+  const isFamilyReadOnly = role === 'etudiant' || role === 'parent';
+  const canAccess = ['recteur', 'comptable', 'etudiant', 'parent'].includes(role);
   const canRecord = !isReadOnly && ['recteur', 'comptable'].includes(role);
 
   const scopedStudents = db.students.filter((s) =>
@@ -142,14 +143,14 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
   }
 
   const allSchoolTransactions = db.transactions.filter((tr) => {
-    if (role === 'etudiant') {
+    if (isFamilyReadOnly) {
       return Boolean(linkedStudentId) && tr.studentId === linkedStudentId;
     }
     return isSuperAdminAllMode ? true : tr.schoolId === activeSchool.id;
   });
 
   const myStudent =
-    role === 'etudiant' && linkedStudentId
+    isFamilyReadOnly && linkedStudentId
       ? db.students.find((s) => s.id === linkedStudentId)
       : undefined;
 
@@ -344,7 +345,9 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
   };
 
   const pageTitle =
-    role === 'etudiant'
+    role === 'parent'
+      ? 'Paiements & Reçus de mon Enfant'
+      : role === 'etudiant'
       ? 'Mes Frais de Scolarité & Reçus'
       : viewMode === 'registration_fees'
       ? "Frais d'Inscription & Validation"
@@ -357,7 +360,9 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
       : 'Comptabilité & Reçus PDF';
 
   const pageSubtitle =
-    role === 'etudiant'
+    role === 'parent'
+      ? 'Suivi des règlements et reçus officiels de votre enfant'
+      : role === 'etudiant'
       ? 'Suivi de vos règlements et reçus officiels'
       : viewMode === 'registration_fees'
       ? "Encaissement des fiches d'inscription, validation des élèves et reçus PDF dédiés"
@@ -401,7 +406,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
       </div>
 
       {/* Résumé chiffré */}
-      {viewMode === 'registration_fees' && role !== 'etudiant' ? (
+      {viewMode === 'registration_fees' && !isFamilyReadOnly ? (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-4 sm:p-5">
             <div className="text-xs font-semibold text-[#CBD5E1]">
@@ -428,7 +433,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
             </div>
           </div>
         </div>
-      ) : viewMode === 'payments' && role !== 'etudiant' ? (
+      ) : viewMode === 'payments' && !isFamilyReadOnly ? (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-4 sm:p-5">
             <div className="text-xs font-semibold text-[#CBD5E1]">
@@ -457,13 +462,13 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-4 sm:p-5">
             <div className="text-xs font-semibold text-[#CBD5E1]">
-              {role === 'etudiant' ? 'Déjà payé' : 'Recettes'}
+              {isFamilyReadOnly ? 'Déjà payé' : 'Recettes'}
             </div>
             <div className="text-xl font-bold text-emerald-400 mt-1 tabular-nums">
-              {formatFCFA(role === 'etudiant' ? myStudent?.totalFeePaid ?? 0 : totalRecettes)}
+              {formatFCFA(isFamilyReadOnly ? myStudent?.totalFeePaid ?? 0 : totalRecettes)}
             </div>
           </div>
-          {role === 'etudiant' ? (
+          {isFamilyReadOnly ? (
             <>
               <div className="bg-[#111111] rounded-2xl border border-[#D4AF37] p-4 sm:p-5">
                 <div className="text-xs font-semibold text-[#FACC15]">
@@ -506,7 +511,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
       )}
 
       {/* Navigation interne entre sous-vues comptables */}
-      {role !== 'etudiant' && (
+      {!isFamilyReadOnly && (
         <div className="inline-flex flex-wrap p-1 rounded-xl bg-[#000000] gap-1">
           {(
             [
@@ -537,7 +542,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
       )}
 
       {/* Vue Frais d'Inscription (Validation par la Comptabilité) */}
-      {viewMode === 'registration_fees' && role !== 'etudiant' ? (
+      {viewMode === 'registration_fees' && !isFamilyReadOnly ? (
         <div className="space-y-4">
           {regNotice && (
             <div className="p-3.5 rounded-xl bg-[#111111] border border-emerald-500/70 text-emerald-400 text-xs font-bold flex items-center justify-between gap-3">
@@ -670,7 +675,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
             )}
           </div>
         </div>
-      ) : viewMode === 'payments' && role !== 'etudiant' ? (
+      ) : viewMode === 'payments' && !isFamilyReadOnly ? (
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2">
             {(

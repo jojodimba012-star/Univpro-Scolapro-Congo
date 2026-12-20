@@ -26,7 +26,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   onSaveSlot,
   onDeleteSlot,
 }) => {
-  const canAccess = ['recteur', 'enseignant', 'etudiant'].includes(role);
+  const isFamilyReadOnly = role === 'etudiant' || role === 'parent';
+  const canAccess = ['recteur', 'enseignant', 'etudiant', 'parent'].includes(role);
   const teacherClassIds =
     role === 'enseignant'
       ? getTeacherClassIds(linkedTeacherId, activeSchool.id, db.subjects, db.scheduleSlots)
@@ -37,7 +38,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     return role === 'enseignant' ? matchesSchool && teacherClassIds.includes(c.id) : matchesSchool;
   });
   const studentObj =
-    role === 'etudiant' && linkedStudentId
+    isFamilyReadOnly && linkedStudentId
       ? db.students.find((s) => s.id === linkedStudentId)
       : undefined;
 
@@ -69,7 +70,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             s.teacherId === linkedTeacherId &&
             (selectedClassId === 'all' ? true : s.classId === selectedClassId)
         )
-      : role === 'etudiant'
+      : isFamilyReadOnly
       ? studentObj
         ? db.scheduleSlots.filter((s) => s.classId === studentObj.classId)
         : []
@@ -119,7 +120,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </p>
         </div>
 
-        {role !== 'etudiant' && (
+        {!isFamilyReadOnly && (
           <select
             value={role === 'enseignant' ? selectedClassId : activeClass?.id ?? ''}
             onChange={(e) => {

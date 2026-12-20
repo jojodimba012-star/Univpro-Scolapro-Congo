@@ -17,6 +17,7 @@ import {
 import type {AppDatabase, DashboardTab, School, UserAccount} from '../../types';
 import {formatDateFR, formatFCFA} from '../../utils/pdfGenerator';
 import {getTeacherClassIds, isPreschoolSchool} from '../../utils/storage';
+import {ParentPreschoolDashboard} from './ParentPreschoolDashboard';
 
 interface DashboardViewProps {
   db: AppDatabase;
@@ -62,6 +63,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const maxFinance = Math.max(totalRecettes, totalDepenses, 1);
   const recettesPct = Math.round((totalRecettes / maxFinance) * 100);
   const depensesPct = Math.round((totalDepenses / maxFinance) * 100);
+
+  // =========================================================================
+  // 0. VUE PARENT PRÉSCOLAIRE (Compartiment dédié 100% lecture seule)
+  // =========================================================================
+  if (role === 'parent') {
+    return (
+      <ParentPreschoolDashboard
+        db={db}
+        currentUser={currentUser}
+        activeSchool={activeSchool}
+        onNavigateTab={onNavigateTab}
+      />
+    );
+  }
 
   // =========================================================================
   // 1. VUE ÉTUDIANT (100% LECTURE SEULE — Strictement son propre dossier)

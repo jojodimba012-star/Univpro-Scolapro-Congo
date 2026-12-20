@@ -57,11 +57,19 @@ export function loadDatabase(): AppDatabase {
             ? 150000
             : 100000,
       })),
-      users: (parsed.users ?? []).map((u) =>
-        u.id === 'u-sa' && u.role === 'super_admin'
-          ? {...u, fullName: 'Pasteur Josué (Super Admin)'}
-          : u
-      ),
+      users: (() => {
+        const mapped = (parsed.users ?? []).map((u) =>
+          u.id === 'u-sa' && u.role === 'super_admin'
+            ? {...u, fullName: 'Pasteur Josué (Super Admin)'}
+            : u
+        );
+        const hasParent = mapped.some((u) => u.role === 'parent');
+        if (!hasParent) {
+          const seedParent = INITIAL_DATABASE.users.find((u) => u.role === 'parent');
+          if (seedParent) mapped.push(seedParent);
+        }
+        return mapped;
+      })(),
     };
   } catch {
     return INITIAL_DATABASE;

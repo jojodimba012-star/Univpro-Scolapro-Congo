@@ -186,6 +186,16 @@ function getRoleNavItems(role: UserRole, isPreschool = false): NavItemConfig[] {
         {id: 'schedule', label: 'Emploi du temps', icon: Calendar},
         {id: 'attendance', label: 'Présences', icon: ClipboardCheck},
       ];
+
+    case 'parent':
+      return [
+        {id: 'dashboard', label: 'Tableau', icon: LayoutDashboard},
+        {id: 'students', label: 'Mon Enfant', icon: GraduationCap},
+        {id: 'grades', label: 'Suivi & Notes', icon: BookOpen},
+        {id: 'finances', label: 'Paiements', icon: Wallet},
+        {id: 'schedule', label: 'Emploi du temps', icon: Calendar},
+        {id: 'attendance', label: 'Présences', icon: ClipboardCheck},
+      ];
   }
 }
 
@@ -206,6 +216,8 @@ function getMobilePrimaryTabs(role: UserRole): DashboardTab[] {
       // Barre du bas : Tableau, Mes Classes, Notes & Bull., Plus
       return ['dashboard', 'classes', 'grades'];
     case 'etudiant':
+      return ['dashboard', 'students', 'grades', 'finances'];
+    case 'parent':
       return ['dashboard', 'students', 'grades', 'finances'];
   }
 }
@@ -274,8 +286,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
   if (showBlockedOverlay) {
     return (
-      <div className="min-h-screen bg-[#000000] flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-2xl bg-[#111111] border border-red-500/80 shadow-2xl overflow-hidden">
+      <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
+        <div className="relative z-10 w-full max-w-md rounded-2xl bg-[#111111] border border-red-500/80 shadow-2xl overflow-hidden">
           <div className="bg-[#000000] px-6 py-5 border-b border-[#D4AF37] flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-red-600/20 border border-red-400/50 flex items-center justify-center shrink-0">
               <Lock className="w-6 h-6 text-red-400" />
@@ -331,8 +343,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
   if (isStudentBlockedOrForbidden) {
     return (
-      <div className="min-h-screen bg-[#000000] flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-2xl bg-[#111111] border border-red-500/80 shadow-2xl overflow-hidden">
+      <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
+        <div className="relative z-10 w-full max-w-md rounded-2xl bg-[#111111] border border-red-500/80 shadow-2xl overflow-hidden">
           <div className="bg-[#000000] px-6 py-5 border-b border-[#D4AF37] flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-red-600/20 border border-red-400/50 flex items-center justify-center shrink-0">
               <Lock className="w-6 h-6 text-red-400" />
@@ -407,7 +419,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       : 'all';
 
   return (
-    <div className="min-h-screen bg-[#000000] text-[#FFFFFF] flex flex-col lg:flex-row transition-colors">
+    <div className="workspace-shell min-h-screen bg-transparent text-[#FFFFFF] flex flex-col lg:flex-row transition-colors">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-[#000000] text-[#FFFFFF] border-r border-[#D4AF37]/60 z-30">
         <div className="min-h-18 py-3 px-5 flex items-center gap-3 border-b border-[#D4AF37]/40">
@@ -473,7 +485,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       </aside>
 
       {/* Main Content Column */}
-      <div className="flex-1 min-w-0 lg:pl-72 flex flex-col min-h-screen bg-[#000000]">
+      <div className="flex-1 min-w-0 lg:pl-72 flex flex-col min-h-screen bg-transparent">
         {/* Top Header */}
         <header className="sticky top-0 z-20 min-h-16 py-2 bg-[#000000] border-b border-[#D4AF37]/60 px-3 sm:px-6 flex items-center justify-between gap-3 pt-safe">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -529,7 +541,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         </header>
 
         {/* Active Module Content — Strictement compartimenté par rôle */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-24 lg:pb-10">
+        <main className="workspace-main flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-24 lg:pb-10">
           {role === 'super_admin' ? (
             <SubscriptionsView
               db={db}

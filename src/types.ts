@@ -4,7 +4,8 @@ export type UserRole =
   | 'secretaire'
   | 'comptable'
   | 'enseignant'
-  | 'etudiant';
+  | 'etudiant'
+  | 'parent';
 
 export type TermPeriod =
   | 'Trimestre 1'

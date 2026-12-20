@@ -7,6 +7,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   comptable: 'Comptable',
   enseignant: 'Enseignant',
   etudiant: 'Étudiant',
+  parent: 'Parent',
 };
 
 export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
@@ -16,6 +17,7 @@ export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
   comptable: 'Recettes, dépenses, frais de scolarité, salaires et reçus PDF',
   enseignant: 'Saisie des notes, calcul des moyennes, présences et emploi du temps',
   etudiant: 'Consultation des notes, bulletins PDF, emploi du temps et scolarité',
+  parent: 'Suivi de votre enfant, notes, paiements et communications',
 };
 
 export const LOGO_EMBLEM_URL = '/src/assets/images/univpro_logo_emblem_1797542610984.jpg';
@@ -82,28 +84,28 @@ export const INITIAL_DATABASE: AppDatabase = {
     },
     {
       id: 'motomoto',
-      name: 'École Primaire Moto Moto',
-      shortName: 'École Moto Moto',
-      type: 'Enseignement Primaire',
+      name: 'Complexe Scolaire Préscolaire Les Petits Anges',
+      shortName: 'Les Petits Anges - Brazzaville',
+      type: 'Préscolaire & Maternelle',
       city: 'Brazzaville',
-      address: 'Rue Mfoa, Quartier Poto-Poto, Brazzaville, République du Congo',
-      phone: '+242 06 883 12 05',
-      email: 'accueil@ecole-motomoto.cg',
-      website: 'www.ecole-motomoto.cg',
-      slogan: 'Apprendre avec joie, bâtir les fondations de demain',
+      address: 'Avenue de la Paix, Quartier Bacongo, Brazzaville, République du Congo',
+      phone: '+242 06 412 88 33',
+      email: 'direction@petitsanges-brazzaville.cg',
+      website: 'www.petitsanges-brazzaville.cg',
+      slogan: "L'éveil et l'épanouissement des tout-petits dans la joie",
       description:
-        "Ancrée au cœur de Brazzaville, l'École Primaire Moto Moto offre un cadre bienveillant et structuré du CP1 au CM2, axé sur la lecture, le calcul, l'éveil scientifique et la préparation rigoureuse au CEPE.",
+        "Établissement préscolaire de référence à Brazzaville, Les Petits Anges accueillent les enfants de la Petite à la Grande Section avec un programme d'éveil sensoriel, linguistique et artistique encadré par des professionnels de la petite enfance.",
       programs: [
-        'Cours Préparatoire (CP1 & CP2)',
-        'Cours Élémentaire (CE1 & CE2)',
-        'Cours Moyen 1ère & 2ème année (CM1 & CM2)',
-        'Ateliers Lecture, Calcul Mental & Anglais Précoce',
+        'Petite Section (2 - 3 ans)',
+        'Moyenne Section (3 - 4 ans)',
+        'Grande Section (4 - 5 ans — Prépa CP)',
+        "Ateliers d'Éveil, Motricité & Chants",
       ],
       heroImage: '/src/assets/images/hero_moto_moto_primary_1797542610882.jpg',
-      logoText: 'EMM',
-      directorName: 'Mme Mireille Moukouyou',
-      foundedYear: 2008,
-      hours: 'Lun - Ven · 07h30 - 15h00',
+      logoText: 'GPA',
+      directorName: 'Mme Chantal Ngoma',
+      foundedYear: 2017,
+      hours: 'Lun - Ven · 07h30 - 16h00',
     },
   ],
 
@@ -203,13 +205,13 @@ export const INITIAL_DATABASE: AppDatabase = {
       password: 'etudiant2026',
       linkedStudentId: 's-lycee-1',
     },
-    // École Primaire Moto Moto
+    // Préscolaire Les Petits Anges
     {
       id: 'u-moto-rec',
       schoolId: 'motomoto',
       role: 'recteur',
-      fullName: 'Mme Mireille Moukouyou',
-      identifier: 'directrice@motomoto.cg',
+      fullName: 'Mme Chantal Ngoma',
+      identifier: 'directrice@petitsanges.cg',
       password: 'moto2026',
     },
     {
@@ -217,7 +219,7 @@ export const INITIAL_DATABASE: AppDatabase = {
       schoolId: 'motomoto',
       role: 'secretaire',
       fullName: 'Hortense Kibamba',
-      identifier: 'secretaire@motomoto.cg',
+      identifier: 'secretaire@petitsanges.cg',
       password: 'moto2026',
     },
     {
@@ -225,15 +227,15 @@ export const INITIAL_DATABASE: AppDatabase = {
       schoolId: 'motomoto',
       role: 'comptable',
       fullName: 'Thierry Mabiala',
-      identifier: 'comptable@motomoto.cg',
+      identifier: 'comptable@petitsanges.cg',
       password: 'moto2026',
     },
     {
       id: 'u-moto-ens',
       schoolId: 'motomoto',
       role: 'enseignant',
-      fullName: 'Mme Chantal Ngoma',
-      identifier: 'maitresse.ngoma@motomoto.cg',
+      fullName: 'Mme MBOKO',
+      identifier: 'maitresse.mboko@petitsanges.cg',
       password: 'moto2026',
       linkedTeacherId: 't-moto-1',
     },
@@ -244,6 +246,15 @@ export const INITIAL_DATABASE: AppDatabase = {
       fullName: 'Junior Kongo',
       identifier: 'EMM-2026-001',
       password: 'etudiant2026',
+      linkedStudentId: 's-moto-1',
+    },
+    {
+      id: 'u-moto-parent',
+      schoolId: 'motomoto',
+      role: 'parent',
+      fullName: 'Mme Clarisse Kongo (Parent)',
+      identifier: 'parent@prescolaire.cg',
+      password: 'parent2026',
       linkedStudentId: 's-moto-1',
     },
   ],
@@ -257,10 +268,10 @@ export const INITIAL_DATABASE: AppDatabase = {
     {id: 'c-lycee-1', schoolId: 'lycee', name: 'Terminale C', level: 'Secondaire', capacity: 45, annualFee: 280000},
     {id: 'c-lycee-2', schoolId: 'lycee', name: 'Terminale D', level: 'Secondaire', capacity: 45, annualFee: 280000},
     {id: 'c-lycee-3', schoolId: 'lycee', name: '3ème A', level: 'Collège', capacity: 50, annualFee: 220000},
-    // Moto Moto
-    {id: 'c-moto-1', schoolId: 'motomoto', name: 'CM2 A', level: 'Primaire', capacity: 40, annualFee: 120000},
-    {id: 'c-moto-2', schoolId: 'motomoto', name: 'CE2 B', level: 'Primaire', capacity: 40, annualFee: 105000},
-    {id: 'c-moto-3', schoolId: 'motomoto', name: 'CP1 A', level: 'Primaire', capacity: 38, annualFee: 95000},
+    // Petits Anges (Préscolaire)
+    {id: 'c-moto-1', schoolId: 'motomoto', name: 'Moyenne Section A', level: 'Préscolaire', capacity: 30, annualFee: 80000},
+    {id: 'c-moto-2', schoolId: 'motomoto', name: 'Petite Section A', level: 'Préscolaire', capacity: 25, annualFee: 80000},
+    {id: 'c-moto-3', schoolId: 'motomoto', name: 'Grande Section A', level: 'Préscolaire', capacity: 30, annualFee: 80000},
   ],
 
   teachers: [
@@ -445,22 +456,24 @@ export const INITIAL_DATABASE: AppDatabase = {
       enrollmentDate: '2026-09-11',
       status: 'Actif',
     },
-    // Moto Moto
+    // Petits Anges (Préscolaire)
     {
       id: 's-moto-1',
       schoolId: 'motomoto',
-      matricule: 'EMM-2026-001',
+      establishmentName: 'Les Petits Anges - Brazzaville',
+      matricule: 'PRE-2026-001',
       firstName: 'Junior',
       lastName: 'Kongo',
       gender: 'M',
-      birthDate: '2016-05-14',
+      birthDate: '2021-05-14', // 4 ans
       classId: 'c-moto-1',
-      parentName: 'Mme Pauline Kongo',
+      parentName: 'Mme Clarisse Kongo',
       parentPhone: '+242 06 902 44 10',
-      totalFeeDue: 120000,
-      totalFeePaid: 120000,
+      totalFeeDue: 80000,
+      totalFeePaid: 65000,
       enrollmentDate: '2026-09-08',
       status: 'Actif',
+      registrationStatus: 'Validée',
     },
     {
       id: 's-moto-2',

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import {LOGO_EMBLEM_URL} from '../data/seedData';
 import type {AppDatabase, School} from '../types';
+import {CongoFlag} from './CongoFlag';
 import {PWAInstallButton} from './PWAInstallButton';
 import {PricingSection} from './PricingSection';
 
@@ -53,6 +54,7 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({
             <span>
               Univ<span className="text-[#FACC15]">Pro</span>
             </span>
+            <CongoFlag className="w-7 h-[19px]" />
           </a>
 
           <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-[#CBD5E1]">
@@ -111,8 +113,23 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({
       </header>
 
       {/* Hero Section Noir Pur #000000 et Or */}
-      <section id="accueil" className="bg-[#000000] text-[#FFFFFF] border-b border-[#D4AF37]/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+      <section
+        id="accueil"
+        className="relative overflow-hidden bg-[#000000] text-[#FFFFFF] border-b border-[#D4AF37]/60"
+      >
+        {/* Filigrane discret du drapeau du Congo-Brazzaville en arrière-plan */}
+        <svg
+          viewBox="0 0 3 2"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 w-full h-full opacity-[0.28] dark:opacity-[0.12] transition-opacity duration-300 z-0"
+        >
+          <polygon points="0,0 2,0 0,2" fill="#009543" />
+          <polygon points="2,0 3,0 1,2 0,2" fill="#FBDE4A" />
+          <polygon points="3,0 3,2 1,2" fill="#DC241F" />
+        </svg>
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
             <div className="text-xs font-medium text-[#FACC15] tracking-wide">
               La plateforme de gestion scolaire pour le Congo-Brazzaville · République du Congo

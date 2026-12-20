@@ -85,7 +85,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   });
 
   const scopedStudents = db.students.filter((s) => {
-    if (role === 'etudiant') {
+    if (role === 'etudiant' || role === 'parent') {
       return Boolean(linkedStudentId) && s.id === linkedStudentId;
     }
     const matchesSchool = isSuperAdminAllMode ? true : s.schoolId === activeSchool.id;
@@ -264,8 +264,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
     setAccountError('');
   };
 
-  // Vue dédiée 100% LECTURE SEULE pour l'étudiant (son propre profil uniquement)
-  if (role === 'etudiant') {
+  // Vue dédiée 100% LECTURE SEULE pour l'étudiant ou le parent (son propre dossier / son enfant uniquement)
+  if (role === 'etudiant' || role === 'parent') {
     const myStudent = linkedStudentId
       ? db.students.find((s) => s.id === linkedStudentId)
       : undefined;
@@ -278,7 +278,9 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
         <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-8 text-center space-y-2">
           <Lock className="w-8 h-8 text-[#FACC15] mx-auto" />
           <p className="text-base font-semibold text-[#FFFFFF]">
-            Votre fiche étudiante n'est pas encore associée à ce compte.
+            {role === 'parent'
+              ? "La fiche de votre enfant n'est pas encore associée à ce compte."
+              : "Votre fiche étudiante n'est pas encore associée à ce compte."}
           </p>
         </div>
       );
@@ -288,10 +290,12 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       <div className="space-y-5">
         <div>
           <h2 className="text-2xl font-bold text-[#FFFFFF]">
-            Mon Profil Étudiant
+            {role === 'parent' ? 'Fiche de mon Enfant' : 'Mon Profil Étudiant'}
           </h2>
           <p className="text-xs text-[#CBD5E1]">
-            Consultation en lecture seule de vos informations personnelles
+            {role === 'parent'
+              ? 'Consultation en lecture seule des informations de votre enfant'
+              : 'Consultation en lecture seule de vos informations personnelles'}
           </p>
         </div>
 

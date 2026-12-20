@@ -120,7 +120,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({onChooseOffer}) =
             Nos 4 Offres de Tarification
           </h2>
           <p className="text-sm sm:text-base text-[#CBD5E1]">
-            Un prix unique et transparent par catégorie d'établissement. Tout en FCFA.
+            Un prix unique et transparent par catégorie d'établissement.
           </p>
         </div>
 

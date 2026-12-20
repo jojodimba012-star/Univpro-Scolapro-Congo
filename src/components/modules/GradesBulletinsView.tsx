@@ -64,7 +64,8 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
   isReadOnly = false,
 }) => {
   const isUniv = isUniversitySchool(activeSchool);
-  const canAccess = ['recteur', 'enseignant', 'etudiant'].includes(role);
+  const isFamilyReadOnly = role === 'etudiant' || role === 'parent';
+  const canAccess = ['recteur', 'enseignant', 'etudiant', 'parent'].includes(role);
   const teacherClassIds =
     role === 'enseignant'
       ? getTeacherClassIds(linkedTeacherId, activeSchool.id, db.subjects, db.scheduleSlots)
@@ -76,7 +77,7 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
   });
 
   const studentObj =
-    role === 'etudiant' && linkedStudentId
+    isFamilyReadOnly && linkedStudentId
       ? db.students.find((s) => s.id === linkedStudentId)
       : undefined;
 
@@ -467,8 +468,8 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
     </div>
   );
 
-  // Vue dédiée Étudiant (100% lecture seule, ses propres notes uniquement)
-  if (role === 'etudiant') {
+  // Vue dédiée Étudiant / Parent (100% lecture seule, ses propres notes / son enfant uniquement)
+  if (isFamilyReadOnly) {
     if (!studentObj || !activeClass) {
       return (
         <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-8 text-center space-y-2">
