@@ -38,16 +38,6 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({
 
   return (
     <div className="min-h-screen bg-[#000000] text-[#FFFFFF] flex flex-col transition-colors">
-      <div className="w-full bg-[#000000] border-b-2 border-[#D4AF37]/70 py-2.5 px-4 sm:px-6 text-center">
-        <div className="max-w-7xl mx-auto">
-          <p className="text-sm sm:text-base font-extrabold tracking-wide text-[#FACC15]">
-            CONGO-BRAZZAVILLE - UnivPro / ScolaPro
-          </p>
-          <p className="text-xs text-[#CBD5E1] font-medium mt-0.5">
-            La plateforme de gestion scolaire pour le Congo-Brazzaville
-          </p>
-        </div>
-      </div>
       {/* Top Bar Contract: 3 zones exactes */}
       <header className="sticky top-0 z-30 bg-[#000000]/95 backdrop-blur-md border-b border-[#D4AF37]/50 pt-safe">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex items-center justify-between gap-4 lg:gap-6">
