@@ -129,8 +129,7 @@
 }
 
 /* =====================================================================
-   Dual Theme (Mode Sombre / Mode Clair) — UnivPro / ScolaPro Congo ONLY
-   ScolaRDC (/src/scolardc) is rendered outside .congo-theme and untouched.
+   Dual Theme (Mode Sombre / Mode Clair) — UnivPro / ScolaPro Congo-Brazzaville
    ===================================================================== */
 :root {
   --up-bg: #FFFFFF;

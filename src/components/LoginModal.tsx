@@ -12,7 +12,12 @@ import {
 } from 'lucide-react';
 import {LOGO_EMBLEM_URL, ROLE_DESCRIPTIONS, ROLE_LABELS} from '../data/seedData';
 import type {School, UserAccount, UserRole} from '../types';
-import {PRESCHOOL_CLASSES, isPreschoolSchool, isUniversitySchool} from '../utils/storage';
+import {
+  PRESCHOOL_CLASSES,
+  isPreschoolSchool,
+  isRdcText,
+  isUniversitySchool,
+} from '../utils/storage';
 
 type LoginEstablishmentType = 'ecole' | 'universite' | 'prescolaire';
 
@@ -99,6 +104,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     const seen = new Set<string>();
 
     const pushUnique = (label: string, schoolId?: string) => {
+      if (isRdcText(label)) return;
       const key = normalizeLabel(label);
       if (!key || seen.has(key)) return;
       seen.add(key);
@@ -106,12 +112,16 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     };
 
     if (establishmentType === 'prescolaire') {
+      pushUnique('Préscolaire Les Petits Anges de Brazzaville');
       schools
-        .filter((s) => isPreschoolSchool(s))
+        .filter((s) => isPreschoolSchool(s) && !isRdcText(`${s.name} ${s.city}`))
         .forEach((s) => pushUnique(s.name, s.id));
     } else if (establishmentType === 'ecole') {
       const lycee = schools.find((s) => s.id === 'lycee');
       const motomoto = schools.find((s) => s.id === 'motomoto');
+      pushUnique('Lycée Savorgnan de Brazza');
+      pushUnique('Collège Notre-Dame du Rosaire');
+      pushUnique('École Les Bourgeons');
       pushUnique('Lycée Excellence', lycee?.id ?? 'lycee');
       pushUnique('École Primaire Moto Moto', motomoto?.id ?? 'motomoto');
       schools
@@ -119,18 +129,25 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           (s) =>
             !isUniversitySchool(s) &&
             !isPreschoolSchool(s) &&
+            !isRdcText(`${s.name} ${s.city}`) &&
             s.id !== 'lycee' &&
             s.id !== 'motomoto'
         )
         .forEach((s) => pushUnique(s.name, s.id));
     } else {
       const isbft = schools.find((s) => s.id === 'isbft');
+      pushUnique('Université Marien Ngouabi');
       pushUnique(
         'Institut Supérieur Bilingue de Formation Technique ISBFT',
         isbft?.id ?? 'isbft'
       );
       schools
-        .filter((s) => isUniversitySchool(s) && s.id !== 'isbft')
+        .filter(
+          (s) =>
+            isUniversitySchool(s) &&
+            !isRdcText(`${s.name} ${s.city}`) &&
+            s.id !== 'isbft'
+        )
         .forEach((s) => pushUnique(s.name, s.id));
     }
 
@@ -337,7 +354,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   ? 'Espace CEO - Super Administrateur'
                   : 'Connexion Établissement'}
               </h2>
-              <p className="text-xs text-[#CBD5E1] font-medium">UnivPro / ScolaPro Congo</p>
+              <p className="text-xs text-[#CBD5E1] font-medium">
+                CONGO-BRAZZAVILLE - UnivPro / ScolaPro
+              </p>
             </div>
           </div>
           <button

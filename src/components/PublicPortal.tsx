@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import {LOGO_EMBLEM_URL} from '../data/seedData';
 import type {AppDatabase, School} from '../types';
-import {CountryAppBar} from './CountryAppBar';
 import {PWAInstallButton} from './PWAInstallButton';
 import {PricingSection} from './PricingSection';
 
@@ -39,7 +38,16 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({
 
   return (
     <div className="min-h-screen bg-[#000000] text-[#FFFFFF] flex flex-col transition-colors">
-      <CountryAppBar activeApp="congo" />
+      <div className="w-full bg-[#000000] border-b-2 border-[#D4AF37]/70 py-2.5 px-4 sm:px-6 text-center">
+        <div className="max-w-7xl mx-auto">
+          <p className="text-sm sm:text-base font-extrabold tracking-wide text-[#FACC15]">
+            CONGO-BRAZZAVILLE - UnivPro / ScolaPro
+          </p>
+          <p className="text-xs text-[#CBD5E1] font-medium mt-0.5">
+            La plateforme de gestion scolaire pour le Congo-Brazzaville
+          </p>
+        </div>
+      </div>
       {/* Top Bar Contract: 3 zones exactes */}
       <header className="sticky top-0 z-30 bg-[#000000]/95 backdrop-blur-md border-b border-[#D4AF37]/50 pt-safe">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex items-center justify-between gap-4 lg:gap-6">
@@ -117,7 +125,7 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
             <div className="text-xs font-medium text-[#FACC15] tracking-wide">
-              UnivPro / ScolaPro · République du Congo · Brazzaville &amp; Pointe-Noire
+              La plateforme de gestion scolaire pour le Congo-Brazzaville · République du Congo
             </div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight text-balance text-[#FACC15]">

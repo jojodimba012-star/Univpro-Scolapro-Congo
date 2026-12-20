@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "UnivPro - ScolaPro Congo",
-  "short_name": "UnivPro",
-  "description": "Gestion des écoles et instituts au Congo Brazzaville",
+  "name": "CONGO-BRAZZAVILLE - UnivPro / ScolaPro",
+  "short_name": "UnivPro Congo",
+  "description": "La plateforme de gestion scolaire pour le Congo-Brazzaville",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

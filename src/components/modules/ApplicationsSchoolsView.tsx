@@ -9,6 +9,7 @@ import type {
 } from '../../types';
 import {formatDateFR, formatFCFA} from '../../utils/pdfGenerator';
 import {
+  CONGO_CITIES,
   getEffectiveRegistrationFee,
   getSchoolRegistrationFee,
   getStudentRegistrationFeeInfo,
@@ -545,14 +546,22 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Ville</label>
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                    Ville (Congo-Brazzaville)
+                  </label>
                   <input
                     type="text"
+                    list="school-congo-cities"
                     required
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   />
+                  <datalist id="school-congo-cities">
+                    {CONGO_CITIES.map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
                 </div>
               </div>
               <div>

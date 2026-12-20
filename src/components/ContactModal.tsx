@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {Building2, CheckCircle2, X} from 'lucide-react';
 import type {ContactRequest, EstablishmentCategory} from '../types';
+import {CONGO_CITIES} from '../utils/storage';
 
 interface ContactModalProps {
   isOpen: boolean;
@@ -209,16 +210,22 @@ export const ContactModal: React.FC<ContactModalProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
-                  Ville *
+                  Ville (République du Congo) *
                 </label>
                 <input
                   type="text"
+                  list="congo-cities-list"
                   required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  placeholder="Ex. Brazzaville, Pointe-Noire..."
+                  placeholder="Ex. Brazzaville, Pointe-Noire, Dolisie..."
                   className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
+                <datalist id="congo-cities-list">
+                  {CONGO_CITIES.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
+                </datalist>
               </div>
             </div>
 

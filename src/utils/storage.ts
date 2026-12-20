@@ -257,6 +257,29 @@ export const PRESCHOOL_SUBJECTS = [
   'Motricité',
 ] as const;
 
+export const CONGO_CITIES = [
+  'Brazzaville',
+  'Pointe-Noire',
+  'Dolisie',
+  'Nkayi',
+  'Owando',
+  'Ouesso',
+  'Gamboma',
+  'Impfondo',
+] as const;
+
+export function isRdcText(value: string): boolean {
+  const normalized = value.toLowerCase();
+  return (
+    /\b(rdc|kinshasa|congo-kinshasa|lubumbashi|goma|kisangani|bukavu|scolardc|cdf|m-pesa|mpesa|exetat|tenasosp)\b/.test(
+      normalized
+    ) ||
+    normalized.includes('république démocratique') ||
+    normalized.includes('republique democratique') ||
+    normalized.includes('+243')
+  );
+}
+
 export function isPreschoolSchool(school: Pick<School, 'type' | 'name'>): boolean {
   const haystack = `${school.type} ${school.name}`.toLowerCase();
   return (
