@@ -105,6 +105,8 @@ export interface Student {
   photo?: string;
   parentName: string;
   parentPhone: string;
+  allergies?: string;
+  authorizedPickup?: string;
   totalFeeDue: number;
   totalFeePaid: number;
   enrollmentDate: string;
@@ -198,7 +200,7 @@ export interface OnlineApplication {
   linkedStudentId?: string;
 }
 
-export type EstablishmentCategory = 'École' | 'Institut' | 'Université';
+export type EstablishmentCategory = 'Préscolaire' | 'École' | 'Institut' | 'Université';
 
 export interface ContactRequest {
   id: string;
@@ -222,7 +224,7 @@ export interface SchoolSubscription {
   id: string;
   schoolId?: string; // Lien vers l'établissement si présent dans UnivPro
   schoolName: string;
-  establishmentType: 'École' | 'Institut';
+  establishmentType: EstablishmentCategory;
   directorName: string;
   phone: string;
   planDuration: SubscriptionPlanDuration;

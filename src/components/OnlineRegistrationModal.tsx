@@ -186,22 +186,22 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#000000]/80 backdrop-blur-sm p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl">
-        <div className="sticky top-0 z-10 bg-[#0A1931] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
+      <div className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37] shadow-2xl">
+        <div className="sticky top-0 z-10 bg-[#000000] px-6 py-4 flex items-center justify-between border-b border-[#D4AF37]">
           <div>
-            <h2 className="text-lg font-bold text-white">Nouvelle inscription élève / étudiant</h2>
-            <p className="text-xs text-[#D4AF37]">
+            <h2 className="text-lg font-bold text-[#FACC15]">Nouvelle inscription élève / étudiant</h2>
+            <p className="text-xs text-[#CBD5E1]">
               Réservé à l’administration (Secrétaire, Directeur / Recteur, Super Admin)
             </p>
           </div>
           <button
             type="button"
             onClick={resetAndClose}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#FACC15] hover:bg-[#111111] cursor-pointer"
             aria-label="Fermer"
           >
             <X className="w-5 h-5" />
@@ -210,17 +210,17 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
 
         {resultInfo ? (
           <div className="p-8 text-center space-y-4">
-            <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-950/70 flex items-center justify-center">
-              <CheckCircle2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
+            <div className="w-14 h-14 mx-auto rounded-full bg-[#000000] border border-[#D4AF37] flex items-center justify-center">
+              <CheckCircle2 className="w-8 h-8 text-[#FACC15]" />
             </div>
-            <h3 className="text-xl font-bold text-[#0A1931] dark:text-white">
+            <h3 className="text-xl font-bold text-[#FACC15]">
               {resultInfo.validated
                 ? 'Inscription validée et élève ajouté !'
                 : 'Dossier enregistré en attente'}
             </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-[#CBD5E1]">
               Référence :{' '}
-              <span className="font-mono font-semibold text-[#0A1931] dark:text-[#D4AF37]">
+              <span className="font-mono font-semibold text-[#FACC15]">
                 {resultInfo.ref}
               </span>
               .{' '}
@@ -231,7 +231,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
             <button
               type="button"
               onClick={resetAndClose}
-              className="w-full min-h-[46px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] transition-colors cursor-pointer"
+              className="w-full min-h-[46px] rounded-xl bg-[#FACC15] text-[#000000] font-bold hover:bg-[#EAB308] transition-colors cursor-pointer"
             >
               Terminer
             </button>
@@ -245,7 +245,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
             className="p-6 space-y-4"
           >
             {error && (
-              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm">
+              <div className="p-3 rounded-xl bg-[#000000] border border-red-500/70 text-red-400 text-sm">
                 {error}
               </div>
             )}
@@ -253,7 +253,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
             {/* Identité de l'élève */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Nom *
                 </label>
                 <input
@@ -262,11 +262,11 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   placeholder="Ex. Makaya"
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Prénom *
                 </label>
                 <input
@@ -275,14 +275,14 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   placeholder="Ex. Destin"
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <fieldset className="min-w-0">
-                <legend className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <legend className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Sexe / Genre *
                 </legend>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -298,8 +298,8 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                         key={option.value}
                         className={`flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl border text-sm font-semibold cursor-pointer select-none touch-manipulation transition-colors ${
                           selected
-                            ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] border-[#D4AF37]'
-                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-[#0A1931]/50 dark:hover:border-[#D4AF37]/50'
+                            ? 'bg-[#FACC15] text-[#000000] border-[#FACC15]'
+                            : 'bg-[#000000] text-[#FFFFFF] border-[#D4AF37]/50 hover:border-[#FACC15]'
                         }`}
                       >
                         <input
@@ -312,7 +312,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                             setGender(option.value);
                             setError('');
                           }}
-                          className="accent-[#D4AF37] w-4 h-4 shrink-0"
+                          className="accent-[#000000] w-4 h-4 shrink-0"
                         />
                         <span>{option.label}</span>
                       </label>
@@ -321,7 +321,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                 </div>
               </fieldset>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Date de naissance *
                 </label>
                 <input
@@ -329,7 +329,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                   required
                   value={birthDate}
                   onChange={(e) => setBirthDate(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] focus:outline-none focus:border-[#FACC15]"
                 />
               </div>
             </div>
@@ -337,7 +337,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
             {/* Parent / Tuteur */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Nom du parent / tuteur *
                 </label>
                 <input
@@ -346,11 +346,11 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                   value={parentName}
                   onChange={(e) => setParentName(e.target.value)}
                   placeholder="Ex. M. Patrick Moundele"
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Téléphone parent *
                 </label>
                 <input
@@ -359,7 +359,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                   value={parentPhone}
                   onChange={(e) => setParentPhone(e.target.value)}
                   placeholder="+242 06 ..."
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
               </div>
             </div>
@@ -367,7 +367,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
             {/* Établissement & Filière */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Établissement (optionnel)
                 </label>
                 <input
@@ -390,7 +390,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                     }
                   }}
                   placeholder={activeSchoolObj?.shortName || "Saisir le nom de l'établissement"}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
                 <datalist id="registration-establishments-list">
                   {schools.map((s) => (
@@ -404,13 +404,13 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                 </datalist>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Filière *
                 </label>
                 <select
                   value={filiere}
                   onChange={(e) => setFiliere(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] focus:outline-none focus:border-[#FACC15]"
                 >
                   {schoolPrograms.map((prog) => (
                     <option key={prog} value={prog}>
@@ -427,13 +427,13 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
             {/* Classe & Année scolaire */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Classe *
                 </label>
                 <select
                   value={desiredClassId}
                   onChange={(e) => handleClassChange(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] focus:outline-none focus:border-[#FACC15]"
                 >
                   {schoolClasses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -443,13 +443,13 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Année scolaire *
                 </label>
                 <select
                   value={academicYear}
                   onChange={(e) => setAcademicYear(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] focus:outline-none focus:border-[#FACC15]"
                 >
                   <option value="2025 - 2026">2025 - 2026</option>
                   <option value="2026 - 2027">2026 - 2027</option>
@@ -459,32 +459,32 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
             </div>
 
             {/* Frais d'inscription & Scolarité */}
-            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-800 space-y-1.5">
+            <div className="p-4 rounded-xl bg-[#000000] border border-[#D4AF37] space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#0A1931] dark:text-white">
+                <span className="text-xs font-bold text-[#FACC15]">
                   Frais d'inscription (fiche)
                 </span>
-                <span className="px-2.5 py-1 rounded-full bg-amber-200/80 dark:bg-amber-900/70 text-amber-900 dark:text-amber-200 text-xs font-bold">
+                <span className="px-2.5 py-1 rounded-full bg-[#111111] border border-[#D4AF37] text-[#FACC15] text-xs font-bold">
                   Inscription Non Payée / En attente de validation
                 </span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm tabular-nums">
-                <span className="text-slate-700 dark:text-slate-200">
+                <span className="text-[#CBD5E1]">
                   Montant fixé pour {selectedClassObj?.name || activeSchoolObj?.shortName} :
                 </span>
-                <strong className="text-[#0A1931] dark:text-[#D4AF37]">
+                <strong className="text-[#FACC15]">
                   {formatFCFA(effectiveRegistrationFee)}
                 </strong>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300">
-                La validation définitive et l'encaissement des frais d'inscription sont effectués par le compartiment <strong>Comptabilité</strong>.
+              <p className="text-xs text-[#CBD5E1]">
+                La validation définitive et l'encaissement des frais d'inscription sont effectués par le compartiment <strong className="text-[#FFFFFF]">Comptabilité</strong>.
               </p>
             </div>
 
             {!isSecretary && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                     Frais d'inscription encaissés (FCFA)
                   </label>
                   <input
@@ -493,11 +493,11 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                     step={500}
                     value={registrationFeePaid}
                     onChange={(e) => setRegistrationFeePaid(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] tabular-nums focus:outline-none focus:border-[#FACC15]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                     Frais de scolarité (FCFA)
                   </label>
                   <input
@@ -506,17 +506,17 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                     step={1000}
                     value={tuitionFee}
                     onChange={(e) => setTuitionFee(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] tabular-nums focus:outline-none focus:border-[#FACC15]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                     Mode de paiement
                   </label>
                   <select
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value as RegistrationPaymentMethod)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] focus:outline-none focus:border-[#FACC15]"
                   >
                     <option value="Espèces">Espèces</option>
                     <option value="MTN MoMo">MTN MoMo</option>
@@ -527,25 +527,25 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
               </div>
             )}
 
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-slate-600 dark:text-slate-300 tabular-nums">
+            <div className="p-3 rounded-xl bg-[#000000] border border-[#D4AF37]/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-[#CBD5E1] tabular-nums">
                 Frais d'inscription :{' '}
-                <strong className="text-[#0A1931] dark:text-[#D4AF37]">
+                <strong className="text-[#FACC15]">
                   {formatFCFA(effectiveRegistrationFee)}
                 </strong>
               </span>
-              <span className="text-slate-600 dark:text-slate-300 tabular-nums">
-                Scolarité annuelle : <strong>{formatFCFA(Number(tuitionFee) || 0)}</strong>
+              <span className="text-[#CBD5E1] tabular-nums">
+                Scolarité annuelle : <strong className="text-[#FACC15]">{formatFCFA(Number(tuitionFee) || 0)}</strong>
               </span>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                 Photo d'identité (optionnel)
               </label>
-              <label className="flex items-center gap-3 min-h-[46px] px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-[#0A1931] dark:hover:border-[#D4AF37] cursor-pointer bg-slate-50 dark:bg-slate-800/80">
-                <Upload className="w-4 h-4 text-[#0A1931] dark:text-[#D4AF37]" />
-                <span className="text-xs text-slate-600 dark:text-slate-300">
+              <label className="flex items-center gap-3 min-h-[46px] px-4 py-2 rounded-xl border border-dashed border-[#D4AF37]/60 hover:border-[#FACC15] cursor-pointer bg-[#000000]">
+                <Upload className="w-4 h-4 text-[#FACC15]" />
+                <span className="text-xs text-[#CBD5E1]">
                   {photo ? 'Photo sélectionnée (prête)' : 'Importer une photo de l’élève'}
                 </span>
                 <input type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
@@ -556,7 +556,7 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[50px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] transition-colors cursor-pointer"
+                  className="w-full min-h-[50px] rounded-xl bg-[#FACC15] text-[#000000] font-bold text-sm hover:bg-[#EAB308] transition-colors cursor-pointer"
                 >
                   Enregistrer — En attente de validation comptable
                 </button>
@@ -566,13 +566,13 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                 <button
                   type="button"
                   onClick={() => submitWithStatus(false)}
-                  className="w-full min-h-[48px] rounded-xl border border-slate-300 dark:border-slate-700 text-[#0A1931] dark:text-slate-100 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="w-full min-h-[48px] rounded-xl bg-transparent border border-[#D4AF37] text-[#FACC15] font-bold text-sm hover:bg-[#000000] transition-colors cursor-pointer"
                 >
                   Enregistrer (En attente)
                 </button>
                 <button
                   type="submit"
-                  className="w-full min-h-[48px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[48px] rounded-xl bg-[#FACC15] text-[#000000] font-bold text-sm hover:bg-[#EAB308] transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <UserCheck className="w-4 h-4" />
                   <span>Valider l'inscription</span>

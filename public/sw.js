@@ -1,5 +1,5 @@
-const CACHE_VERSION = 'univpro-pwa-v1';
-const RUNTIME_CACHE = 'univpro-runtime-v1';
+const CACHE_VERSION = 'univpro-pwa-v2';
+const RUNTIME_CACHE = 'univpro-runtime-v2';
 
 const APP_SHELL_ASSETS = [
   '/',
@@ -98,22 +98,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Ressources de même origine : cache en priorité avec mise à jour en arrière-plan
+  // Ressources de même origine : réseau en priorité avec repli cache hors ligne (évite les bundles périmés)
   if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(request).then((cached) => {
-        const networkFetch = fetch(request)
-          .then((response) => {
-            if (response && response.ok && response.type === 'basic') {
-              const copy = response.clone();
-              caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          })
-          .catch(() => cached || Response.error());
-
-        return cached || networkFetch;
-      })
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(async () => {
+          return (await caches.match(request)) || Response.error();
+        })
     );
   }
 });

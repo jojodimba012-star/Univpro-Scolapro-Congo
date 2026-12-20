@@ -31,8 +31,11 @@ import type {
   UserRole,
 } from './types';
 import {
+  PRESCHOOL_CLASSES,
+  PRESCHOOL_SUBJECTS,
   getEffectiveRegistrationFee,
   getSubscriptionAccessInfo,
+  isPreschoolSchool,
   loadDatabase,
   loadSessionUserId,
   saveDatabase,
@@ -549,27 +552,71 @@ export default function App() {
 
   const handleSaveSchool = (school: School) => {
     if (isSchoolReadOnly) return;
-    setDb((prev) => ({
-      ...prev,
-      schools: prev.schools.map((s) => (s.id === school.id ? school : s)),
-      subscriptions: (prev.subscriptions ?? []).map((sub) =>
-        sub.schoolId === school.id
-          ? {
-              ...sub,
-              installFeeStatus:
-                typeof school.installFeePaid === 'boolean'
-                  ? school.installFeePaid
-                    ? 'Payé'
-                    : 'Non payé'
-                  : sub.installFeeStatus,
-              installFeeAmount:
-                typeof school.installFeeAmount === 'number'
-                  ? Math.max(0, school.installFeeAmount)
-                  : sub.installFeeAmount,
-            }
-          : sub
-      ),
-    }));
+    setDb((prev) => {
+      const existingClasses = prev.classes.filter((c) => c.schoolId === school.id);
+      const existingSubjects = prev.subjects.filter((s) => s.schoolId === school.id);
+      const shouldSeedPreschool = isPreschoolSchool(school);
+      const newClasses: SchoolClass[] = [];
+      const newSubjects: Subject[] = [];
+
+      if (shouldSeedPreschool) {
+        const ts = Date.now();
+        PRESCHOOL_CLASSES.forEach((secName, idx) => {
+          const exists = existingClasses.some(
+            (c) => c.name.trim().toLowerCase() === secName.toLowerCase()
+          );
+          if (!exists) {
+            newClasses.push({
+              id: `c-pre-${ts}-${idx}`,
+              schoolId: school.id,
+              name: secName,
+              level: 'Préscolaire',
+              capacity: 30,
+              annualFee: 100000,
+              registrationFee: 5000,
+            });
+          }
+        });
+        const firstPreClassId = newClasses[0]?.id ?? existingClasses[0]?.id;
+        if (firstPreClassId && existingSubjects.length === 0) {
+          PRESCHOOL_SUBJECTS.forEach((subName, idx) => {
+            newSubjects.push({
+              id: `sub-pre-${ts}-${idx}`,
+              schoolId: school.id,
+              classId: firstPreClassId,
+              name: subName,
+              coefficient: 1,
+              weeklyHours: 3,
+              teacherId: '',
+            });
+          });
+        }
+      }
+
+      return {
+        ...prev,
+        schools: prev.schools.map((s) => (s.id === school.id ? school : s)),
+        classes: newClasses.length > 0 ? [...prev.classes, ...newClasses] : prev.classes,
+        subjects: newSubjects.length > 0 ? [...prev.subjects, ...newSubjects] : prev.subjects,
+        subscriptions: (prev.subscriptions ?? []).map((sub) =>
+          sub.schoolId === school.id
+            ? {
+                ...sub,
+                installFeeStatus:
+                  typeof school.installFeePaid === 'boolean'
+                    ? school.installFeePaid
+                      ? 'Payé'
+                      : 'Non payé'
+                    : sub.installFeeStatus,
+                installFeeAmount:
+                  typeof school.installFeeAmount === 'number'
+                    ? Math.max(0, school.installFeeAmount)
+                    : sub.installFeeAmount,
+              }
+            : sub
+        ),
+      };
+    });
   };
 
   const handleToggleContactStatus = (contactId: string) => {
@@ -607,10 +654,88 @@ export default function App() {
   };
 
   const handleAddSubscription = (sub: SchoolSubscription) => {
-    setDb((prev) => ({
-      ...prev,
-      subscriptions: [sub, ...(prev.subscriptions ?? [])],
-    }));
+    setDb((prev) => {
+      const ts = Date.now();
+      const linkedSchoolId = sub.schoolId ?? `sch-${ts}`;
+      const existingSchool = prev.schools.find((s) => s.id === linkedSchoolId);
+      const isPreschool = sub.establishmentType === 'Préscolaire';
+
+      const newSchool: School | null = existingSchool
+        ? null
+        : {
+            id: linkedSchoolId,
+            name: sub.schoolName,
+            shortName: sub.schoolName,
+            type:
+              sub.establishmentType === 'Préscolaire'
+                ? 'Préscolaire'
+                : sub.establishmentType === 'Université'
+                ? 'Université'
+                : sub.establishmentType === 'Institut'
+                ? 'Institut Supérieur & Technique'
+                : 'École',
+            city: 'Brazzaville',
+            address: '',
+            phone: sub.phone,
+            email: '',
+            website: '',
+            slogan: '',
+            description: '',
+            programs: isPreschool ? [...PRESCHOOL_CLASSES] : [],
+            heroImage: prev.schools[0]?.heroImage ?? '',
+            logoText: sub.schoolName
+              .split(/\s+/)
+              .map((w) => w[0])
+              .join('')
+              .slice(0, 4)
+              .toUpperCase() || 'UP',
+            directorName: sub.directorName,
+            foundedYear: new Date().getFullYear(),
+            hours: '',
+            registrationFee: isPreschool ? 5000 : sub.establishmentType === 'École' ? 5000 : 10000,
+            installFeePaid: sub.installFeeStatus === 'Payé',
+            installFeeAmount: sub.installFeeAmount,
+          };
+
+      const seededClasses: SchoolClass[] =
+        isPreschool && !existingSchool
+          ? PRESCHOOL_CLASSES.map((secName, idx) => ({
+              id: `c-pre-${ts}-${idx}`,
+              schoolId: linkedSchoolId,
+              name: secName,
+              level: 'Préscolaire',
+              capacity: 30,
+              annualFee: 100000,
+              registrationFee: 5000,
+            }))
+          : [];
+
+      const seededSubjects: Subject[] =
+        isPreschool && seededClasses.length > 0
+          ? PRESCHOOL_SUBJECTS.map((subName, idx) => ({
+              id: `sub-pre-${ts}-${idx}`,
+              schoolId: linkedSchoolId,
+              classId: seededClasses[0].id,
+              name: subName,
+              coefficient: 1,
+              weeklyHours: 3,
+              teacherId: '',
+            }))
+          : [];
+
+      const linkedSub: SchoolSubscription = {
+        ...sub,
+        schoolId: linkedSchoolId,
+      };
+
+      return {
+        ...prev,
+        schools: newSchool ? [...prev.schools, newSchool] : prev.schools,
+        classes: seededClasses.length > 0 ? [...prev.classes, ...seededClasses] : prev.classes,
+        subjects: seededSubjects.length > 0 ? [...prev.subjects, ...seededSubjects] : prev.subjects,
+        subscriptions: [linkedSub, ...(prev.subscriptions ?? [])],
+      };
+    });
   };
 
   const handleCreateStaffAccount = (user: UserAccount, newTeacher?: Teacher) => {
@@ -675,7 +800,7 @@ export default function App() {
   };
 
   return (
-    <>
+    <div className="congo-theme min-h-screen">
       <OfflineBanner />
 
       {viewMode === 'workspace' && currentUser ? (
@@ -729,14 +854,14 @@ export default function App() {
       ) : (
         <>
           {currentUser && (
-            <div className="bg-[#061021] text-white px-4 py-2 text-xs flex items-center justify-between border-b border-[#D4AF37]/40">
+            <div className="bg-[#000000] text-[#FFFFFF] px-4 py-2 text-xs flex items-center justify-between border-b border-[#D4AF37]/60">
               <span>
-                Session active : <strong className="text-[#D4AF37]">{currentUser.fullName}</strong>
+                Session active : <strong className="text-[#FACC15]">{currentUser.fullName}</strong>
               </span>
               <button
                 type="button"
                 onClick={() => setViewMode('workspace')}
-                className="px-3 py-1 rounded-lg bg-[#D4AF37] text-[#0A1931] font-bold cursor-pointer"
+                className="px-3 py-1 rounded-lg bg-[#FACC15] text-[#000000] font-bold hover:bg-[#EAB308] cursor-pointer"
               >
                 Retour au tableau de bord
               </button>
@@ -808,6 +933,6 @@ export default function App() {
           onSubmitApplication={handleSubmitApplication}
         />
       )}
-    </>
+    </div>
   );
 }

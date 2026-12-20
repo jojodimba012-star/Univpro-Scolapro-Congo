@@ -45,12 +45,12 @@ function toLmdTerm(semester: LmdSemester, session: LmdSession): TermPeriod {
 
 function getMentionBadgeClass(mention: LmdMention): string {
   if (mention === 'Validé') {
-    return 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800';
+    return 'bg-[#000000] text-emerald-400 border-emerald-500/70';
   }
   if (mention === 'Rattrapage') {
-    return 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800';
+    return 'bg-[#000000] text-[#FACC15] border-[#D4AF37]';
   }
-  return 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-400 border-red-300 dark:border-red-800';
+  return 'bg-[#000000] text-red-400 border-red-500/70';
 }
 
 export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
@@ -315,9 +315,9 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
 
   if (!canAccess) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-2">
-        <Lock className="w-8 h-8 text-[#D4AF37] mx-auto" />
-        <p className="text-sm font-semibold text-[#0A1931] dark:text-white">
+      <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-8 text-center space-y-2">
+        <Lock className="w-8 h-8 text-[#FACC15] mx-auto" />
+        <p className="text-sm font-semibold text-[#FFFFFF]">
           Les notes et bulletins sont réservés aux Enseignants, au Recteur / Directeur et aux Étudiants.
         </p>
       </div>
@@ -326,28 +326,28 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
 
   // Bloc structure académique LMD (Université / Institut uniquement)
   const renderLmdCalendarCard = () => (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+    <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <GraduationCap className="w-5 h-5 text-[#D4AF37] shrink-0" />
-          <h3 className="text-base font-bold text-[#0A1931] dark:text-white">
+          <GraduationCap className="w-5 h-5 text-[#FACC15] shrink-0" />
+          <h3 className="text-base font-bold text-[#FFFFFF]">
             Organisation académique LMD (Année académique 2026 - 2027)
           </h3>
         </div>
-        <span className="px-3 py-1 rounded-full bg-[#0A1931] text-[#D4AF37] text-[13px] font-bold">
+        <span className="px-3 py-1 rounded-full bg-[#000000] text-[#FACC15] text-[13px] font-bold">
           Système LMD
         </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
         {/* 1er SEMESTRE */}
-        <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-4 space-y-2">
-          <div className="text-xs font-bold text-[#0A1931] dark:text-[#D4AF37] uppercase tracking-wide">
+        <div className="rounded-xl bg-[#000000] border border-[#D4AF37]/50 p-4 space-y-2">
+          <div className="text-xs font-bold text-[#FFFFFF] uppercase tracking-wide">
             1er Semestre
           </div>
-          <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-200">
+          <ul className="space-y-1.5 text-xs text-[#CBD5E1]">
             <li className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#D4AF37] shrink-0" />
+              <BookOpen className="w-4 h-4 text-[#FACC15] shrink-0" />
               <span>Cours du 1er semestre</span>
             </li>
             <li>
@@ -359,8 +359,8 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
                 }}
                 className={`w-full text-left px-3 py-2 rounded-lg border font-semibold transition-colors cursor-pointer ${
                   lmdSemester === 'Semestre 1' && lmdSession === 'Ordinaire'
-                    ? 'bg-[#0A1931] text-[#D4AF37] border-[#D4AF37]'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-[#D4AF37]/60'
+                    ? 'bg-[#000000] text-[#FACC15] border-[#D4AF37]'
+                    : 'bg-[#111111] border-[#D4AF37]/50 hover:border-[#FACC15]'
                 }`}
               >
                 Session Ordinaire - 1er Semestre
@@ -375,28 +375,28 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
                 }}
                 className={`w-full text-left px-3 py-2 rounded-lg border font-semibold transition-colors cursor-pointer ${
                   lmdSemester === 'Semestre 1' && lmdSession === 'Rattrapage'
-                    ? 'bg-[#0A1931] text-[#D4AF37] border-[#D4AF37]'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-[#D4AF37]/60'
+                    ? 'bg-[#000000] text-[#FACC15] border-[#D4AF37]'
+                    : 'bg-[#111111] border-[#D4AF37]/50 hover:border-[#FACC15]'
                 }`}
               >
                 Session de Rattrapage - 1er Semestre
               </button>
             </li>
             <li className="flex items-center gap-2 pt-0.5 font-medium">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>Délibération 1er Semestre</span>
             </li>
           </ul>
         </div>
 
         {/* 2ème SEMESTRE */}
-        <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-4 space-y-2">
-          <div className="text-xs font-bold text-[#0A1931] dark:text-[#D4AF37] uppercase tracking-wide">
+        <div className="rounded-xl bg-[#000000] border border-[#D4AF37]/50 p-4 space-y-2">
+          <div className="text-xs font-bold text-[#FFFFFF] uppercase tracking-wide">
             2ème Semestre
           </div>
-          <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-200">
+          <ul className="space-y-1.5 text-xs text-[#CBD5E1]">
             <li className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#D4AF37] shrink-0" />
+              <BookOpen className="w-4 h-4 text-[#FACC15] shrink-0" />
               <span>Cours du 2ème semestre</span>
             </li>
             <li>
@@ -408,8 +408,8 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
                 }}
                 className={`w-full text-left px-3 py-2 rounded-lg border font-semibold transition-colors cursor-pointer ${
                   lmdSemester === 'Semestre 2' && lmdSession === 'Ordinaire'
-                    ? 'bg-[#0A1931] text-[#D4AF37] border-[#D4AF37]'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-[#D4AF37]/60'
+                    ? 'bg-[#000000] text-[#FACC15] border-[#D4AF37]'
+                    : 'bg-[#111111] border-[#D4AF37]/50 hover:border-[#FACC15]'
                 }`}
               >
                 Session Ordinaire - 2ème Semestre
@@ -424,42 +424,42 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
                 }}
                 className={`w-full text-left px-3 py-2 rounded-lg border font-semibold transition-colors cursor-pointer ${
                   lmdSemester === 'Semestre 2' && lmdSession === 'Rattrapage'
-                    ? 'bg-[#0A1931] text-[#D4AF37] border-[#D4AF37]'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-[#D4AF37]/60'
+                    ? 'bg-[#000000] text-[#FACC15] border-[#D4AF37]'
+                    : 'bg-[#111111] border-[#D4AF37]/50 hover:border-[#FACC15]'
                 }`}
               >
                 Session de Rattrapage - 2ème Semestre
               </button>
             </li>
             <li className="flex items-center gap-2 pt-0.5 font-medium">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>Délibération 2ème Semestre</span>
             </li>
           </ul>
         </div>
 
         {/* FINALISTES */}
-        <div className="rounded-xl bg-[#0A1931] text-white border border-[#D4AF37]/40 p-4 space-y-2.5 flex flex-col justify-between">
+        <div className="rounded-xl bg-[#000000] text-[#FFFFFF] border border-[#D4AF37]/40 p-4 space-y-2.5 flex flex-col justify-between">
           <div className="space-y-2">
-            <div className="text-xs font-bold text-[#D4AF37] uppercase tracking-wide">
+            <div className="text-xs font-bold text-[#FACC15] uppercase tracking-wide">
               Pour les finalistes
             </div>
-            <ul className="space-y-2 text-xs text-slate-200">
+            <ul className="space-y-2 text-xs text-[#CBD5E1]">
               <li className="flex items-center gap-2">
-                <Award className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                <Award className="w-4 h-4 text-[#FACC15] shrink-0" />
                 <span>Stage professionnel</span>
               </li>
               <li className="flex items-center gap-2">
-                <Award className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                <Award className="w-4 h-4 text-[#FACC15] shrink-0" />
                 <span>Rédaction du Mémoire</span>
               </li>
               <li className="flex items-center gap-2">
-                <Award className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                <Award className="w-4 h-4 text-[#FACC15] shrink-0" />
                 <span>Soutenance publique</span>
               </li>
             </ul>
           </div>
-          <div className="pt-2 border-t border-white/15 text-[13px] font-semibold text-[#D4AF37]">
+          <div className="pt-2 border-t border-[#D4AF37]/40 text-[13px] font-semibold text-[#FACC15]">
             Stage + Mémoire + Soutenance
           </div>
         </div>
@@ -471,9 +471,9 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
   if (role === 'etudiant') {
     if (!studentObj || !activeClass) {
       return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-2">
-          <Lock className="w-8 h-8 text-[#D4AF37] mx-auto" />
-          <p className="text-sm font-semibold text-[#0A1931] dark:text-white">
+        <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-8 text-center space-y-2">
+          <Lock className="w-8 h-8 text-[#FACC15] mx-auto" />
+          <p className="text-sm font-semibold text-[#FFFFFF]">
             Aucune note disponible pour votre dossier actuellement.
           </p>
         </div>
@@ -493,10 +493,10 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
       <div className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold text-[#0A1931] dark:text-white">
+            <h2 className="text-xl font-bold text-[#FFFFFF]">
               Mes Notes &amp; Résultats PDF
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#CBD5E1]">
               {activeClass.name} · {activeTerm} (Lecture seule)
             </p>
           </div>
@@ -507,7 +507,7 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
                   aria-label="Semestre"
                   value={lmdSemester}
                   onChange={(e) => setLmdSemester(e.target.value as LmdSemester)}
-                  className="min-h-[46px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white"
+                  className="min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                 >
                   {LMD_SEMESTERS.map((sem) => (
                     <option key={sem} value={sem}>
@@ -519,7 +519,7 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
                   aria-label="Session"
                   value={lmdSession}
                   onChange={(e) => setLmdSession(e.target.value as LmdSession)}
-                  className="min-h-[46px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white"
+                  className="min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                 >
                   {LMD_SESSIONS.map((sess) => (
                     <option key={sess} value={sess}>
@@ -532,7 +532,7 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
               <select
                 value={schoolTerm}
                 onChange={(e) => setSchoolTerm(e.target.value as TermPeriod)}
-                className="min-h-[46px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white"
+                className="min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
               >
                 {SCHOOL_TERMS.map((t) => (
                   <option key={t} value={t}>
@@ -544,7 +544,7 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
             <button
               type="button"
               onClick={() => handleExportBulletin(studentObj.id)}
-              className="inline-flex items-center gap-2 min-h-[46px] px-4 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] text-xs font-bold hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] cursor-pointer"
+              className="inline-flex items-center gap-2 min-h-[46px] px-4 rounded-xl bg-[#000000] text-[#FACC15] text-xs font-bold hover:bg-[#1A1A1A] cursor-pointer"
             >
               <FileDown className="w-4 h-4" />
               <span>Bulletin PDF</span>
@@ -554,30 +554,30 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
 
         {isUniv ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-4">
+              <div className="text-xs font-semibold text-[#CBD5E1]">
                 Moyenne Semestre 1
               </div>
-              <div className="text-xl font-bold text-[#0A1931] dark:text-white mt-1 tabular-nums">
+              <div className="text-xl font-bold text-[#FFFFFF] mt-1 tabular-nums">
                 {lmdSummary.s1 !== null ? `${lmdSummary.s1.toFixed(2)} / 20` : '— / 20'}
               </div>
             </div>
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-4">
+              <div className="text-xs font-semibold text-[#CBD5E1]">
                 Moyenne Semestre 2
               </div>
-              <div className="text-xl font-bold text-[#0A1931] dark:text-white mt-1 tabular-nums">
+              <div className="text-xl font-bold text-[#FFFFFF] mt-1 tabular-nums">
                 {lmdSummary.s2 !== null ? `${lmdSummary.s2.toFixed(2)} / 20` : '— / 20'}
               </div>
             </div>
-            <div className="bg-[#0A1931] dark:bg-[#13294B] dark:border dark:border-[#D4AF37]/40 rounded-2xl p-4 text-white">
-              <div className="text-xs font-semibold text-[#D4AF37]">Moyenne Générale</div>
+            <div className="bg-[#000000] rounded-2xl p-4 text-[#FFFFFF]">
+              <div className="text-xs font-semibold text-[#FACC15]">Moyenne Générale</div>
               <div className="text-xl font-bold mt-1 tabular-nums">
                 {lmdSummary.overall.toFixed(2)} / 20
               </div>
             </div>
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-center">
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-4 flex flex-col justify-center">
+              <div className="text-xs font-semibold text-[#CBD5E1]">
                 Mention
               </div>
               <span
@@ -590,37 +590,37 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
             </div>
           </div>
         ) : (
-          <div className="bg-[#0A1931] dark:bg-[#13294B] dark:border dark:border-[#D4AF37]/40 text-white rounded-2xl p-5 flex items-center justify-between gap-4">
+          <div className="bg-[#000000] text-[#FFFFFF] rounded-2xl p-5 flex items-center justify-between gap-4">
             <div>
-              <div className="text-xs text-[#D4AF37]">Moyenne Générale ({activeTerm})</div>
+              <div className="text-xs text-[#FACC15]">Moyenne Générale ({activeTerm})</div>
               <div className="text-2xl font-bold mt-1 tabular-nums">{schoolAvg.toFixed(2)} / 20</div>
             </div>
             <div className="text-right">
-              <div className="text-xs text-slate-300">Appréciation</div>
-              <div className="text-lg font-bold text-[#D4AF37] mt-1">
+              <div className="text-xs text-[#CBD5E1]">Appréciation</div>
+              <div className="text-lg font-bold text-[#FACC15] mt-1">
                 {getAppreciation(schoolAvg)}
               </div>
             </div>
           </div>
         )}
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 divide-y divide-[#D4AF37]/25">
           {classSubjects.map((sub) => {
             const g = findGradeForPeriod(studentObj.id, sub.id, activeTerm);
             const avg = g ? computeSubjectAverage(g) : 0;
             return (
               <div key={sub.id} className="p-4 flex items-center justify-between gap-4">
                 <div>
-                  <div className="font-semibold text-sm text-[#0A1931] dark:text-white">{sub.name}</div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                  <div className="font-semibold text-sm text-[#FFFFFF]">{sub.name}</div>
+                  <div className="text-xs text-[#CBD5E1] mt-0.5 tabular-nums">
                     Coeff {sub.coefficient} · Dev1: {g?.devoir1 ?? '—'} · Dev2: {g?.devoir2 ?? '—'} · Comp: {g?.composition ?? '—'}
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="font-bold text-base text-[#0A1931] dark:text-white tabular-nums">
+                  <div className="font-bold text-base text-[#FFFFFF] tabular-nums">
                     {avg.toFixed(2)} / 20
                   </div>
-                  <div className="text-xs text-[#B59024] dark:text-[#D4AF37] font-medium">
+                  <div className="text-xs text-[#FACC15] font-medium">
                     {isUniv ? getLmdMention(avg) : getAppreciation(avg)}
                   </div>
                 </div>
@@ -636,17 +636,17 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#0A1931] dark:text-white">
+          <h2 className="text-xl font-bold text-[#FFFFFF]">
             {isUniv ? 'Notes, Bulletins & Résultats LMD' : 'Notes & Bulletins PDF'}
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[#CBD5E1]">
             {isUniv
               ? `${lmdSemester} · Session ${lmdSession} · Moyenne matière = (Devoir 1 + Devoir 2 + 2×Composition) ÷ 4`
               : 'Moyenne matière = (Devoir 1 + Devoir 2 + 2×Composition) ÷ 4'}
           </p>
         </div>
         {savedNotice && (
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
             <Save className="w-3.5 h-3.5" />
             <span>{savedNotice}</span>
           </div>
@@ -658,12 +658,12 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
 
       {/* Filtres */}
       <div
-        className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 grid grid-cols-1 gap-3 ${
+        className={`bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-4 grid grid-cols-1 gap-3 ${
           isUniv ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'
         }`}
       >
         <div>
-          <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
             Classe / Filière
           </label>
           <select
@@ -678,7 +678,7 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
               );
               setSelectedSubjectId(nextSubs[0]?.id ?? '');
             }}
-            className="w-full min-h-[46px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+            className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
           >
             {scopedClasses.map((c) => (
               <option key={c.id} value={c.id}>
@@ -691,13 +691,13 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
         {isUniv ? (
           <>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                 1. Semestre
               </label>
               <select
                 value={lmdSemester}
                 onChange={(e) => setLmdSemester(e.target.value as LmdSemester)}
-                className="w-full min-h-[46px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
               >
                 {LMD_SEMESTERS.map((sem) => (
                   <option key={sem} value={sem}>
@@ -708,13 +708,13 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                 2. Session
               </label>
               <select
                 value={lmdSession}
                 onChange={(e) => setLmdSession(e.target.value as LmdSession)}
-                className="w-full min-h-[46px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
               >
                 {LMD_SESSIONS.map((sess) => (
                   <option key={sess} value={sess}>
@@ -726,13 +726,13 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
           </>
         ) : (
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
               Période
             </label>
             <select
               value={schoolTerm}
               onChange={(e) => setSchoolTerm(e.target.value as TermPeriod)}
-              className="w-full min-h-[46px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+              className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
             >
               {SCHOOL_TERMS.map((t) => (
                 <option key={t} value={t}>
@@ -744,13 +744,13 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
         )}
 
         <div>
-          <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
             Matière (saisie des notes)
           </label>
           <select
             value={activeSubject?.id ?? ''}
             onChange={(e) => setSelectedSubjectId(e.target.value)}
-            className="w-full min-h-[46px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+            className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
           >
             {classSubjects.map((s) => (
               <option key={s.id} value={s.id}>
@@ -763,10 +763,10 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
 
       {/* Saisie des notes par matière */}
       {activeSubject && classStudents.length > 0 && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+        <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[540px]">
             <thead>
-              <tr className="bg-[#0A1931] text-white text-xs">
+              <tr className="bg-[#000000] text-[#FFFFFF] text-xs">
                 <th className="py-3 px-4 font-semibold">
                   {isUniv ? 'Étudiant' : 'Élève'}
                 </th>
@@ -776,7 +776,7 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
                 <th className="py-3 px-4 font-semibold text-right">Moyenne matière</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+            <tbody className="divide-y divide-[#D4AF37]/25 text-sm">
               {classStudents.map((st) => {
                 const g = findGradeForPeriod(st.id, activeSubject.id, activeTerm);
                 const d1 = g?.devoir1 ?? 0;
@@ -789,12 +789,12 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
                 });
 
                 return (
-                  <tr key={st.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
+                  <tr key={st.id} className="hover:bg-[#1A1A1A]">
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-[#0A1931] dark:text-white">
+                      <div className="font-semibold text-[#FFFFFF]">
                         {st.lastName} {st.firstName}
                       </div>
-                      <div className="text-xs text-slate-400 font-mono">{st.matricule}</div>
+                      <div className="text-xs text-[#CBD5E1] font-mono">{st.matricule}</div>
                     </td>
                     <td className="py-2 px-3 text-center">
                       <input
@@ -805,7 +805,7 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
                         disabled={!canEditGrades}
                         value={d1}
                         onChange={(e) => handleGradeChange(st.id, 'devoir1', e.target.value)}
-                        className="w-20 min-h-[40px] px-2 text-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white tabular-nums font-mono text-sm"
+                        className="w-20 min-h-[40px] px-2 text-center rounded-lg border border-[#D4AF37]/50 bg-[#111111] text-[#FFFFFF] tabular-nums font-mono text-sm"
                       />
                     </td>
                     <td className="py-2 px-3 text-center">
@@ -817,7 +817,7 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
                         disabled={!canEditGrades}
                         value={d2}
                         onChange={(e) => handleGradeChange(st.id, 'devoir2', e.target.value)}
-                        className="w-20 min-h-[40px] px-2 text-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white tabular-nums font-mono text-sm"
+                        className="w-20 min-h-[40px] px-2 text-center rounded-lg border border-[#D4AF37]/50 bg-[#111111] text-[#FFFFFF] tabular-nums font-mono text-sm"
                       />
                     </td>
                     <td className="py-2 px-3 text-center">
@@ -831,11 +831,11 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
                         onChange={(e) =>
                           handleGradeChange(st.id, 'composition', e.target.value)
                         }
-                        className="w-20 min-h-[40px] px-2 text-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white tabular-nums font-mono text-sm"
+                        className="w-20 min-h-[40px] px-2 text-center rounded-lg border border-[#D4AF37]/50 bg-[#111111] text-[#FFFFFF] tabular-nums font-mono text-sm"
                       />
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <span className="font-bold text-[#0A1931] dark:text-[#D4AF37] tabular-nums">
+                      <span className="font-bold text-[#FFFFFF] tabular-nums">
                         {avg.toFixed(2)} / 20
                       </span>
                     </td>
@@ -848,29 +848,29 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
       )}
 
       {/* Classement général / Résultats LMD & Export Bulletins PDF */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+      <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <Award className="w-5 h-5 text-[#D4AF37]" />
-          <h3 className="text-base font-bold text-[#0A1931] dark:text-white">
+          <Award className="w-5 h-5 text-[#FACC15]" />
+          <h3 className="text-base font-bold text-[#FFFFFF]">
             {isUniv
               ? `Résultats LMD & Bulletins officiels (${activeClass?.name})`
               : `Classement général & Bulletins officiels (${activeClass?.name})`}
           </h3>
         </div>
 
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="divide-y divide-[#D4AF37]/25">
           {rankings.map((item, idx) => (
             <div
               key={item.student.id}
               className="py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
             >
               <div className="flex items-start sm:items-center gap-3">
-                <span className="w-9 h-9 rounded-lg bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/40 text-[#D4AF37] text-xs font-bold flex items-center justify-center tabular-nums shrink-0">
+                <span className="w-9 h-9 rounded-lg bg-[#000000] text-[#FACC15] text-xs font-bold flex items-center justify-center tabular-nums shrink-0">
                   {idx + 1}e
                 </span>
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-sm text-[#0A1931] dark:text-white">
+                    <span className="font-semibold text-sm text-[#FFFFFF]">
                       {item.student.lastName} {item.student.firstName}
                     </span>
                     {isUniv && (
@@ -884,30 +884,30 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
                     )}
                   </div>
                   {isUniv ? (
-                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#CBD5E1] tabular-nums">
                       <span>
                         Moyenne Semestre 1 :{' '}
-                        <strong className="text-[#0A1931] dark:text-white">
+                        <strong className="text-[#FFFFFF]">
                           {item.s1 !== null ? `${item.s1.toFixed(2)} / 20` : '—'}
                         </strong>
                       </span>
                       <span>
                         Moyenne Semestre 2 :{' '}
-                        <strong className="text-[#0A1931] dark:text-white">
+                        <strong className="text-[#FFFFFF]">
                           {item.s2 !== null ? `${item.s2.toFixed(2)} / 20` : '—'}
                         </strong>
                       </span>
                       <span>
                         Moyenne Générale :{' '}
-                        <strong className="text-[#B59024] dark:text-[#D4AF37]">
+                        <strong className="text-[#FACC15]">
                           {item.average.toFixed(2)} / 20
                         </strong>
                       </span>
                     </div>
                   ) : (
-                    <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <div className="text-xs text-[#CBD5E1] tabular-nums">
                       Moyenne générale :{' '}
-                      <strong className="text-[#0A1931] dark:text-white">
+                      <strong className="text-[#FFFFFF]">
                         {item.average.toFixed(2)} / 20
                       </strong>{' '}
                       · {getAppreciation(item.average)}
@@ -919,7 +919,7 @@ export const GradesBulletinsView: React.FC<GradesBulletinsViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleExportBulletin(item.student.id)}
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] text-xs font-bold whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#000000] text-[#FACC15] hover:bg-[#1A1A1A] text-xs font-bold whitespace-nowrap cursor-pointer"
               >
                 <FileDown className="w-4 h-4" />
                 <span>Télécharger Bulletin PDF</span>

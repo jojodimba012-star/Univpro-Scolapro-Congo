@@ -56,8 +56,8 @@ export const FontSizeButton: React.FC<FontSizeButtonProps> = ({
         title={`Taille du texte : ${currentOption.label}`}
         className={`inline-flex items-center gap-1.5 min-h-[40px] px-2.5 sm:px-3 rounded-xl border transition-colors cursor-pointer touch-manipulation select-none whitespace-nowrap ${
           isOpen || fontSize !== 'normal'
-            ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] border-[#D4AF37]/80'
-            : 'bg-white dark:bg-slate-800 text-[#0A1931] dark:text-slate-100 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+            ? 'bg-[#FACC15] text-[#000000] border-[#FACC15]'
+            : 'bg-transparent text-[#FACC15] border-[#D4AF37] hover:bg-[#111111]'
         }`}
       >
         <Search className="w-3.5 h-3.5 shrink-0" />
@@ -71,10 +71,10 @@ export const FontSizeButton: React.FC<FontSizeButtonProps> = ({
         <div
           role="menu"
           aria-label="Choisir la taille du texte"
-          className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-16 sm:top-full sm:mt-2 z-50 sm:w-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden"
+          className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-16 sm:top-full sm:mt-2 z-50 sm:w-56 rounded-2xl bg-[#111111] border border-[#D4AF37] shadow-2xl overflow-hidden"
         >
-          <div className="bg-[#0A1931] px-4 py-2.5 border-b border-[#D4AF37]/60">
-            <div className="text-[13px] font-bold text-[#D4AF37] leading-tight">
+          <div className="bg-[#000000] px-4 py-2.5 border-b border-[#D4AF37]/60">
+            <div className="text-[13px] font-bold text-[#FACC15] leading-tight">
               Taille du texte
             </div>
           </div>
@@ -93,8 +93,8 @@ export const FontSizeButton: React.FC<FontSizeButtonProps> = ({
                   }}
                   className={`w-full flex items-center justify-between gap-2 min-h-[44px] px-3.5 py-2 rounded-xl text-left transition-colors cursor-pointer touch-manipulation ${
                     selected
-                      ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] font-bold'
-                      : 'text-[#0A1931] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold'
+                      ? 'bg-[#FACC15] text-[#000000] font-bold'
+                      : 'text-[#FFFFFF] hover:bg-[#000000] font-semibold'
                   }`}
                 >
                   <span className="flex items-baseline gap-2">
@@ -103,9 +103,7 @@ export const FontSizeButton: React.FC<FontSizeButtonProps> = ({
                   <span className="flex items-center gap-1.5 shrink-0">
                     <span
                       className={`text-[12px] tabular-nums ${
-                        selected
-                          ? 'text-[#D4AF37]/90'
-                          : 'text-slate-500 dark:text-slate-400'
+                        selected ? 'text-[#000000]/80' : 'text-[#CBD5E1]'
                       }`}
                     >
                       {opt.px}px

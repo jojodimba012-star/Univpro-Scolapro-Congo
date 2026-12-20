@@ -1,81 +1,96 @@
 import React, {useState} from 'react';
-import {Building2, Check, GraduationCap, Smartphone} from 'lucide-react';
-import {formatFCFA} from '../utils/pdfGenerator';
+import {Baby, Building2, Calendar, Check, GraduationCap, School, ShieldCheck} from 'lucide-react';
 
-type BillingDuration = 'mensuel' | 'trimestriel' | 'annuel';
-
-interface TierOption {
-  id: string;
-  label: string;
-  monthlyPrice: number;
-}
-
-interface PricingPlan {
-  id: 'ecoles' | 'instituts';
-  badge: string;
+interface PricingScreenData {
+  id: 'prescolaire' | 'ecoles' | 'instituts' | 'universites';
+  screenNumber: string;
+  screenLabel: string;
   title: string;
   subtitle: string;
-  installFee: number;
-  baseSummary: string;
-  tiers: TierOption[];
-  features: string[];
+  installationPrice: string;
+  installationNote?: string;
+  monthlyPrice: string;
+  monthlyNote?: string;
+  annualPrice?: string;
+  annualOldPrice?: string;
+  annualBonus?: string;
+  durationLine?: string;
+  features?: string[];
+  buttonLabel: string;
+  icon: React.ComponentType<{className?: string}>;
 }
 
-const PLANS: PricingPlan[] = [
+const PRICING_SCREENS: PricingScreenData[] = [
   {
     id: 'ecoles',
-    badge: 'OFFRE A · ÉCOLES',
-    title: 'Pour les Écoles (Primaire, Collège, Lycée)',
-    subtitle: 'À partir de 50 élèves · Tarif progressif selon l’effectif',
-    installFee: 40000,
-    baseSummary: 'À partir de 50 élèves : 50 000 FCFA / mois',
-    tiers: [
-      {id: 'e-50', label: 'À partir de 50 élèves', monthlyPrice: 50000},
-      {id: 'e-100', label: '51 à 100 élèves', monthlyPrice: 75000},
-      {id: 'e-200', label: '101 à 200 élèves', monthlyPrice: 100000},
-      {id: 'e-500', label: '201 à 500 élèves', monthlyPrice: 130000},
-      {id: 'e-500p', label: 'Plus de 500 élèves', monthlyPrice: 150000},
-    ],
-    features: [
-      'Inscriptions internes, dossiers élèves & photos',
-      'Gestion des classes, notes et bulletins PDF automatiques',
-      'Suivi scolarité, recettes, dépenses & reçus PDF',
-      'Emplois du temps, présences & application mobile hors-ligne',
-    ],
+    screenNumber: 'ÉCRAN 1',
+    screenLabel: 'Écoles',
+    title: 'Pour les Écoles',
+    subtitle: 'Primaire - Collège - Lycée',
+    installationPrice: '40.000 FCFA - Payée 1 fois',
+    installationNote: 'Configuration, logos & prise en main',
+    monthlyPrice: '30.000 FCFA / mois',
+    monthlyNote: "À partir de 50 élèves, jusqu'à illimité. Le prix ne change plus.",
+    annualPrice: '300.000 FCFA / an',
+    annualOldPrice: '360.000 FCFA',
+    annualBonus: 'Tu paies 10 mois, tu as 12 mois = 2 mois gratuits',
+    durationLine: 'Durée : Mensuel / Trimestriel / Année scolaire',
+    buttonLabel: "Commencer l'essai gratuit de 14 jours",
+    icon: School,
   },
   {
     id: 'instituts',
-    badge: 'OFFRE B · INSTITUTS & UNIVERSITÉS',
-    title: 'Pour les Instituts / Universités',
-    subtitle: 'À partir de 50 étudiants · Multi-filières & enseignement supérieur',
-    installFee: 60000,
-    baseSummary: 'À partir de 50 étudiants : 75 000 FCFA / mois',
-    tiers: [
-      {id: 'i-50', label: 'À partir de 50 étudiants', monthlyPrice: 75000},
-      {id: 'i-100', label: '51 à 100 étudiants', monthlyPrice: 100000},
-      {id: 'i-200', label: '101 à 200 étudiants', monthlyPrice: 130000},
-      {id: 'i-500', label: '201 à 500 étudiants', monthlyPrice: 170000},
-      {id: 'i-500p', label: 'Plus de 500 étudiants', monthlyPrice: 200000},
-    ],
-    features: [
-      'Gestion avancée des filières BTS, Licences & Bachelors',
-      'Portails Recteur, Secrétaire, Comptable, Enseignants & Étudiants',
-      'Bulletins semestriels/trimestriels & reçus financiers PDF',
-      'Fonctionne sur Android, iPhone & ordinateur même sans internet',
-    ],
+    screenNumber: 'ÉCRAN 2',
+    screenLabel: 'Instituts',
+    title: 'Pour les Instituts',
+    subtitle: 'Instituts de santé, Informatique, Gestion, Formation professionnelle',
+    installationPrice: '50.000 FCFA - Payée 1 fois',
+    installationNote: 'Configuration, logos & prise en main',
+    monthlyPrice: '40.000 FCFA / mois',
+    monthlyNote: "À partir de 50 étudiants, jusqu'à illimité. Le prix ne change plus.",
+    annualPrice: '400.000 FCFA / an',
+    annualOldPrice: '480.000 FCFA',
+    annualBonus: 'Tu paies 10 mois, tu as 12 mois = 2 mois gratuits',
+    durationLine: 'Durée : Mensuel / Trimestriel / Année scolaire',
+    buttonLabel: "Commencer l'essai gratuit de 14 jours",
+    icon: Building2,
   },
-];
-
-const DURATIONS: {
-  id: BillingDuration;
-  label: string;
-  sublabel: string;
-  months: number;
-  discountRate: number;
-}[] = [
-  {id: 'mensuel', label: 'Mensuel', sublabel: 'Prix de base', months: 1, discountRate: 0},
-  {id: 'trimestriel', label: 'Trimestriel (3 mois)', sublabel: '-5%', months: 3, discountRate: 0.05},
-  {id: 'annuel', label: 'Année scolaire (9 mois)', sublabel: '-10%', months: 9, discountRate: 0.1},
+  {
+    id: 'universites',
+    screenNumber: 'ÉCRAN 3',
+    screenLabel: 'Universités',
+    title: 'Pour les Universités',
+    subtitle: 'Universités privées',
+    installationPrice: '60.000 FCFA - Payée 1 fois',
+    installationNote: 'Configuration, logos & prise en main',
+    monthlyPrice: '50.000 FCFA / mois',
+    monthlyNote: "À partir de 50 étudiants, jusqu'à illimité. Le prix ne change plus.",
+    annualPrice: '500.000 FCFA / an',
+    annualOldPrice: '600.000 FCFA',
+    annualBonus: 'Tu paies 10 mois, tu as 12 mois = 2 mois gratuits',
+    durationLine: 'Durée : Mensuel / Trimestriel / Année scolaire',
+    buttonLabel: "Commencer l'essai gratuit de 14 jours",
+    icon: GraduationCap,
+  },
+  {
+    id: 'prescolaire',
+    screenNumber: 'ÉCRAN 4',
+    screenLabel: 'Préscolaire',
+    title: 'Pour le Préscolaire',
+    subtitle: "Maternelle, Crèche, Jardin d'enfants",
+    installationPrice: '25.000 FCFA - Paiement unique au début',
+    monthlyPrice: '20.000 FCFA / mois',
+    features: [
+      "Jusqu'à 100 enfants",
+      'Gestion des classes Petite / Moyenne / Grande Section',
+      'Suivi des petits',
+      'Paiements des frais de scolarité',
+      'Application mobile',
+      'Support 7j/7',
+    ],
+    buttonLabel: 'Choisir Préscolaire',
+    icon: Baby,
+  },
 ];
 
 interface PricingSectionProps {
@@ -83,261 +98,210 @@ interface PricingSectionProps {
 }
 
 export const PricingSection: React.FC<PricingSectionProps> = ({onChooseOffer}) => {
-  const [selectedTiers, setSelectedTiers] = useState<Record<'ecoles' | 'instituts', string>>({
-    ecoles: 'e-50',
-    instituts: 'i-50',
-  });
-  const [selectedDurations, setSelectedDurations] = useState<
-    Record<'ecoles' | 'instituts', BillingDuration>
-  >({
-    ecoles: 'mensuel',
-    instituts: 'mensuel',
-  });
+  const [activeScreen, setActiveScreen] = useState<'all' | PricingScreenData['id']>('all');
 
-  const calculatePricing = (baseMonthly: number, durationId: BillingDuration) => {
-    const dur = DURATIONS.find((d) => d.id === durationId) ?? DURATIONS[0];
-    const rawTotal = baseMonthly * dur.months;
-    const totalToPay = Math.round(rawTotal * (1 - dur.discountRate));
-    const effectiveMonthly = Math.round(totalToPay / dur.months);
-    const savings = rawTotal - totalToPay;
-    return {dur, totalToPay, effectiveMonthly, savings};
-  };
+  const visibleScreens =
+    activeScreen === 'all'
+      ? PRICING_SCREENS
+      : PRICING_SCREENS.filter((s) => s.id === activeScreen);
 
   return (
     <section
       id="tarifs"
-      className="max-w-7xl mx-auto w-full px-4 sm:px-6 pb-14 space-y-6"
+      className="w-full bg-[#000000] text-[#FFFFFF] border-y border-[#D4AF37]/50 py-12 sm:py-16 px-4 sm:px-6 mb-12"
     >
-      <div className="text-center max-w-3xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0A1931] dark:bg-[#162C52] border border-[#D4AF37]/50 text-[#D4AF37] text-xs font-bold">
-          <span>Tarifs &amp; Nos Offres UnivPro</span>
+      <div className="max-w-[1400px] mx-auto space-y-8">
+        {/* En-tête sobre noir pur & or */}
+        <div className="text-center max-w-3xl mx-auto space-y-3">
+          <p className="text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-[#FACC15]">
+            UnivPro / ScolaPro · Congo-Brazzaville
+          </p>
+          <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#FACC15]">
+            Nos 4 Offres de Tarification
+          </h2>
+          <p className="text-sm sm:text-base text-[#CBD5E1]">
+            Un prix unique et transparent par catégorie d'établissement. Tout en FCFA.
+          </p>
         </div>
-        <h2 className="text-2xl sm:text-3xl font-bold text-[#0A1931] dark:text-white">
-          Des tarifs adaptés à chaque école et institut au Congo
-        </h2>
-        <p className="text-sm sm:text-base font-semibold text-[#B59024] dark:text-[#D4AF37] flex items-center justify-center gap-2">
-          <Smartphone className="w-4 h-4 shrink-0" />
-          <span>
-            Moins cher qu'un logiciel classique à 150 000 FCFA par mois, et utilisable sur téléphone.
-          </span>
-        </p>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-        {PLANS.map((plan) => {
-          const activeTier =
-            plan.tiers.find((t) => t.id === selectedTiers[plan.id]) ?? plan.tiers[0];
-          const activeDuration = selectedDurations[plan.id];
-          const {dur, totalToPay, effectiveMonthly, savings} = calculatePricing(
-            activeTier.monthlyPrice,
-            activeDuration
-          );
-          const Icon = plan.id === 'ecoles' ? Building2 : GraduationCap;
-
-          const offerSummary = `${plan.title} | Palier : ${activeTier.label} | Durée : ${dur.label} | Abonnement : ${formatFCFA(totalToPay)} (${formatFCFA(effectiveMonthly)} / mois) | Installation unique : ${formatFCFA(plan.installFee)}`;
-
-          return (
-            <div
-              key={plan.id}
-              className={`rounded-2xl border p-6 sm:p-7 flex flex-col justify-between space-y-6 transition-colors ${
-                plan.id === 'instituts'
-                  ? 'bg-[#0A1931] text-white border-[#D4AF37] shadow-xl'
-                  : 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-slate-200 dark:border-slate-800 shadow-sm'
-              }`}
-            >
-              <div className="space-y-5">
-                {/* En-tête de l'offre */}
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-bold text-[#D4AF37] tracking-wide">
-                      {plan.badge}
-                    </div>
-                    <h3 className="text-xl font-bold mt-1 leading-snug">{plan.title}</h3>
-                    <p
-                      className={`text-xs mt-1 ${
-                        plan.id === 'instituts'
-                          ? 'text-slate-300'
-                          : 'text-slate-500 dark:text-slate-400'
-                      }`}
-                    >
-                      {plan.subtitle}
-                    </p>
-                  </div>
-                  <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                      plan.id === 'instituts'
-                        ? 'bg-[#D4AF37] text-[#0A1931]'
-                        : 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] border border-[#D4AF37]/40'
-                    }`}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                </div>
-
-                {/* Frais d'installation unique */}
-                <div
-                  className={`rounded-xl p-3.5 border flex items-center justify-between gap-3 ${
-                    plan.id === 'instituts'
-                      ? 'bg-white/5 border-white/15'
-                      : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'
-                  }`}
-                >
-                  <div>
-                    <div className="text-xs font-semibold opacity-80">
-                      Frais d'installation unique
-                    </div>
-                    <div className="text-[13px] opacity-70">
-                      Configuration, logos &amp; prise en main
-                    </div>
-                  </div>
-                  <div className="text-base sm:text-lg font-bold text-[#B59024] dark:text-[#D4AF37] tabular-nums shrink-0">
-                    {formatFCFA(plan.installFee)}
-                  </div>
-                </div>
-
-                {/* Paliers progressifs selon l'effectif */}
-                <div className="space-y-2">
-                  <div className="text-xs font-bold uppercase tracking-wider opacity-75">
-                    1. Choisissez votre tranche d'effectif :
-                  </div>
-                  <div className="grid grid-cols-1 gap-1.5">
-                    {plan.tiers.map((tier) => {
-                      const isSelected = tier.id === activeTier.id;
-                      return (
-                        <button
-                          key={tier.id}
-                          type="button"
-                          onClick={() =>
-                            setSelectedTiers((prev) => ({...prev, [plan.id]: tier.id}))
-                          }
-                          className={`w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center justify-between gap-2 text-xs sm:text-sm transition-all cursor-pointer ${
-                            isSelected
-                              ? plan.id === 'instituts'
-                                ? 'bg-[#D4AF37] text-[#0A1931] border-[#D4AF37] font-bold'
-                                : 'bg-[#0A1931] dark:bg-[#162C52] text-white border-[#D4AF37] font-bold'
-                              : plan.id === 'instituts'
-                              ? 'bg-white/5 border-white/10 text-slate-200 hover:bg-white/10'
-                              : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-[#0A1931]/40 dark:hover:border-[#D4AF37]/50'
-                          }`}
-                        >
-                          <span>{tier.label}</span>
-                          <span className="tabular-nums font-bold shrink-0">
-                            {formatFCFA(tier.monthlyPrice)} / mois
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Durée d'abonnement avec calcul automatique */}
-                <div className="space-y-2">
-                  <div className="text-xs font-bold uppercase tracking-wider opacity-75">
-                    2. Durée d'abonnement (calcul automatique) :
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {DURATIONS.map((d) => {
-                      const active = d.id === activeDuration;
-                      return (
-                        <button
-                          key={d.id}
-                          type="button"
-                          onClick={() =>
-                            setSelectedDurations((prev) => ({...prev, [plan.id]: d.id}))
-                          }
-                          className={`min-h-[54px] px-2 py-2 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
-                            active
-                              ? 'bg-[#D4AF37] text-[#0A1931] border-[#D4AF37] font-bold shadow-sm'
-                              : plan.id === 'instituts'
-                              ? 'bg-white/5 border-white/15 text-slate-200 hover:bg-white/10'
-                              : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-[#0A1931]/40'
-                          }`}
-                        >
-                          <span className="text-[13px] sm:text-xs font-bold leading-tight">
-                            {d.label}
-                          </span>
-                          <span
-                            className={`text-[12px] mt-0.5 font-semibold ${
-                              active
-                                ? 'text-[#0A1931]'
-                                : d.discountRate > 0
-                                ? 'text-emerald-600 dark:text-emerald-400'
-                                : 'opacity-70'
-                            }`}
-                          >
-                            {d.sublabel}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Résumé calculé : Total à payer & Prix par mois */}
-                <div
-                  className={`rounded-2xl p-4 border-2 ${
-                    plan.id === 'instituts'
-                      ? 'bg-[#12284B] border-[#D4AF37]/70'
-                      : 'bg-[#0A1931] text-white border-[#D4AF37]'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div>
-                      <div className="text-xs text-slate-300">Total à payer ({dur.label})</div>
-                      <div className="text-2xl sm:text-3xl font-bold text-[#D4AF37] tabular-nums mt-0.5">
-                        {formatFCFA(totalToPay)}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-xs text-slate-300">Prix par mois</div>
-                      <div className="text-base sm:text-lg font-bold text-white tabular-nums">
-                        {formatFCFA(effectiveMonthly)} / mois
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-2 pt-2 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-                    <span>+ Installation unique : {formatFCFA(plan.installFee)}</span>
-                    {savings > 0 && (
-                      <span className="text-emerald-400 font-bold tabular-nums">
-                        Économie : -{formatFCFA(savings)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Inclus */}
-                <ul className="space-y-2 text-xs">
-                  {plan.features.map((feat) => (
-                    <li key={feat} className="flex items-start gap-2">
-                      <Check className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
-                      <span
-                        className={
-                          plan.id === 'instituts'
-                            ? 'text-slate-200'
-                            : 'text-slate-600 dark:text-slate-300'
-                        }
-                      >
-                        {feat}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
+        {/* Sélecteur d'écran pratique sur téléphone */}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveScreen('all')}
+            className={`min-h-[42px] px-4 rounded-xl border text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              activeScreen === 'all'
+                ? 'bg-[#FACC15] text-[#000000] border-[#FACC15]'
+                : 'bg-transparent text-[#FACC15] border-[#D4AF37] hover:bg-[#111111]'
+            }`}
+          >
+            Les 4 écrans
+          </button>
+          {PRICING_SCREENS.map((s) => {
+            const active = activeScreen === s.id;
+            return (
               <button
+                key={s.id}
                 type="button"
-                onClick={() => onChooseOffer(offerSummary)}
-                className={`w-full min-h-[50px] rounded-xl font-bold text-sm transition-colors cursor-pointer ${
-                  plan.id === 'instituts'
-                    ? 'bg-[#D4AF37] text-[#0A1931] hover:bg-[#E5C158]'
-                    : 'bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/60 text-[#D4AF37] hover:bg-[#12284B] dark:hover:bg-[#1E3B6E]'
+                onClick={() => setActiveScreen(s.id)}
+                className={`min-h-[42px] px-4 rounded-xl border text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#FACC15] text-[#000000] border-[#FACC15]'
+                    : 'bg-transparent text-[#FACC15] border-[#D4AF37] hover:bg-[#111111]'
                 }`}
               >
-                Choisir cette offre
+                {s.screenLabel}
               </button>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+
+        {/* Grille des 4 écrans de tarification */}
+        <div
+          className={
+            activeScreen === 'all'
+              ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-stretch'
+              : 'max-w-lg mx-auto'
+          }
+        >
+          {visibleScreens.map((screen) => {
+            const Icon = screen.icon;
+            const offerParts = [
+              `${screen.title} (${screen.subtitle})`,
+              `Essai gratuit 14 jours - Sans payer`,
+              `Installation : ${screen.installationPrice}`,
+              `Abonnement : ${screen.monthlyPrice}`,
+            ];
+            if (screen.annualPrice && screen.annualOldPrice) {
+              offerParts.push(
+                `OFFRE ANNUELLE : ${screen.annualPrice} au lieu de ${screen.annualOldPrice}`
+              );
+            }
+            if (screen.durationLine) {
+              offerParts.push(screen.durationLine);
+            }
+            const offerSummary = offerParts.join(' | ');
+
+            return (
+              <article
+                key={screen.id}
+                className="flex flex-col justify-between rounded-2xl bg-[#111111] border border-[#D4AF37] overflow-hidden"
+              >
+                {/* Ligne dorée fine en haut */}
+                <div className="h-1 w-full bg-[#FACC15]" />
+
+                <div className="p-5 sm:p-6 flex flex-col flex-1 justify-between space-y-6">
+                  <div className="space-y-5">
+                    {/* Bandeau supérieur doré obligatoire sur chaque écran */}
+                    <div className="text-center pb-4 border-b border-[#D4AF37]/40">
+                      <p className="text-sm font-bold text-[#FACC15] tracking-wide flex items-center justify-center gap-2">
+                        <ShieldCheck className="w-4 h-4 shrink-0 text-[#FACC15]" />
+                        <span>Essai gratuit 14 jours - Sans payer</span>
+                      </p>
+                    </div>
+
+                    {/* Titre & sous-titre */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1.5 min-w-0">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FACC15]">
+                          {screen.screenNumber}
+                        </p>
+                        <h3 className="text-xl sm:text-2xl font-bold text-[#FACC15] leading-tight">
+                          {screen.title}
+                        </h3>
+                        <p className="text-sm text-[#CBD5E1] leading-relaxed">
+                          {screen.subtitle}
+                        </p>
+                      </div>
+                      <div className="w-11 h-11 rounded-xl border border-[#D4AF37] bg-[#000000] flex items-center justify-center shrink-0">
+                        <Icon className="w-5 h-5 text-[#FACC15]" />
+                      </div>
+                    </div>
+
+                    {/* Installation */}
+                    <div className="rounded-xl bg-[#000000] border border-[#D4AF37]/50 p-4 space-y-1">
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[#CBD5E1]">
+                        Installation
+                      </div>
+                      <div className="text-base sm:text-lg font-bold text-[#FACC15] tabular-nums">
+                        {screen.installationPrice}
+                      </div>
+                      {screen.installationNote && (
+                        <div className="text-xs sm:text-sm text-[#CBD5E1]">
+                          {screen.installationNote}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Abonnement / Frais mensuel */}
+                    <div className="space-y-2 py-1">
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[#FACC15]">
+                        {screen.features ? 'Frais mensuel' : 'Abonnement'}
+                      </div>
+                      <div className="text-2xl sm:text-3xl font-extrabold text-[#FACC15] tracking-tight tabular-nums leading-none">
+                        {screen.monthlyPrice}
+                      </div>
+                      {screen.monthlyNote && (
+                        <p className="text-sm text-[#CBD5E1] leading-relaxed pt-1">
+                          {screen.monthlyNote}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Liste des fonctionnalités Préscolaire */}
+                    {screen.features && (
+                      <ul className="space-y-2.5 pt-1">
+                        {screen.features.map((feat) => (
+                          <li
+                            key={feat}
+                            className="flex items-start gap-2.5 text-sm text-[#FFFFFF] leading-snug"
+                          >
+                            <Check className="w-4 h-4 text-[#FACC15] shrink-0 mt-0.5" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {/* Offre annuelle (Écoles, Instituts, Universités) */}
+                    {screen.annualPrice && screen.annualOldPrice && (
+                      <div className="rounded-xl bg-[#000000] border border-[#D4AF37] p-4 space-y-2">
+                        <div className="text-sm font-bold text-[#FACC15] leading-snug tabular-nums">
+                          OFFRE ANNUELLE : {screen.annualPrice} au lieu de{' '}
+                          <span className="line-through text-[#CBD5E1] font-semibold">
+                            {screen.annualOldPrice}
+                          </span>
+                        </div>
+                        {screen.annualBonus && (
+                          <p className="text-xs sm:text-sm font-medium text-[#FFFFFF] leading-relaxed">
+                            {screen.annualBonus}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Durée */}
+                    {screen.durationLine && (
+                      <div className="flex items-start gap-2.5 text-xs sm:text-sm text-[#CBD5E1] pt-1">
+                        <Calendar className="w-4 h-4 text-[#FACC15] shrink-0 mt-0.5" />
+                        <span>{screen.durationLine}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Bouton jaune doré */}
+                  <button
+                    type="button"
+                    onClick={() => onChooseOffer(offerSummary)}
+                    className="w-full min-h-[52px] px-4 py-3 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#000000] font-extrabold text-sm leading-snug transition-colors cursor-pointer"
+                  >
+                    {screen.buttonLabel}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

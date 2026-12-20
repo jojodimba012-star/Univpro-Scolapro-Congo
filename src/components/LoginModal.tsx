@@ -1,5 +1,6 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {
+  Baby,
   Building2,
   Eye,
   EyeOff,
@@ -11,9 +12,9 @@ import {
 } from 'lucide-react';
 import {LOGO_EMBLEM_URL, ROLE_DESCRIPTIONS, ROLE_LABELS} from '../data/seedData';
 import type {School, UserAccount, UserRole} from '../types';
-import {isUniversitySchool} from '../utils/storage';
+import {PRESCHOOL_CLASSES, isPreschoolSchool, isUniversitySchool} from '../utils/storage';
 
-type LoginEstablishmentType = 'ecole' | 'universite';
+type LoginEstablishmentType = 'ecole' | 'universite' | 'prescolaire';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -49,6 +50,7 @@ const UNIVERSITE_ROLES: UserRole[] = [
 function getInitialTypeForSchool(schools: School[], schoolId?: string): LoginEstablishmentType {
   if (!schoolId || schoolId === 'all') return 'ecole';
   const match = schools.find((s) => s.id === schoolId);
+  if (match && isPreschoolSchool(match)) return 'prescolaire';
   if (match && isUniversitySchool(match)) return 'universite';
   return 'ecole';
 }
@@ -103,13 +105,23 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       items.push({label, schoolId});
     };
 
-    if (establishmentType === 'ecole') {
+    if (establishmentType === 'prescolaire') {
+      schools
+        .filter((s) => isPreschoolSchool(s))
+        .forEach((s) => pushUnique(s.name, s.id));
+    } else if (establishmentType === 'ecole') {
       const lycee = schools.find((s) => s.id === 'lycee');
       const motomoto = schools.find((s) => s.id === 'motomoto');
       pushUnique('Lycée Excellence', lycee?.id ?? 'lycee');
       pushUnique('École Primaire Moto Moto', motomoto?.id ?? 'motomoto');
       schools
-        .filter((s) => !isUniversitySchool(s) && s.id !== 'lycee' && s.id !== 'motomoto')
+        .filter(
+          (s) =>
+            !isUniversitySchool(s) &&
+            !isPreschoolSchool(s) &&
+            s.id !== 'lycee' &&
+            s.id !== 'motomoto'
+        )
         .forEach((s) => pushUnique(s.name, s.id));
     } else {
       const isbft = schools.find((s) => s.id === 'isbft');
@@ -156,6 +168,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const fallbackSchoolForType =
     establishmentType === 'universite'
       ? schools.find((s) => s.id === 'isbft') ?? schools.find((s) => isUniversitySchool(s)) ?? schools[0]
+      : establishmentType === 'prescolaire'
+      ? schools.find((s) => isPreschoolSchool(s)) ??
+        schools.find((s) => s.id === 'motomoto') ??
+        schools.find((s) => !isUniversitySchool(s)) ??
+        schools[0]
       : schools.find((s) => s.id === 'lycee') ?? schools.find((s) => !isUniversitySchool(s)) ?? schools[0];
 
   const effectivePreviewSchoolId =
@@ -174,12 +191,16 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const handleToggleType = (nextType: LoginEstablishmentType) => {
     setEstablishmentType(nextType);
     setError('');
-    if (nextType === 'ecole' && selectedRole === 'etudiant') {
+    if ((nextType === 'ecole' || nextType === 'prescolaire') && selectedRole === 'etudiant') {
       setSelectedRole('recteur');
     }
     const nextFallback =
       nextType === 'universite'
         ? schools.find((s) => s.id === 'isbft') ?? schools.find((s) => isUniversitySchool(s))
+        : nextType === 'prescolaire'
+        ? schools.find((s) => isPreschoolSchool(s)) ??
+          schools.find((s) => s.id === 'motomoto') ??
+          schools.find((s) => !isUniversitySchool(s))
         : schools.find((s) => s.id === 'lycee') ?? schools.find((s) => !isUniversitySchool(s));
     if (nextFallback) {
       setSelectedSchoolId(nextFallback.id);
@@ -249,7 +270,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
     if (user.role === 'etudiant') {
       const userSchool = schools.find((s) => s.id === user!.schoolId);
-      if (establishmentType === 'ecole' || (userSchool && !isUniversitySchool(userSchool))) {
+      if (
+        establishmentType === 'ecole' ||
+        establishmentType === 'prescolaire' ||
+        (userSchool && !isUniversitySchool(userSchool))
+      ) {
         setError(
           "L'accès Étudiant est réservé uniquement aux Universités et Instituts."
         );
@@ -274,13 +299,16 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
   const getRoleDisplayLabel = (role: UserRole): string => {
     if (role === 'recteur') {
-      return establishmentType === 'ecole' ? 'Directeur' : 'Recteur';
+      return establishmentType === 'universite' ? 'Recteur' : 'Directeur';
     }
     return ROLE_LABELS[role];
   };
 
   const getRoleDisplayDescription = (role: UserRole): string => {
     if (role === 'recteur') {
+      if (establishmentType === 'prescolaire') {
+        return 'Direction, validation et supervision complète du préscolaire';
+      }
       return establishmentType === 'ecole'
         ? "Direction, validation et supervision complète de l'école"
         : "Direction académique, validation et supervision complète de l'institut / université";
@@ -290,32 +318,32 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#000000]/80 backdrop-blur-sm p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="login-modal-title"
     >
-      <div className="w-full sm:max-w-xl max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl">
-        <div className="bg-[#0A1931] px-6 py-5 flex items-center justify-between gap-3 border-b-2 border-[#D4AF37]">
+      <div className="w-full sm:max-w-xl max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37] shadow-2xl">
+        <div className="bg-[#000000] px-6 py-5 flex items-center justify-between gap-3 border-b border-[#D4AF37]">
           <div className="flex items-center gap-3 min-w-0">
             <img
               src={LOGO_EMBLEM_URL}
               alt="UnivPro"
-              className="w-11 h-11 rounded-xl border border-[#D4AF37]/60 object-cover shrink-0"
+              className="w-11 h-11 rounded-xl border border-[#D4AF37] object-cover shrink-0"
             />
             <div className="min-w-0">
-              <h2 id="login-modal-title" className="text-xl font-bold text-white leading-tight">
+              <h2 id="login-modal-title" className="text-xl font-bold text-[#FACC15] leading-tight">
                 {isCeoMode
                   ? 'Espace CEO - Super Administrateur'
                   : 'Connexion Établissement'}
               </h2>
-              <p className="text-xs text-[#D4AF37] font-medium">UnivPro / ScolaPro Congo</p>
+              <p className="text-xs text-[#CBD5E1] font-medium">UnivPro / ScolaPro Congo</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[46px] min-w-[46px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-white/10 shrink-0 cursor-pointer"
+            className="min-h-[46px] min-w-[46px] flex items-center justify-center rounded-xl text-[#FACC15] hover:bg-[#111111] shrink-0 cursor-pointer"
             aria-label="Fermer"
           >
             <X className="w-6 h-6" />
@@ -324,21 +352,25 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5">
           {isCeoMode ? (
-            <div className="p-4 rounded-xl bg-[#0A1931]/5 dark:bg-[#162C52]/70 border border-[#D4AF37]/40 text-sm text-[#0A1931] dark:text-slate-100">
+            <div className="p-4 rounded-xl bg-[#000000] border border-[#D4AF37]/60 text-sm text-[#CBD5E1]">
               Accès réservé au CEO / Super Administrateur UnivPro pour le contrôle des abonnements des écoles et instituts.
             </div>
           ) : (
             <>
-              {/* Deux gros boutons de bascule tout en haut, avant le choix du rôle */}
-              <div className="grid grid-cols-2 gap-3" role="group" aria-label="Type d'établissement">
+              {/* Trois gros boutons de bascule tout en haut, avant le choix du rôle */}
+              <div
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+                role="group"
+                aria-label="Type d'établissement"
+              >
                 <button
                   type="button"
                   aria-pressed={establishmentType === 'ecole'}
                   onClick={() => handleToggleType('ecole')}
-                  className={`flex flex-col sm:flex-row items-center justify-center gap-2 min-h-[60px] px-4 py-3 rounded-2xl text-base font-bold border-2 transition-all cursor-pointer touch-manipulation ${
+                  className={`flex items-center justify-center gap-2 min-h-[58px] px-3 py-2.5 rounded-2xl text-sm sm:text-base font-bold border-2 transition-all cursor-pointer touch-manipulation ${
                     establishmentType === 'ecole'
-                      ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] border-[#D4AF37] shadow-md ring-2 ring-[#D4AF37]/30'
-                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-[#0A1931]/50 dark:hover:border-[#D4AF37]/50'
+                      ? 'bg-[#FACC15] text-[#000000] border-[#FACC15] shadow-md'
+                      : 'bg-[#111111] text-[#FACC15] border-[#D4AF37] hover:bg-[#000000]'
                   }`}
                 >
                   <Building2 className="w-5 h-5 shrink-0" />
@@ -348,19 +380,32 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   type="button"
                   aria-pressed={establishmentType === 'universite'}
                   onClick={() => handleToggleType('universite')}
-                  className={`flex flex-col sm:flex-row items-center justify-center gap-2 min-h-[60px] px-4 py-3 rounded-2xl text-base font-bold border-2 transition-all cursor-pointer touch-manipulation leading-tight text-center ${
+                  className={`flex items-center justify-center gap-2 min-h-[58px] px-3 py-2.5 rounded-2xl text-sm font-bold border-2 transition-all cursor-pointer touch-manipulation leading-tight text-center ${
                     establishmentType === 'universite'
-                      ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] border-[#D4AF37] shadow-md ring-2 ring-[#D4AF37]/30'
-                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-[#0A1931]/50 dark:hover:border-[#D4AF37]/50'
+                      ? 'bg-[#FACC15] text-[#000000] border-[#FACC15] shadow-md'
+                      : 'bg-[#111111] text-[#FACC15] border-[#D4AF37] hover:bg-[#000000]'
                   }`}
                 >
                   <GraduationCap className="w-5 h-5 shrink-0" />
                   <span>Université / Institut</span>
                 </button>
+                <button
+                  type="button"
+                  aria-pressed={establishmentType === 'prescolaire'}
+                  onClick={() => handleToggleType('prescolaire')}
+                  className={`flex items-center justify-center gap-2 min-h-[58px] px-3 py-2.5 rounded-2xl text-sm sm:text-base font-bold border-2 transition-all cursor-pointer touch-manipulation ${
+                    establishmentType === 'prescolaire'
+                      ? 'bg-[#FACC15] text-[#000000] border-[#FACC15] shadow-md'
+                      : 'bg-[#111111] text-[#FACC15] border-[#D4AF37] hover:bg-[#000000]'
+                  }`}
+                >
+                  <Baby className="w-5 h-5 shrink-0" />
+                  <span>Préscolaire</span>
+                </button>
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                <label className="block text-sm font-semibold text-[#CBD5E1] mb-2">
                   1. Choisissez votre rôle dans l'établissement
                 </label>
                 <div
@@ -380,8 +425,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                           onClick={() => handleRoleSelect(role)}
                           className={`min-h-[50px] px-4 py-2.5 rounded-xl text-sm font-semibold border transition-colors text-center cursor-pointer ${
                             active
-                              ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] border-[#0A1931] dark:border-[#D4AF37]'
-                              : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#0A1931]/50 dark:hover:border-[#D4AF37]/50'
+                              ? 'bg-[#FACC15] text-[#000000] border-[#FACC15] font-bold'
+                              : 'bg-[#000000] text-[#FFFFFF] border-[#D4AF37]/50 hover:border-[#FACC15]'
                           }`}
                         >
                           {getRoleDisplayLabel(role)}
@@ -390,7 +435,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     }
                   )}
                 </div>
-                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-2 text-xs text-[#CBD5E1]">
                   {getRoleDisplayDescription(selectedRole)}
                 </p>
               </div>
@@ -398,7 +443,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               <div>
                 <label
                   htmlFor="login-establishment-input"
-                  className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                  className="block text-sm font-semibold text-[#CBD5E1] mb-1.5"
                 >
                   2. Établissement
                 </label>
@@ -416,84 +461,111 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     setError('');
                   }}
                   placeholder={
-                    establishmentType === 'ecole'
-                      ? "Tapez le nom de votre école (ou choisissez ci-dessous)"
-                      : "Tapez le nom de votre institut / université"
+                    establishmentType === 'prescolaire'
+                      ? 'Tapez le nom de votre préscolaire (ou choisissez)'
+                      : establishmentType === 'ecole'
+                      ? 'Tapez le nom de votre école (ou choisissez ci-dessous)'
+                      : 'Tapez le nom de votre institut / université'
                   }
-                  className="w-full min-h-[50px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[50px] px-4 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-base text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
                 <div className="mt-2.5 space-y-1.5">
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Suggestions ({establishmentType === 'ecole' ? 'École' : 'Université / Institut'}) :
+                  <p className="text-xs font-medium text-[#CBD5E1]">
+                    Suggestions (
+                    {establishmentType === 'prescolaire'
+                      ? 'Préscolaire'
+                      : establishmentType === 'ecole'
+                      ? 'École'
+                      : 'Université / Institut'}
+                    ) :
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    {suggestions.map((suggestion) => {
-                      const active =
-                        normalizeLabel(establishmentInput) ===
-                        normalizeLabel(suggestion.label);
-                      return (
-                        <button
-                          key={suggestion.label}
-                          type="button"
-                          onClick={() => handleSelectSuggestion(suggestion)}
-                          className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-left text-xs font-semibold transition-colors cursor-pointer touch-manipulation ${
-                            active
-                              ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] border-[#D4AF37]'
-                              : 'bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#0A1931]/50 dark:hover:border-[#D4AF37]/50'
-                          }`}
-                        >
-                          {suggestion.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {suggestions.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {suggestions.map((suggestion) => {
+                        const active =
+                          normalizeLabel(establishmentInput) ===
+                          normalizeLabel(suggestion.label);
+                        return (
+                          <button
+                            key={suggestion.label}
+                            type="button"
+                            onClick={() => handleSelectSuggestion(suggestion)}
+                            className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-left text-xs font-semibold transition-colors cursor-pointer touch-manipulation ${
+                              active
+                                ? 'bg-[#FACC15] text-[#000000] border-[#FACC15] font-bold'
+                                : 'bg-transparent text-[#FACC15] border-[#D4AF37]/60 hover:bg-[#000000]'
+                            }`}
+                          >
+                            {suggestion.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {establishmentType === 'prescolaire' && (
+                    <div className="mt-2 p-3 rounded-xl bg-[#000000] border border-[#D4AF37]/60 space-y-1.5">
+                      <p className="text-xs font-bold text-[#FACC15]">
+                        Classes proposées automatiquement :
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {PRESCHOOL_CLASSES.map((sec) => (
+                          <span
+                            key={sec}
+                            className="px-3 py-1 rounded-lg bg-[#111111] border border-[#D4AF37]/50 text-xs font-semibold text-[#FFFFFF]"
+                          >
+                            {sec}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </>
           )}
 
           {error && (
-            <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm font-medium">
+            <div className="p-3.5 rounded-xl bg-[#000000] border border-red-500/70 text-red-400 text-sm font-medium">
               {error}
             </div>
           )}
 
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="block text-sm font-semibold text-[#CBD5E1] mb-1.5">
                 Identifiant (Email ou Matricule)
               </label>
               <div className="relative">
-                <ShieldCheck className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <ShieldCheck className="w-5 h-5 text-[#FACC15] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="Ex. recteur@isbft.cg ou ISBFT-2026-001"
-                  className="w-full min-h-[50px] pl-11 pr-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[50px] pl-11 pr-4 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-base text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="block text-sm font-semibold text-[#CBD5E1] mb-1.5">
                 Mot de passe
               </label>
               <div className="relative">
-                <Lock className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-5 h-5 text-[#FACC15] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Saisissez votre mot de passe"
-                  className="w-full min-h-[50px] pl-11 pr-12 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[50px] pl-11 pr-12 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-base text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="min-h-[48px] min-w-[48px] flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                  className="min-h-[48px] min-w-[48px] flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 text-[#FACC15] hover:text-[#EAB308] cursor-pointer"
                   aria-label="Afficher ou masquer le mot de passe"
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -503,20 +575,20 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           </div>
 
           {matchedDemoAccount && (
-            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="rounded-xl bg-[#000000] border border-[#D4AF37]/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#0A1931] dark:text-white flex items-center gap-1.5">
-                  <KeyRound className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                <p className="text-xs font-semibold text-[#FACC15] flex items-center gap-1.5">
+                  <KeyRound className="w-4 h-4 text-[#FACC15] shrink-0" />
                   Compte de test ({getRoleDisplayLabel(selectedRole)})
                 </p>
-                <p className="text-xs text-slate-600 dark:text-slate-300 font-mono break-all sm:truncate mt-0.5">
+                <p className="text-xs text-[#CBD5E1] font-mono break-all sm:truncate mt-0.5">
                   {matchedDemoAccount.identifier} · mdp : {matchedDemoAccount.password}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={handlePrefillDemo}
-                className="min-h-[46px] px-4 py-2 rounded-xl bg-[#D4AF37]/20 text-[#0A1931] dark:text-[#D4AF37] hover:bg-[#D4AF37] dark:hover:text-[#0A1931] text-sm font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                className="min-h-[46px] px-4 py-2 rounded-xl bg-transparent border border-[#D4AF37] text-[#FACC15] hover:bg-[#FACC15] hover:text-[#000000] text-sm font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               >
                 Remplir
               </button>
@@ -525,7 +597,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
           <button
             type="submit"
-            className="w-full min-h-[54px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-base hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] transition-colors cursor-pointer"
+            className="w-full min-h-[54px] rounded-xl bg-[#FACC15] text-[#000000] font-bold text-base hover:bg-[#EAB308] transition-colors cursor-pointer"
           >
             Se connecter en tant que {getRoleDisplayLabel(selectedRole)}
           </button>

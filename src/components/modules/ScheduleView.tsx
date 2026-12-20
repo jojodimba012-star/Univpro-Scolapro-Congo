@@ -96,9 +96,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   if (!canAccess) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-2">
-        <Lock className="w-8 h-8 text-[#D4AF37] mx-auto" />
-        <p className="text-sm font-semibold text-[#0A1931] dark:text-white">
+      <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-8 text-center space-y-2">
+        <Lock className="w-8 h-8 text-[#FACC15] mx-auto" />
+        <p className="text-sm font-semibold text-[#FFFFFF]">
           L'emploi du temps est réservé aux Enseignants, au Recteur / Directeur et aux Étudiants.
         </p>
       </div>
@@ -109,10 +109,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#0A1931] dark:text-white">
+          <h2 className="text-xl font-bold text-[#FFFFFF]">
             {role === 'enseignant' ? 'Mon Emploi du temps' : 'Emploi du temps'}
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[#CBD5E1]">
             {role === 'enseignant'
               ? 'Vos séances de cours programmées dans l’établissement'
               : 'Planning hebdomadaire des cours par classe et par salle'}
@@ -127,7 +127,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               const nextSubs = db.subjects.filter((s) => s.classId === e.target.value);
               setSubjectId(nextSubs[0]?.id ?? '');
             }}
-            className="min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white"
+            className="min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
           >
             {role === 'enseignant' && <option value="all">Toutes mes classes</option>}
             {scopedClasses.map((c) => (
@@ -142,14 +142,14 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       {canEdit && activeClass && (
         <form
           onSubmit={handleAddSlot}
-          className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 items-end"
+          className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 items-end"
         >
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Jour</label>
+            <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Jour</label>
             <select
               value={day}
               onChange={(e) => setDay(e.target.value as DayOfWeek)}
-              className="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#D4AF37]/50 text-sm bg-[#111111] text-[#FFFFFF]"
             >
               {DAYS.map((d) => (
                 <option key={d} value={d}>
@@ -159,29 +159,29 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Début</label>
+            <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Début</label>
             <input
               type="time"
               value={startTime}
               onChange={(e) => setStartTime(e.target.value)}
-              className="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+              className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Fin</label>
+            <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Fin</label>
             <input
               type="time"
               value={endTime}
               onChange={(e) => setEndTime(e.target.value)}
-              className="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+              className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Matière</label>
+            <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Matière</label>
             <select
               value={subjectId || classSubjects[0]?.id || ''}
               onChange={(e) => setSubjectId(e.target.value)}
-              className="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#D4AF37]/50 text-sm bg-[#111111] text-[#FFFFFF]"
             >
               {classSubjects.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -191,11 +191,11 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Enseignant</label>
+            <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Enseignant</label>
             <select
               value={teacherId || teachers[0]?.id || ''}
               onChange={(e) => setTeacherId(e.target.value)}
-              className="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#D4AF37]/50 text-sm bg-[#111111] text-[#FFFFFF]"
             >
               {teachers.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -205,17 +205,17 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Salle</label>
+            <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Salle</label>
             <input
               type="text"
               value={room}
               onChange={(e) => setRoom(e.target.value)}
-              className="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+              className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
             />
           </div>
           <button
             type="submit"
-            className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-xs hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] cursor-pointer"
+            className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 rounded-xl bg-[#000000] text-[#FACC15] font-bold text-xs hover:bg-[#1A1A1A] cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Ajouter</span>
@@ -230,20 +230,20 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             .sort((a, b) => a.startTime.localeCompare(b.startTime));
 
           return (
-            <div key={d} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-              <div className="bg-[#0A1931] px-4 py-3 flex items-center justify-between border-b border-[#D4AF37]/40">
-                <span className="font-bold text-sm text-white flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-[#D4AF37]" />
+            <div key={d} className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 overflow-hidden">
+              <div className="bg-[#000000] px-4 py-3 flex items-center justify-between border-b border-[#D4AF37]/40">
+                <span className="font-bold text-sm text-[#FFFFFF] flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[#FACC15]" />
                   {d}
                 </span>
-                <span className="text-xs text-[#D4AF37] tabular-nums">
+                <span className="text-xs text-[#FACC15] tabular-nums">
                   {daySlots.length} cours
                 </span>
               </div>
 
               <div className="p-4 space-y-3">
                 {daySlots.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-4 text-center">
+                  <p className="text-xs text-[#CBD5E1] py-4 text-center">
                     Aucun cours programmé
                   </p>
                 ) : (
@@ -254,16 +254,16 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     return (
                       <div
                         key={slot.id}
-                        className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-2"
+                        className="p-3 rounded-xl bg-[#000000] border border-[#D4AF37]/50 flex items-start justify-between gap-2"
                       >
                         <div>
-                          <div className="text-xs font-mono font-semibold text-[#B59024] dark:text-[#D4AF37] tabular-nums">
+                          <div className="text-xs font-mono font-semibold text-[#FACC15] tabular-nums">
                             {slot.startTime} - {slot.endTime} · {slot.room}
                           </div>
-                          <div className="text-sm font-bold text-[#0A1931] dark:text-white mt-0.5">
+                          <div className="text-sm font-bold text-[#FFFFFF] mt-0.5">
                             {sub?.name ?? 'Matière'}
                           </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                          <div className="text-xs text-[#CBD5E1] mt-0.5">
                             {role === 'enseignant' ? cls?.name ?? 'Classe' : tch?.fullName ?? 'Enseignant'}
                           </div>
                         </div>
@@ -271,7 +271,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onDeleteSlot(slot.id)}
-                            className="min-h-[34px] min-w-[34px] flex items-center justify-center text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer"
+                            className="min-h-[34px] min-w-[34px] flex items-center justify-center text-red-400 hover:bg-red-950/60 rounded-lg cursor-pointer"
                             aria-label="Supprimer créneau"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

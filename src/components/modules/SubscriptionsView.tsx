@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type {
   AppDatabase,
+  EstablishmentCategory,
   SchoolSubscription,
   SubscriptionInstallStatus,
   SubscriptionPlanDuration,
@@ -48,24 +49,42 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
 
   // Formulaire d'ajout d'un nouvel établissement client
   const [schoolName, setSchoolName] = useState('');
-  const [establishmentType, setEstablishmentType] = useState<'École' | 'Institut'>('École');
+  const [establishmentType, setEstablishmentType] = useState<EstablishmentCategory>('École');
   const [directorName, setDirectorName] = useState('');
   const [phone, setPhone] = useState('+242 06 ');
   const [planDuration, setPlanDuration] = useState<SubscriptionPlanDuration>('Mensuel');
   const [studentCount, setStudentCount] = useState<number>(80);
-  const [monthlyAmount, setMonthlyAmount] = useState<number>(75000);
+  const [monthlyAmount, setMonthlyAmount] = useState<number>(30000);
   const [installFeeStatus, setInstallFeeStatus] =
     useState<SubscriptionInstallStatus>('Non payé');
-  const [installFeeAmount, setInstallFeeAmount] = useState<number>(100000);
+  const [installFeeAmount, setInstallFeeAmount] = useState<number>(40000);
+
+  const handleEstablishmentTypeChange = (nextType: EstablishmentCategory) => {
+    setEstablishmentType(nextType);
+    if (nextType === 'Préscolaire') {
+      setInstallFeeAmount(25000);
+      setMonthlyAmount(20000);
+      setStudentCount(50);
+    } else if (nextType === 'École') {
+      setInstallFeeAmount(40000);
+      setMonthlyAmount(30000);
+    } else if (nextType === 'Institut') {
+      setInstallFeeAmount(50000);
+      setMonthlyAmount(40000);
+    } else if (nextType === 'Université') {
+      setInstallFeeAmount(60000);
+      setMonthlyAmount(50000);
+    }
+  };
 
   if (role !== 'super_admin') {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-red-200 dark:border-red-900 p-8 text-center space-y-3">
-        <Lock className="w-10 h-10 text-red-600 dark:text-red-400 mx-auto" />
-        <h2 className="text-lg font-bold text-[#0A1931] dark:text-white">
+      <div className="bg-[#111111] rounded-2xl border border-red-500/70 p-8 text-center space-y-3">
+        <Lock className="w-10 h-10 text-red-400 mx-auto" />
+        <h2 className="text-lg font-bold text-[#FFFFFF]">
           Accès réservé au Pasteur Josué (Super Administrateur)
         </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-[#CBD5E1]">
           Seul le Pasteur Josué peut gérer et activer les abonnements UnivPro / ScolaPro.
         </p>
       </div>
@@ -192,7 +211,9 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
     setSchoolName('');
     setDirectorName('');
     setPhone('+242 06 ');
-    setInstallFeeAmount(100000);
+    setEstablishmentType('École');
+    setMonthlyAmount(30000);
+    setInstallFeeAmount(40000);
     setInstallFeeStatus('Non payé');
     setIsAddOpen(false);
   };
@@ -200,23 +221,23 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   return (
     <div className="space-y-6">
       {/* En-tête Super Admin — Pasteur Josué */}
-      <div className="bg-[#0A1931] text-white rounded-2xl p-5 sm:p-6 border-b-4 border-[#D4AF37] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-[#000000] text-[#FFFFFF] rounded-2xl p-5 sm:p-6 border-b-4 border-[#D4AF37] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D4AF37]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FACC15]">
             <Crown className="w-4 h-4" />
             <span>Pasteur Josué · Super Administrateur</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold mt-1">
             Abonnements &amp; Périodes d'Essai (14 jours)
           </h2>
-          <p className="text-xs text-slate-300 mt-1">
+          <p className="text-xs text-[#CBD5E1] mt-1">
             Seul le Pasteur Josué active les abonnements (Mensuel / Annuel) et suit les frais d'installation.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setIsAddOpen(true)}
-          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#D4AF37] text-[#0A1931] text-sm font-bold hover:bg-[#E5C158] transition-colors shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FACC15] text-[#000000] text-sm font-bold hover:bg-[#EAB308] transition-colors shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Nouvel établissement (Essai 14 j)</span>
@@ -226,18 +247,18 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
       {/* 3 Alertes CEO demandées */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Alerte 1 : Expirent dans 7 jours */}
-        <div className="rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50/90 dark:bg-amber-950/35 p-4 space-y-2.5">
+        <div className="rounded-2xl border border-[#D4AF37] bg-[#111111] p-4 space-y-2.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
+            <h3 className="text-xs font-bold text-[#FACC15] flex items-center gap-1.5">
               <Clock className="w-4 h-4 shrink-0" />
               <span>Abonnements qui expirent dans 7 jours</span>
             </h3>
-            <span className="px-2 py-0.5 rounded-full bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-200 text-xs font-bold tabular-nums">
+            <span className="px-2 py-0.5 rounded-full bg-[#111111] text-[#FACC15] text-xs font-bold tabular-nums">
               {expiringSoon.length}
             </span>
           </div>
           {expiringSoon.length === 0 ? (
-            <p className="text-xs text-amber-800/80 dark:text-amber-200/70">
+            <p className="text-xs text-[#FACC15]">
               Aucun abonnement proche de l'expiration.
             </p>
           ) : (
@@ -245,12 +266,12 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
               {expiringSoon.map((s) => (
                 <li
                   key={s.id}
-                  className="text-xs bg-white/80 dark:bg-slate-900/80 rounded-lg p-2 border border-amber-200 dark:border-amber-800/70 flex items-center justify-between gap-2"
+                  className="text-xs bg-[#111111] rounded-lg p-2 border border-[#D4AF37] flex items-center justify-between gap-2"
                 >
-                  <span className="font-semibold text-[#0A1931] dark:text-white truncate">
+                  <span className="font-semibold text-[#FFFFFF] truncate">
                     {s.schoolName}
                   </span>
-                  <span className="font-bold text-amber-700 dark:text-amber-400 shrink-0 tabular-nums">
+                  <span className="font-bold text-[#FACC15] shrink-0 tabular-nums">
                     {s.daysRemaining} j restant{s.daysRemaining > 1 ? 's' : ''}
                   </span>
                 </li>
@@ -260,18 +281,18 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
         </div>
 
         {/* Alerte 2 : Abonnements expirés */}
-        <div className="rounded-2xl border border-orange-300 dark:border-orange-800 bg-orange-50/90 dark:bg-orange-950/35 p-4 space-y-2.5">
+        <div className="rounded-2xl border border-orange-500/70 bg-[#111111] p-4 space-y-2.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-orange-900 dark:text-orange-300 flex items-center gap-1.5">
+            <h3 className="text-xs font-bold text-orange-400 flex items-center gap-1.5">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>Abonnements expirés</span>
             </h3>
-            <span className="px-2 py-0.5 rounded-full bg-orange-200 dark:bg-orange-900 text-orange-900 dark:text-orange-200 text-xs font-bold tabular-nums">
+            <span className="px-2 py-0.5 rounded-full bg-[#111111] text-orange-400 text-xs font-bold tabular-nums">
               {expiredList.length}
             </span>
           </div>
           {expiredList.length === 0 ? (
-            <p className="text-xs text-orange-800/80 dark:text-orange-200/70">
+            <p className="text-xs text-orange-400">
               Aucun abonnement expiré.
             </p>
           ) : (
@@ -279,15 +300,15 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
               {expiredList.map((s) => (
                 <li
                   key={s.id}
-                  className="text-xs bg-white/80 dark:bg-slate-900/80 rounded-lg p-2 border border-orange-200 dark:border-orange-800/70 flex items-center justify-between gap-2"
+                  className="text-xs bg-[#111111] rounded-lg p-2 border border-orange-500/70 flex items-center justify-between gap-2"
                 >
-                  <span className="font-semibold text-[#0A1931] dark:text-white truncate">
+                  <span className="font-semibold text-[#FFFFFF] truncate">
                     {s.schoolName}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleActivate(s, 1)}
-                    className="px-2 py-1 rounded bg-[#0A1931] text-[#D4AF37] font-bold text-[13px] shrink-0 cursor-pointer"
+                    className="px-2.5 py-1 rounded bg-[#000000] border border-[#D4AF37] text-[#FACC15] font-bold text-[13px] shrink-0 cursor-pointer hover:bg-[#1A1A1A]"
                   >
                     Activer 1 mois
                   </button>
@@ -298,18 +319,18 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
         </div>
 
         {/* Alerte 3 : Abonnements bloqués */}
-        <div className="rounded-2xl border border-red-300 dark:border-red-800 bg-red-50/90 dark:bg-red-950/35 p-4 space-y-2.5">
+        <div className="rounded-2xl border border-red-500/70 bg-[#111111] p-4 space-y-2.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-red-900 dark:text-red-300 flex items-center gap-1.5">
+            <h3 className="text-xs font-bold text-red-400 flex items-center gap-1.5">
               <ShieldAlert className="w-4 h-4 shrink-0" />
               <span>Abonnements bloqués</span>
             </h3>
-            <span className="px-2 py-0.5 rounded-full bg-red-200 dark:bg-red-900 text-red-900 dark:text-red-200 text-xs font-bold tabular-nums">
+            <span className="px-2 py-0.5 rounded-full bg-[#111111] text-red-400 text-xs font-bold tabular-nums">
               {blockedList.length}
             </span>
           </div>
           {blockedList.length === 0 ? (
-            <p className="text-xs text-red-800/80 dark:text-red-200/70">
+            <p className="text-xs text-red-400">
               Aucun établissement bloqué actuellement.
             </p>
           ) : (
@@ -317,9 +338,9 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
               {blockedList.map((s) => (
                 <li
                   key={s.id}
-                  className="text-xs bg-white/80 dark:bg-slate-900/80 rounded-lg p-2 border border-red-200 dark:border-red-800/70 flex items-center justify-between gap-2"
+                  className="text-xs bg-[#111111] rounded-lg p-2 border border-red-500/70 flex items-center justify-between gap-2"
                 >
-                  <span className="font-semibold text-[#0A1931] dark:text-white truncate">
+                  <span className="font-semibold text-[#FFFFFF] truncate">
                     {s.schoolName}
                   </span>
                   <button
@@ -357,8 +378,8 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
               onClick={() => setStatusFilter(tab.id)}
               className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] border-[#D4AF37]'
-                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#0A1931]/40'
+                  ? 'bg-[#000000] text-[#FACC15] border-[#D4AF37]'
+                  : 'bg-[#111111] text-[#CBD5E1] border-[#D4AF37]/50 hover:border-[#FACC15]'
               }`}
             >
               {tab.label}
@@ -368,11 +389,11 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
       </div>
 
       {/* Tableau récapitulatif rapide pour le Pasteur Josué */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#0A1931] text-[#D4AF37] text-xs uppercase tracking-wide">
+              <tr className="bg-[#000000] text-[#FACC15] text-xs uppercase tracking-wide">
                 <th className="py-3.5 px-4 font-bold whitespace-nowrap">Établissement</th>
                 <th className="py-3.5 px-4 font-bold whitespace-nowrap">Statut</th>
                 <th className="py-3.5 px-4 font-bold whitespace-nowrap">Jours restants</th>
@@ -381,27 +402,27 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                 <th className="py-3.5 px-4 font-bold whitespace-nowrap text-right">Activation</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+            <tbody className="divide-y divide-[#D4AF37]/25 text-sm">
               {filtered.map((sub) => {
                 const st = sub.effectiveStatus;
                 const badgeClass =
                   st === 'Actif'
-                    ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400'
+                    ? 'bg-[#000000] border border-emerald-500/70 text-emerald-400'
                     : st === 'En Essai'
-                    ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
+                    ? 'bg-[#000000] border border-[#D4AF37] text-[#FACC15]'
                     : st === 'Expiré'
-                    ? 'bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-300'
-                    : 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-400';
+                    ? 'bg-[#000000] border border-orange-500/70 text-orange-400'
+                    : 'bg-[#000000] border border-red-500/70 text-red-400';
                 return (
                   <tr
                     key={`row-${sub.id}`}
-                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
+                    className="hover:bg-[#1A1A1A] transition-colors"
                   >
                     <td className="py-3.5 px-4">
-                      <div className="font-bold text-[#0A1931] dark:text-white">
+                      <div className="font-bold text-[#FFFFFF]">
                         {sub.schoolName}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-[#CBD5E1]">
                         {sub.establishmentType} · {sub.planDuration}
                       </div>
                     </td>
@@ -414,12 +435,12 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                       <span
                         className={
                           sub.daysRemaining <= 0
-                            ? 'text-red-600 dark:text-red-400'
+                            ? 'text-red-400'
                             : sub.daysRemaining <= 3
-                            ? 'text-red-600 dark:text-red-400'
+                            ? 'text-red-400'
                             : sub.daysRemaining <= 7
-                            ? 'text-amber-600 dark:text-amber-400'
-                            : 'text-emerald-700 dark:text-emerald-400'
+                            ? 'text-[#FACC15]'
+                            : 'text-emerald-400'
                         }
                       >
                         {sub.daysRemaining > 0
@@ -427,15 +448,15 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                           : '0 jour'}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap text-xs tabular-nums text-slate-700 dark:text-slate-200">
+                    <td className="py-3.5 px-4 whitespace-nowrap text-xs tabular-nums text-[#CBD5E1]">
                       {formatDateFR(sub.activeEndDate)}
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap text-xs tabular-nums">
                       <span
                         className={
                           sub.installFeeStatus === 'Payé'
-                            ? 'font-bold text-emerald-700 dark:text-emerald-400'
-                            : 'font-bold text-red-600 dark:text-red-400'
+                            ? 'font-bold text-emerald-400'
+                            : 'font-bold text-red-400'
                         }
                       >
                         {sub.installFeeStatus === 'Payé' ? 'Oui' : 'Non'}
@@ -447,7 +468,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleActivate(sub, 1)}
-                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] text-xs font-bold hover:bg-[#12284B] cursor-pointer whitespace-nowrap"
+                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#000000] border border-[#D4AF37] text-[#FACC15] text-xs font-bold hover:bg-[#1A1A1A] cursor-pointer whitespace-nowrap"
                         >
                           Activer 1 mois
                         </button>
@@ -474,39 +495,39 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
           const st = sub.effectiveStatus;
           const badgeClass =
             st === 'Actif'
-              ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400'
+              ? 'bg-[#000000] border border-emerald-500/70 text-emerald-400'
               : st === 'En Essai'
-              ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
+              ? 'bg-[#000000] border border-[#D4AF37] text-[#FACC15]'
               : st === 'Expiré'
-              ? 'bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-300'
-              : 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-400';
+              ? 'bg-[#000000] border border-orange-500/70 text-orange-400'
+              : 'bg-[#000000] border border-red-500/70 text-red-400';
 
           return (
             <div
               key={sub.id}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4"
+              className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-5 space-y-4"
             >
               {/* Ligne supérieure : Nom + Type + Statut + Frais installation */}
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] text-[13px] font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#000000] text-[#FACC15] text-[13px] font-bold">
                       {sub.establishmentType}
                     </span>
                     <span className={`px-2.5 py-0.5 rounded-full text-[13px] font-bold ${badgeClass}`}>
                       Statut : {st}
                     </span>
                     {sub.schoolId && (
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[12px] font-semibold">
+                      <span className="px-2 py-0.5 rounded-full bg-[#000000] text-[#CBD5E1] text-[12px] font-semibold">
                         Connecté à UnivPro
                       </span>
                     )}
                   </div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#0A1931] dark:text-white">
+                  <h3 className="text-base sm:text-lg font-bold text-[#FFFFFF]">
                     {sub.schoolName}
                   </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">
-                    Responsable : <strong className="text-[#0A1931] dark:text-white">{sub.directorName}</strong> ·{' '}
+                  <p className="text-xs text-[#CBD5E1]">
+                    Responsable : <strong className="text-[#FFFFFF]">{sub.directorName}</strong> ·{' '}
                     <span className="font-mono">{sub.phone}</span>
                   </p>
                 </div>
@@ -518,8 +539,8 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     onClick={() => handleToggleInstallFee(sub)}
                     className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                       sub.installFeeStatus === 'Payé'
-                        ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-red-50 dark:bg-red-950/50 border-red-300 dark:border-red-800 text-red-700 dark:text-red-300'
+                        ? 'bg-[#111111] border-emerald-500/70 text-emerald-400'
+                        : 'bg-[#111111] border-red-500/70 text-red-400'
                     }`}
                     title="Cliquer pour basculer Oui / Non"
                   >
@@ -527,7 +548,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                       Frais d'installation payés : {sub.installFeeStatus === 'Payé' ? 'Oui' : 'Non'}
                     </span>
                   </button>
-                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#CBD5E1]">
                     <span>Montant :</span>
                     <input
                       type="number"
@@ -538,35 +559,35 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                         handleUpdateInstallAmount(sub, Number(e.target.value) || 0)
                       }
                       aria-label={`Montant installation ${sub.schoolName}`}
-                      className="w-32 min-h-[40px] px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-[#0A1931] dark:text-white tabular-nums"
+                      className="w-32 min-h-[40px] px-2.5 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-xs font-bold text-[#FFFFFF] tabular-nums"
                     />
                   </label>
                 </div>
               </div>
 
               {/* Grille des métriques */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/70 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 p-3.5 rounded-xl bg-[#000000] border border-[#D4AF37]/50 text-xs">
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400">Type d'abonnement</div>
-                  <div className="font-bold text-[#0A1931] dark:text-white mt-0.5">
+                  <div className="text-[#CBD5E1]">Type d'abonnement</div>
+                  <div className="font-bold text-[#FFFFFF] mt-0.5">
                     {sub.planDuration}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400">Début essai</div>
-                  <div className="font-semibold text-[#0A1931] dark:text-white mt-0.5 tabular-nums">
+                  <div className="text-[#CBD5E1]">Début essai</div>
+                  <div className="font-semibold text-[#FFFFFF] mt-0.5 tabular-nums">
                     {sub.trialStartDate ? formatDateFR(sub.trialStartDate) : formatDateFR(sub.startDate)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400">Fin essai (14 j)</div>
-                  <div className="font-semibold text-[#0A1931] dark:text-white mt-0.5 tabular-nums">
+                  <div className="text-[#CBD5E1]">Fin essai (14 j)</div>
+                  <div className="font-semibold text-[#FFFFFF] mt-0.5 tabular-nums">
                     {sub.trialEndDate ? formatDateFR(sub.trialEndDate) : '—'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400">Fin abonnement payé</div>
-                  <div className="font-semibold text-[#0A1931] dark:text-white mt-0.5 tabular-nums">
+                  <div className="text-[#CBD5E1]">Fin abonnement payé</div>
+                  <div className="font-semibold text-[#FFFFFF] mt-0.5 tabular-nums">
                     {sub.paidEndDate
                       ? formatDateFR(sub.paidEndDate)
                       : st === 'Actif'
@@ -575,22 +596,22 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400">Montant installation</div>
-                  <div className="font-bold text-[#B59024] dark:text-[#D4AF37] mt-0.5 tabular-nums">
+                  <div className="text-[#CBD5E1]">Montant installation</div>
+                  <div className="font-bold text-[#FACC15] mt-0.5 tabular-nums">
                     {formatFCFA(sub.installFeeAmount ?? 0)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400">Jours restants</div>
+                  <div className="text-[#CBD5E1]">Jours restants</div>
                   <div
                     className={`font-bold mt-0.5 tabular-nums ${
                       sub.daysRemaining <= 0
-                        ? 'text-red-600 dark:text-red-400'
+                        ? 'text-red-400'
                         : sub.daysRemaining <= 3
-                        ? 'text-red-600 dark:text-red-400'
+                        ? 'text-red-400'
                         : sub.daysRemaining <= 7
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : 'text-emerald-700 dark:text-emerald-400'
+                        ? 'text-[#FACC15]'
+                        : 'text-emerald-400'
                     }`}
                   >
                     {sub.daysRemaining > 0
@@ -605,7 +626,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleActivate(sub, 1)}
-                  className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] text-xs font-bold hover:bg-[#12284B] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#000000] border border-[#D4AF37] text-[#FACC15] text-xs font-bold hover:bg-[#1A1A1A] cursor-pointer"
                 >
                   <CalendarPlus className="w-4 h-4" />
                   <span>Activer 1 mois</span>
@@ -623,7 +644,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleBlock(sub)}
-                    className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-red-300 dark:border-red-800 text-red-700 dark:text-red-400 text-xs font-bold hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-red-500/70 text-red-400 text-xs font-bold hover:bg-red-950/60 cursor-pointer"
                   >
                     <Ban className="w-4 h-4" />
                     <span>Bloquer</span>
@@ -642,9 +663,9 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleToggleInstallFee(sub)}
-                  className="inline-flex items-center gap-1.5 min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[42px] px-3 py-2 rounded-xl border border-[#D4AF37]/50 text-[#CBD5E1] text-xs font-semibold hover:bg-[#1A1A1A] cursor-pointer"
                 >
-                  <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
+                  <ShieldCheck className="w-4 h-4 text-[#FACC15]" />
                   <span>
                     Installation : {sub.installFeeStatus === 'Payé' ? 'Marquer Non' : 'Marquer Oui'}
                   </span>
@@ -657,22 +678,22 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
 
       {/* Demandes commerciales UnivPro (Directeurs / Responsables) */}
       {(db.contactRequests ?? []).length > 0 && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+        <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-5 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-bold text-[#0A1931] dark:text-white">
+              <h3 className="text-base font-bold text-[#FFFFFF]">
                 Demandes commerciales UnivPro (Directeurs &amp; Responsables)
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#CBD5E1]">
                 Directeurs et promoteurs ayant demandé UnivPro pour leur établissement
               </p>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-[#0A1931] text-[#D4AF37] text-xs font-bold self-start sm:self-auto tabular-nums">
+            <span className="px-2.5 py-1 rounded-full bg-[#000000] text-[#FACC15] text-xs font-bold self-start sm:self-auto tabular-nums">
               {(db.contactRequests ?? []).filter((c) => c.status === 'Nouvelle').length} nouvelle(s)
             </span>
           </div>
 
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-[#D4AF37]/25">
             {(db.contactRequests ?? []).map((req) => (
               <div
                 key={req.id}
@@ -680,25 +701,26 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-bold text-[#0A1931] dark:text-white">
+                    <span className="font-bold text-[#FFFFFF]">
                       {req.schoolName}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
+                    <span className="px-2 py-0.5 rounded-full bg-[#000000] text-[#CBD5E1] font-semibold">
                       {req.establishmentType}
                     </span>
-                    <span className="text-slate-500 dark:text-slate-400">{req.city}</span>
+                    <span className="text-[#CBD5E1]">{req.city}</span>
                     {req.estimatedStudents && (
-                      <span className="text-slate-500 dark:text-slate-400">
-                        · {req.estimatedStudents} élèves/étudiants
+                      <span className="text-[#CBD5E1]">
+                        · {req.estimatedStudents}{' '}
+                        {req.establishmentType === 'Préscolaire' ? 'enfants' : 'élèves/étudiants'}
                       </span>
                     )}
                     {req.offerSummary && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#0A1931]/10 dark:bg-[#D4AF37]/20 text-[#0A1931] dark:text-[#D4AF37] font-semibold">
+                      <span className="px-2 py-0.5 rounded-full bg-[#000000] border border-[#D4AF37] text-[#FACC15] font-semibold">
                         {req.offerSummary}
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-slate-600 dark:text-slate-300">
+                  <div className="text-xs text-[#CBD5E1]">
                     Responsable : <strong>{req.directorName}</strong> ·{' '}
                     <span className="font-mono">{req.phone}</span>
                     {req.message ? ` — « ${req.message} »` : ''}
@@ -710,8 +732,8 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     onClick={() => onToggleContactStatus(req.id)}
                     className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold border shrink-0 cursor-pointer ${
                       req.status === 'Contacté'
-                        ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-[#0A1931] text-[#D4AF37] border-[#0A1931]'
+                        ? 'bg-[#111111] border-emerald-500/70 text-emerald-400'
+                        : 'bg-[#000000] text-[#FACC15] border-[#D4AF37]/50'
                     }`}
                   >
                     {req.status === 'Contacté' ? 'Contacté ✓' : 'Marquer contacté'}
@@ -726,26 +748,26 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
       {/* Modal ajout d'un nouvel abonnement établissement */}
       {isAddOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#000000]/80 backdrop-blur-sm p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-            <div className="bg-[#0A1931] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
-              <h3 className="text-base font-bold text-white">
+          <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37]/50 shadow-2xl overflow-hidden">
+            <div className="bg-[#000000] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
+              <h3 className="text-base font-bold text-[#FFFFFF]">
                 Nouvel abonnement établissement
               </h3>
               <button
                 type="button"
                 onClick={() => setIsAddOpen(false)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#CBD5E1] hover:text-[#FFFFFF] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleCreateSubscription} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   Nom de l'école / institut *
                 </label>
                 <input
@@ -754,27 +776,29 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                   value={schoolName}
                   onChange={(e) => setSchoolName(e.target.value)}
                   placeholder="Ex. Groupe Scolaire Lumière"
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Type *
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                    Type d'établissement *
                   </label>
                   <select
                     value={establishmentType}
                     onChange={(e) =>
-                      setEstablishmentType(e.target.value as 'École' | 'Institut')
+                      handleEstablishmentTypeChange(e.target.value as EstablishmentCategory)
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   >
+                    <option value="Préscolaire">Préscolaire</option>
                     <option value="École">École</option>
                     <option value="Institut">Institut</option>
+                    <option value="Université">Université</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Offre choisie *
                   </label>
                   <select
@@ -782,7 +806,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     onChange={(e) =>
                       setPlanDuration(e.target.value as SubscriptionPlanDuration)
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   >
                     <option value="Mensuel">Mensuel</option>
                     <option value="Annuel">Annuel</option>
@@ -791,7 +815,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Responsable *
                   </label>
                   <input
@@ -800,11 +824,11 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     value={directorName}
                     onChange={(e) => setDirectorName(e.target.value)}
                     placeholder="M. / Mme..."
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Téléphone *
                   </label>
                   <input
@@ -812,13 +836,13 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Frais d'installation payés
                   </label>
                   <select
@@ -826,14 +850,14 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     onChange={(e) =>
                       setInstallFeeStatus(e.target.value as SubscriptionInstallStatus)
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   >
                     <option value="Non payé">Non</option>
                     <option value="Payé">Oui</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Montant installation (FCFA)
                   </label>
                   <input
@@ -842,25 +866,25 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     step={5000}
                     value={installFeeAmount}
                     onChange={(e) => setInstallFeeAmount(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Élèves / Étudiants
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                    {establishmentType === 'Préscolaire' ? 'Nombre d’enfants' : 'Élèves / Étudiants'}
                   </label>
                   <input
                     type="number"
                     min={1}
                     value={studentCount}
                     onChange={(e) => setStudentCount(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Montant abonnement (FCFA)
                   </label>
                   <input
@@ -869,16 +893,25 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     step={5000}
                     value={monthlyAmount}
                     onChange={(e) => setMonthlyAmount(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
                   />
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 font-semibold">
+              {establishmentType === 'Préscolaire' && (
+                <div className="p-3 rounded-xl bg-[#000000] border border-[#D4AF37]/70 text-xs text-[#CBD5E1]">
+                  <div className="font-bold text-[#FACC15] mb-1">
+                    Classes &amp; activités pré-configurées automatiquement :
+                  </div>
+                  <div>Classes : <strong className="text-[#FFFFFF]">Petite Section, Moyenne Section, Grande Section</strong></div>
+                  <div className="mt-0.5">Matières : <strong className="text-[#FFFFFF]">Éveil, Chant, Dessin, Jeux, Langage, Motricité</strong></div>
+                </div>
+              )}
+              <div className="p-3 rounded-xl bg-[#111111] border border-[#D4AF37] text-xs text-[#FACC15] font-semibold">
                 L'établissement démarrera automatiquement en période <strong>« En Essai » de 14 jours</strong> avec toutes les fonctionnalités ouvertes.
               </div>
               <button
                 type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] cursor-pointer"
+                className="w-full min-h-[48px] rounded-xl bg-[#000000] text-[#FACC15] font-bold text-sm hover:bg-[#1A1A1A] cursor-pointer"
               >
                 Créer en Essai (14 jours)
               </button>

@@ -3,8 +3,11 @@ import {BookOpen, Layers, Lock, Plus, Trash2} from 'lucide-react';
 import type {AppDatabase, School, SchoolClass, Subject, UserRole} from '../../types';
 import {formatFCFA} from '../../utils/pdfGenerator';
 import {
+  PRESCHOOL_CLASSES,
+  PRESCHOOL_SUBJECTS,
   getEffectiveRegistrationFee,
   getTeacherClassIds,
+  isPreschoolSchool,
   isStudentValidatedForClassList,
 } from '../../utils/storage';
 
@@ -54,11 +57,13 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
     isSuperAdminAllMode ? true : t.schoolId === activeSchool.id
   );
 
+  const isPreschool = isPreschoolSchool(activeSchool);
+
   // Class form
   const [cName, setCName] = useState('');
-  const [cLevel, setCLevel] = useState('Secondaire');
-  const [cCap, setCCap] = useState(40);
-  const [cFee, setCFee] = useState(250000);
+  const [cLevel, setCLevel] = useState(isPreschool ? 'Préscolaire' : 'Secondaire');
+  const [cCap, setCCap] = useState(isPreschool ? 30 : 40);
+  const [cFee, setCFee] = useState(isPreschool ? 100000 : 250000);
   const [cRegFee, setCRegFee] = useState('');
 
   // Subject form
@@ -100,11 +105,55 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
     setSName('');
   };
 
+  const handleSeedPreschoolSections = () => {
+    const ts = Date.now();
+    PRESCHOOL_CLASSES.forEach((secName, idx) => {
+      const exists = classes.some(
+        (c) => c.name.trim().toLowerCase() === secName.toLowerCase()
+      );
+      if (!exists) {
+        onSaveClass({
+          id: `c-pre-${ts}-${idx}`,
+          schoolId: activeSchool.id,
+          name: secName,
+          level: 'Préscolaire',
+          capacity: 30,
+          annualFee: 100000,
+          registrationFee: 5000,
+        });
+      }
+    });
+  };
+
+  const handleSeedPreschoolSubjects = () => {
+    const targetCls = classes.find((c) => c.id === sClassId) ?? classes[0];
+    if (!targetCls) return;
+    const ts = Date.now();
+    PRESCHOOL_SUBJECTS.forEach((subName, idx) => {
+      const exists = subjects.some(
+        (s) =>
+          s.classId === targetCls.id &&
+          s.name.trim().toLowerCase() === subName.toLowerCase()
+      );
+      if (!exists) {
+        onSaveSubject({
+          id: `sub-pre-${ts}-${idx}`,
+          schoolId: targetCls.schoolId,
+          classId: targetCls.id,
+          name: subName,
+          coefficient: 1,
+          weeklyHours: 3,
+          teacherId: sTeacherId || teachers[0]?.id || '',
+        });
+      }
+    });
+  };
+
   if (!canAccess) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-2">
-        <Lock className="w-8 h-8 text-[#D4AF37] mx-auto" />
-        <p className="text-sm font-semibold text-[#0A1931] dark:text-white">
+      <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-8 text-center space-y-2">
+        <Lock className="w-8 h-8 text-[#FACC15] mx-auto" />
+        <p className="text-sm font-semibold text-[#FFFFFF]">
           L'accès aux classes et matières est réservé au Recteur / Directeur et aux Enseignants.
         </p>
       </div>
@@ -115,24 +164,32 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#0A1931] dark:text-white">
-            {role === 'enseignant' ? 'Mes Classes & Matières' : 'Classes & Matières'}
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <h2 className="text-xl font-bold text-[#FFFFFF]">
             {role === 'enseignant'
+              ? isPreschool
+                ? 'Mes Sections & Activités'
+                : 'Mes Classes & Matières'
+              : isPreschool
+              ? 'Sections & Matières Préscolaires'
+              : 'Classes & Matières'}
+          </h2>
+          <p className="text-xs text-[#CBD5E1]">
+            {isPreschool
+              ? 'Petite Section, Moyenne Section, Grande Section · Éveil, Chant, Dessin, Jeux, Langage, Motricité'
+              : role === 'enseignant'
               ? 'Classes attribuées et matières enseignées'
               : 'Organisation pédagogique, coefficients et frais annuels'}
           </p>
         </div>
 
-        <div className="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 self-start">
+        <div className="inline-flex p-1 rounded-xl bg-[#000000] self-start">
           <button
             type="button"
             onClick={() => setSubTab('classes')}
             className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               subTab === 'classes'
-                ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] dark:border dark:border-[#D4AF37]/40'
-                : 'text-slate-700 dark:text-slate-300 hover:text-[#0A1931] dark:hover:text-white'
+                ? 'bg-[#000000] text-[#FACC15]'
+                : 'text-[#CBD5E1] hover:text-[#FACC15]'
             }`}
           >
             Classes ({classes.length})
@@ -142,8 +199,8 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
             onClick={() => setSubTab('subjects')}
             className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               subTab === 'subjects'
-                ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] dark:border dark:border-[#D4AF37]/40'
-                : 'text-slate-700 dark:text-slate-300 hover:text-[#0A1931] dark:hover:text-white'
+                ? 'bg-[#000000] text-[#FACC15]'
+                : 'text-[#CBD5E1] hover:text-[#FACC15]'
             }`}
           >
             Matières ({subjects.length})
@@ -153,37 +210,56 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
 
       {subTab === 'classes' ? (
         <div className="space-y-5">
+          {canEdit && isPreschool && (
+            <div className="bg-[#111111] rounded-2xl border border-[#D4AF37] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-[#CBD5E1]">
+                <div className="font-bold text-[#FACC15]">Sections Préscolaire proposées</div>
+                <div className="mt-0.5">
+                  Petite Section · Moyenne Section · Grande Section
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleSeedPreschoolSections}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 rounded-xl bg-[#FACC15] text-[#000000] text-xs font-bold hover:bg-[#EAB308] cursor-pointer shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Ajouter les 3 sections</span>
+              </button>
+            </div>
+          )}
+
           {canEdit && (
             <form
               onSubmit={handleAddClass}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
+              className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
             >
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Nom de la classe *
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                  {isPreschool ? 'Nom de la section *' : 'Nom de la classe *'}
                 </label>
                 <input
                   type="text"
                   required
                   value={cName}
                   onChange={(e) => setCName(e.target.value)}
-                  placeholder="Ex. Seconde S"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400"
+                  placeholder={isPreschool ? 'Ex. Petite Section' : 'Ex. Seconde S'}
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   Cycle / Niveau
                 </label>
                 <input
                   type="text"
                   value={cLevel}
                   onChange={(e) => setCLevel(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   Capacité max
                 </label>
                 <input
@@ -191,11 +267,11 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                   min={5}
                   value={cCap}
                   onChange={(e) => setCCap(Number(e.target.value))}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   Scolarité (FCFA)
                 </label>
                 <input
@@ -203,11 +279,11 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                   min={0}
                   value={cFee}
                   onChange={(e) => setCFee(Number(e.target.value))}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   Inscription (FCFA)
                 </label>
                 <input
@@ -217,12 +293,12 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                   value={cRegFee}
                   onChange={(e) => setCRegFee(e.target.value)}
                   placeholder="Défaut"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
                 />
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#000000] text-[#FACC15] font-bold text-sm hover:bg-[#1A1A1A] cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Créer classe</span>
@@ -240,48 +316,48 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
               return (
                 <div
                   key={cls.id}
-                  className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between space-y-3"
+                  className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-5 flex flex-col justify-between space-y-3"
                 >
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="flex items-center gap-2">
-                        <Layers className="w-4 h-4 text-[#D4AF37]" />
-                        <h3 className="font-bold text-base text-[#0A1931] dark:text-white">{cls.name}</h3>
+                        <Layers className="w-4 h-4 text-[#FACC15]" />
+                        <h3 className="font-bold text-base text-[#FFFFFF]">{cls.name}</h3>
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{cls.level}</p>
+                      <p className="text-xs text-[#CBD5E1] mt-1">{cls.level}</p>
                     </div>
                     {canEdit && (
                       <button
                         type="button"
                         onClick={() => onDeleteClass(cls.id)}
-                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-red-400 hover:bg-red-950/60 cursor-pointer"
                         aria-label="Supprimer classe"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     )}
                   </div>
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-1.5 text-xs tabular-nums">
+                  <div className="pt-3 border-t border-[#D4AF37]/50 flex flex-col gap-1.5 text-xs tabular-nums">
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-600 dark:text-slate-300">
+                      <span className="text-[#CBD5E1]">
                         Effectif définitif :{' '}
-                        <strong className="text-[#0A1931] dark:text-white">{validatedCount}</strong> / {cls.capacity}
+                        <strong className="text-[#FFFFFF]">{validatedCount}</strong> / {cls.capacity}
                         {pendingCount > 0 && (
-                          <span className="ml-1.5 text-amber-700 dark:text-amber-400 font-semibold">
+                          <span className="ml-1.5 text-[#FACC15] font-semibold">
                             (+{pendingCount} en attente)
                           </span>
                         )}
                       </span>
                       {role !== 'enseignant' && (
-                        <span className="font-bold text-[#0A1931] dark:text-[#D4AF37]">
+                        <span className="font-bold text-[#FFFFFF]">
                           {formatFCFA(cls.annualFee)}
                         </span>
                       )}
                     </div>
                     {role !== 'enseignant' && (
-                      <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+                      <div className="flex items-center justify-between text-[#CBD5E1]">
                         <span>Frais d'inscription</span>
-                        <span className="font-semibold text-[#0A1931] dark:text-slate-200">
+                        <span className="font-semibold text-[#FFFFFF]">
                           {formatFCFA(classRegFee)}
                         </span>
                       </div>
@@ -294,13 +370,46 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
         </div>
       ) : (
         <div className="space-y-5">
+          {canEdit && isPreschool && classes.length > 0 && (
+            <div className="bg-[#111111] rounded-2xl border border-[#D4AF37] p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-xs text-[#CBD5E1]">
+                  <div className="font-bold text-[#FACC15]">Matières adaptées Préscolaire</div>
+                  <div className="mt-0.5">
+                    Éveil · Chant · Dessin · Jeux · Langage · Motricité
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSeedPreschoolSubjects}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 rounded-xl bg-[#FACC15] text-[#000000] text-xs font-bold hover:bg-[#EAB308] cursor-pointer shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Ajouter les 6 matières adaptées</span>
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {PRESCHOOL_SUBJECTS.map((subName) => (
+                  <button
+                    key={subName}
+                    type="button"
+                    onClick={() => setSName(subName)}
+                    className="px-3 py-1.5 rounded-lg border border-[#D4AF37]/60 bg-[#000000] text-xs font-semibold text-[#FACC15] hover:bg-[#1A1A1A] cursor-pointer"
+                  >
+                    + {subName}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {canEdit && (
             <form
               onSubmit={handleAddSubject}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
+              className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
             >
               <div className="lg:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   Intitulé de la matière *
                 </label>
                 <input
@@ -308,18 +417,18 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                   required
                   value={sName}
                   onChange={(e) => setSName(e.target.value)}
-                  placeholder="Ex. Histoire-Géographie"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400"
+                  placeholder={isPreschool ? 'Ex. Éveil, Chant, Dessin...' : 'Ex. Histoire-Géographie'}
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   Classe
                 </label>
                 <select
                   value={sClassId || classes[0]?.id || ''}
                   onChange={(e) => setSClassId(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 text-sm bg-[#111111] text-[#FFFFFF]"
                 >
                   {classes.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -329,7 +438,7 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   Coefficient
                 </label>
                 <input
@@ -338,17 +447,17 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                   max={10}
                   value={sCoeff}
                   onChange={(e) => setSCoeff(Number(e.target.value))}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   Enseignant
                 </label>
                 <select
                   value={sTeacherId || teachers[0]?.id || ''}
                   onChange={(e) => setSTeacherId(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 text-sm bg-[#111111] text-[#FFFFFF]"
                 >
                   {teachers.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -359,7 +468,7 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-[#000000] text-[#FACC15] font-bold text-sm hover:bg-[#1A1A1A] cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Ajouter</span>
@@ -367,7 +476,7 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
             </form>
           )}
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 divide-y divide-[#D4AF37]/25">
             {subjects.map((sub) => {
               const cls = db.classes.find((c) => c.id === sub.classId);
               const teacher = db.teachers.find((t) => t.id === sub.teacherId);
@@ -378,12 +487,12 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                      <span className="font-semibold text-sm text-[#0A1931] dark:text-white truncate">
+                      <BookOpen className="w-4 h-4 text-[#FACC15] shrink-0" />
+                      <span className="font-semibold text-sm text-[#FFFFFF] truncate">
                         {sub.name}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                    <div className="text-xs text-[#CBD5E1] mt-1 tabular-nums">
                       {cls?.name ?? '—'} · Coeff {sub.coefficient} · {sub.weeklyHours}h/sem ·{' '}
                       {teacher?.fullName ?? 'Non assigné'}
                     </div>
@@ -392,7 +501,7 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onDeleteSubject(sub.id)}
-                      className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 shrink-0 cursor-pointer"
+                      className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg text-red-400 hover:bg-red-950/60 shrink-0 cursor-pointer"
                       aria-label="Supprimer matière"
                     >
                       <Trash2 className="w-4 h-4" />

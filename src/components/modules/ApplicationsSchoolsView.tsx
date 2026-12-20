@@ -48,6 +48,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
   const switchTimerRef = useRef<number | null>(null);
   const [name, setName] = useState('');
   const [shortName, setShortName] = useState('');
+  const [schoolType, setSchoolType] = useState('École');
   const [city, setCity] = useState('Brazzaville');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -83,7 +84,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
 
     if (!canReview) {
       return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-600 dark:text-slate-300">
+        <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-8 text-center text-sm text-[#CBD5E1]">
           L’espace Inscriptions est réservé au Secrétaire, au Directeur / Recteur et au Super Admin.
         </div>
       );
@@ -93,10 +94,10 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
       <div className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold text-[#0A1931] dark:text-white">
+            <h2 className="text-xl font-bold text-[#FFFFFF]">
               Inscriptions des élèves &amp; étudiants
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#CBD5E1]">
               Saisie interne par le Secrétaire, le Directeur / Recteur ou le Super Admin
             </p>
           </div>
@@ -104,7 +105,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
             <button
               type="button"
               onClick={onOpenNewApplication}
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] text-sm font-bold hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#000000] text-[#FACC15] text-sm font-bold hover:bg-[#1A1A1A] cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Nouvelle inscription</span>
@@ -114,7 +115,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
 
         <div className="space-y-3">
           {apps.length === 0 ? (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-8 text-center text-sm text-[#CBD5E1]">
               Aucune inscription enregistrée pour cet établissement.
             </div>
           ) : (
@@ -143,11 +144,11 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
               return (
                 <div
                   key={app.id}
-                  className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                  className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >
                   <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="font-semibold text-[#B59024] dark:text-[#D4AF37]">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#CBD5E1]">
+                      <span className="font-semibold text-[#FACC15]">
                         {app.establishmentName || sch?.shortName}
                       </span>
                       <span>·</span>
@@ -168,16 +169,16 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                       <span className="tabular-nums">{formatDateFR(app.submittedAt)}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="text-base font-bold text-[#0A1931] dark:text-white">
+                      <h3 className="text-base font-bold text-[#FFFFFF]">
                         {app.lastName.toUpperCase()} {app.firstName}
                       </h3>
                       <span
                         className={`px-3 py-1 rounded-full text-[13px] font-bold ${
                           isValidated
-                            ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400'
+                            ? 'bg-[#111111] text-emerald-400'
                             : app.status === 'Refusée'
-                            ? 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-400'
-                            : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
+                            ? 'bg-[#111111] text-red-400'
+                            : 'bg-[#111111] text-[#FACC15]'
                         }`}
                       >
                         {isValidated
@@ -187,32 +188,32 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                           : 'En attente de validation'}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                    <p className="text-xs text-[#CBD5E1]">
                       Sexe / Genre :{' '}
-                      <strong className="text-[#0A1931] dark:text-white">
+                      <strong className="text-[#FFFFFF]">
                         {app.gender === 'F' ? 'Féminin' : 'Masculin'}
                       </strong>{' '}
                       · Parent / Tuteur : {app.parentName} ({app.parentPhone})
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <p className="text-xs text-[#CBD5E1] tabular-nums">
                       Frais d'inscription :{' '}
-                      <strong className="text-[#0A1931] dark:text-white">
+                      <strong className="text-[#FFFFFF]">
                         {formatFCFA(regPaid)} / {formatFCFA(regDue)}
                       </strong>{' '}
                       (
                       <span
                         className={
                           regLabel === 'Payée'
-                            ? 'text-emerald-700 dark:text-emerald-400 font-bold'
+                            ? 'text-emerald-400 font-bold'
                             : regLabel === 'Partielle'
-                            ? 'text-amber-700 dark:text-amber-400 font-bold'
-                            : 'text-red-600 dark:text-red-400 font-bold'
+                            ? 'text-[#FACC15] font-bold'
+                            : 'text-red-400 font-bold'
                         }
                       >
                         {regLabel}
                       </span>
                       ) · Scolarité :{' '}
-                      <strong className="text-[#0A1931] dark:text-white">
+                      <strong className="text-[#FFFFFF]">
                         {(app.tuitionFee ?? cls?.annualFee ?? 0).toLocaleString('fr-FR')} FCFA
                       </strong>
                     </p>
@@ -221,13 +222,13 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {!isValidated && app.status === 'En attente' ? (
                       isReadOnly ? (
-                        <span className="px-3 py-2 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-bold">
+                        <span className="px-3 py-2 rounded-xl bg-[#111111] border border-red-500/70 text-red-400 text-xs font-bold">
                           Lecture seule
                         </span>
                       ) : (
                         <>
                           {role === 'secretaire' ? (
-                            <span className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold">
+                            <span className="px-3 py-2 rounded-xl bg-[#111111] border border-[#D4AF37] text-[#FACC15] text-xs font-bold">
                               À encaisser &amp; valider par la Comptabilité
                             </span>
                           ) : (
@@ -243,7 +244,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                           <button
                             type="button"
                             onClick={() => onRejectApplication(app.id)}
-                            className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl border border-red-500/70 text-red-400 text-xs font-semibold hover:bg-red-950/60 cursor-pointer"
                           >
                             <X className="w-4 h-4" />
                             <span>Refuser</span>
@@ -254,8 +255,8 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                       <span
                         className={`text-xs font-bold ${
                           isValidated
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : 'text-red-600 dark:text-red-400'
+                            ? 'text-emerald-400'
+                            : 'text-red-400'
                         }`}
                       >
                         Statut : {isValidated ? 'Inscription Validée' : app.status}
@@ -276,6 +277,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
     setEditingSchool(s);
     setName(s.name);
     setShortName(s.shortName);
+    setSchoolType(s.type || 'École');
     setCity(s.city);
     setPhone(s.phone);
     setEmail(s.email);
@@ -291,7 +293,12 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
     setInstallFeeAmount(
       typeof s.installFeeAmount === 'number'
         ? s.installFeeAmount
-        : linkedSub?.installFeeAmount ?? (s.type.toLowerCase().includes('institut') ? 150000 : 100000)
+        : linkedSub?.installFeeAmount ??
+          (s.type.toLowerCase().includes('préscolaire') || s.type.toLowerCase().includes('prescolaire')
+            ? 25000
+            : s.type.toLowerCase().includes('institut')
+            ? 150000
+            : 100000)
     );
     const draft: Record<string, string> = {};
     db.classes
@@ -310,6 +317,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
       ...editingSchool,
       name: name.trim(),
       shortName: shortName.trim(),
+      type: schoolType,
       city: city.trim(),
       phone: phone.trim(),
       email: email.trim(),
@@ -339,10 +347,10 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-xl font-bold text-[#0A1931] dark:text-white">
+        <h2 className="text-xl font-bold text-[#FFFFFF]">
           {role === 'recteur' ? 'Mon Établissement' : 'Établissements UnivPro'}
         </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-[#CBD5E1]">
           {role === 'recteur'
             ? "Informations et paramètres publics de votre établissement"
             : 'Les 3 établissements congolais pré-configurés et leurs paramètres publics'}
@@ -373,34 +381,34 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                     }
                   : undefined
               }
-              className={`bg-white dark:bg-slate-900 rounded-2xl border p-5 flex flex-col justify-between space-y-5 text-left transition-all select-none ${
+              className={`bg-[#111111] rounded-2xl border p-5 flex flex-col justify-between space-y-5 text-left transition-all select-none ${
                 displayedSchools.length > 1
-                  ? 'cursor-pointer touch-manipulation active:scale-[0.99] hover:border-[#0A1931]/60 dark:hover:border-[#D4AF37]/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]'
+                  ? 'cursor-pointer touch-manipulation active:scale-[0.99] hover:border-[#FACC15] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]'
                   : ''
               } ${
-                isCurrent ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/80' : 'border-slate-200 dark:border-slate-800'
+                isCurrent ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/80' : 'border-[#D4AF37]/50'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="w-11 h-11 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/40 text-[#D4AF37] font-bold text-xs flex items-center justify-center shrink-0">
+                  <span className="w-11 h-11 rounded-xl bg-[#000000] text-[#FACC15] font-bold text-xs flex items-center justify-center shrink-0">
                     {sch.logoText}
                   </span>
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{sch.city}</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">{sch.city}</span>
                 </div>
-                <h3 className="font-bold text-base text-[#0A1931] dark:text-white mt-3 leading-snug">
+                <h3 className="font-bold text-base text-[#FFFFFF] mt-3 leading-snug">
                   {sch.name}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{sch.type}</p>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-2">
+                <p className="text-xs text-[#CBD5E1] mt-1">{sch.type}</p>
+                <p className="text-xs text-[#CBD5E1] mt-2">
                   {sch.phone} · {sch.email}
                 </p>
-                <div className="mt-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2 text-xs tabular-nums">
+                <div className="mt-3 p-3 rounded-xl bg-[#000000] border border-[#D4AF37]/50 space-y-2 text-xs tabular-nums">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-600 dark:text-slate-300">
+                    <span className="font-semibold text-[#CBD5E1]">
                       Prix fiche d'inscription
                     </span>
-                    <strong className="text-[#0A1931] dark:text-[#D4AF37]">
+                    <strong className="text-[#FFFFFF]">
                       {formatFCFA(getSchoolRegistrationFee(sch))}
                     </strong>
                   </div>
@@ -418,26 +426,26 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                         : linkedSub?.installFeeAmount ??
                           (sch.type.toLowerCase().includes('institut') ? 150000 : 100000);
                     return (
-                      <div className="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-1">
+                      <div className="pt-2 border-t border-[#D4AF37]/50 space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-slate-600 dark:text-slate-300">
+                          <span className="font-semibold text-[#CBD5E1]">
                             Frais d'installation payés
                           </span>
                           <strong
                             className={
                               paid
-                                ? 'text-emerald-700 dark:text-emerald-400'
-                                : 'text-red-600 dark:text-red-400'
+                                ? 'text-emerald-400'
+                                : 'text-red-400'
                             }
                           >
                             {paid ? 'Oui' : 'Non'}
                           </strong>
                         </div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-slate-600 dark:text-slate-300">
+                          <span className="font-semibold text-[#CBD5E1]">
                             Montant installation
                           </span>
-                          <strong className="text-[#0A1931] dark:text-white">
+                          <strong className="text-[#FFFFFF]">
                             {formatFCFA(amount)}
                           </strong>
                         </div>
@@ -447,7 +455,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex flex-col gap-2.5 pt-3 border-t border-[#D4AF37]/50">
                 {displayedSchools.length > 1 && (
                   <button
                     type="button"
@@ -458,10 +466,10 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                     }}
                     className={`w-full min-h-[52px] px-5 py-3.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer touch-manipulation ${
                       isLoading
-                        ? 'bg-[#12284B] text-[#D4AF37] border border-[#D4AF37]/50'
+                        ? 'bg-[#000000] text-[#FACC15] border border-[#D4AF37]/50'
                         : isCurrent
-                        ? 'bg-[#D4AF37] text-[#0A1931] hover:bg-[#E5C158]'
-                        : 'bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] hover:bg-[#12284B] dark:hover:bg-[#1E3B6E]'
+                        ? 'bg-[#FACC15] text-[#000000] hover:bg-[#EAB308]'
+                        : 'bg-[#000000] text-[#FACC15] hover:bg-[#1A1A1A]'
                     }`}
                   >
                     {isLoading ? (
@@ -483,7 +491,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                       e.stopPropagation();
                       openEdit(sch);
                     }}
-                    className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-[#0A1931] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer touch-manipulation"
+                    className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-[#D4AF37]/50 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1A1A1A] cursor-pointer touch-manipulation"
                   >
                     Éditer les paramètres
                   </button>
@@ -496,99 +504,121 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
 
       {editingSchool && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#000000]/80 backdrop-blur-sm p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl">
-            <div className="sticky top-0 z-10 bg-[#0A1931] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#D4AF37]" />
+          <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37]/50 shadow-2xl">
+            <div className="sticky top-0 z-10 bg-[#000000] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
+              <h3 className="text-base font-bold text-[#FFFFFF] flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#FACC15]" />
                 Modifier {editingSchool.shortName}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingSchool(null)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-300 hover:text-white"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#CBD5E1] hover:text-[#FFFFFF]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleSave} className="p-6 space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nom officiel</label>
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Nom officiel</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nom court</label>
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Nom court</label>
                   <input
                     type="text"
                     required
                     value={shortName}
                     onChange={(e) => setShortName(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Ville</label>
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Ville</label>
                   <input
                     type="text"
                     required
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   />
                 </div>
               </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                  Type d'établissement
+                </label>
+                <select
+                  value={schoolType}
+                  onChange={(e) => setSchoolType(e.target.value)}
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
+                >
+                  <option value="Préscolaire">Préscolaire</option>
+                  <option value="École">École</option>
+                  <option value="Enseignement Primaire">Enseignement Primaire</option>
+                  <option value="Lycée / Collège">Lycée / Collège</option>
+                  <option value="Institut Supérieur & Technique">Institut</option>
+                  <option value="Université">Université</option>
+                </select>
+                {schoolType === 'Préscolaire' && (
+                  <p className="text-xs text-[#FACC15] mt-1 font-medium">
+                    Classes proposées automatiquement : Petite Section, Moyenne Section, Grande Section.
+                  </p>
+                )}
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Téléphone</label>
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Téléphone</label>
                   <input
                     type="text"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Email</label>
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Email</label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Adresse</label>
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Adresse</label>
                 <input
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Slogan</label>
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">Slogan</label>
                 <input
                   type="text"
                   value={slogan}
                   onChange={(e) => setSlogan(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                 />
               </div>
 
-              <div className="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-3">
+              <div className="pt-2 border-t border-[#D4AF37]/50 space-y-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#0A1931] dark:text-[#D4AF37] mb-1">
+                  <label className="block text-xs font-bold text-[#FFFFFF] mb-1">
                     Prix de la fiche d'inscription par défaut (FCFA)
                   </label>
                   <input
@@ -598,29 +628,29 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                     value={registrationFee}
                     onChange={(e) => setRegistrationFee(Number(e.target.value))}
                     placeholder="Ex. 5000 ou 10000"
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/70 bg-white dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-white tabular-nums"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/70 bg-[#111111] text-sm font-bold text-[#FFFFFF] tabular-nums"
                   />
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-xs text-[#CBD5E1] mt-1">
                     Appliqué par défaut lors des inscriptions (ex. 5 000 FCFA, 10 000 FCFA).
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#D4AF37]/50">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                       Frais d'installation payés
                     </label>
                     <select
                       value={installFeePaid ? 'oui' : 'non'}
                       onChange={(e) => setInstallFeePaid(e.target.value === 'oui')}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                     >
                       <option value="oui">Oui</option>
                       <option value="non">Non</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                       Montant installation (FCFA)
                     </label>
                     <input
@@ -629,7 +659,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                       step={5000}
                       value={installFeeAmount}
                       onChange={(e) => setInstallFeeAmount(Number(e.target.value) || 0)}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-white tabular-nums"
+                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm font-bold text-[#FFFFFF] tabular-nums"
                     />
                   </div>
                 </div>
@@ -637,7 +667,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                 {onSaveClass &&
                   db.classes.filter((c) => c.schoolId === editingSchool.id).length > 0 && (
                     <div className="space-y-2">
-                      <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      <div className="text-xs font-semibold text-[#CBD5E1]">
                         Tarif spécifique par classe / filière (optionnel)
                       </div>
                       <div className="max-h-40 overflow-y-auto space-y-2 pr-1">
@@ -648,7 +678,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                               key={cls.id}
                               className="flex items-center justify-between gap-3 text-xs"
                             >
-                              <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
+                              <span className="font-medium text-[#CBD5E1] truncate">
                                 {cls.name}
                               </span>
                               <input
@@ -663,7 +693,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                                   }))
                                 }
                                 placeholder={`${registrationFee}`}
-                                className="w-36 min-h-[40px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white tabular-nums"
+                                className="w-36 min-h-[40px] px-2.5 rounded-lg border border-[#D4AF37]/50 bg-[#111111] text-xs text-[#FFFFFF] tabular-nums"
                               />
                             </div>
                           ))}
@@ -674,7 +704,7 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
 
               <button
                 type="submit"
-                className="w-full min-h-[46px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] cursor-pointer"
+                className="w-full min-h-[46px] rounded-xl bg-[#000000] text-[#FACC15] font-bold text-sm hover:bg-[#1A1A1A] cursor-pointer"
               >
                 Enregistrer
               </button>

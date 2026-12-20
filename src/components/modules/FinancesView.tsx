@@ -132,9 +132,9 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
 
   if (!canAccess) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-2">
-        <Lock className="w-8 h-8 text-[#D4AF37] mx-auto" />
-        <p className="text-sm font-semibold text-[#0A1931] dark:text-white">
+      <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-8 text-center space-y-2">
+        <Lock className="w-8 h-8 text-[#FACC15] mx-auto" />
+        <p className="text-sm font-semibold text-[#FFFFFF]">
           L'accès à la comptabilité et aux finances est réservé au Comptable et au Recteur / Directeur.
         </p>
       </div>
@@ -373,8 +373,8 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#0A1931] dark:text-white">{pageTitle}</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{pageSubtitle}</p>
+          <h2 className="text-xl font-bold text-[#FFFFFF]">{pageTitle}</h2>
+          <p className="text-xs text-[#CBD5E1]">{pageSubtitle}</p>
         </div>
 
         {canRecord && (
@@ -386,7 +386,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                 viewMode === 'expenses' ? 'Fonctionnement' : 'Frais de scolarité'
               )
             }
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] text-sm font-bold hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#000000] text-[#FACC15] text-sm font-bold hover:bg-[#1A1A1A] cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>
@@ -403,24 +403,24 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
       {/* Résumé chiffré */}
       {viewMode === 'registration_fees' && role !== 'etudiant' ? (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-4 sm:p-5">
+            <div className="text-xs font-semibold text-[#CBD5E1]">
               Inscriptions validées
             </div>
-            <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">
+            <div className="text-xl font-bold text-emerald-400 mt-1 tabular-nums">
               {paidRegRows.length} / {registrationRows.length}
             </div>
           </div>
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-amber-300 dark:border-amber-800 p-4 sm:p-5">
-            <div className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+          <div className="bg-[#111111] rounded-2xl border border-[#D4AF37] p-4 sm:p-5">
+            <div className="text-xs font-semibold text-[#FACC15]">
               En attente de validation
             </div>
-            <div className="text-xl font-bold text-amber-700 dark:text-amber-400 mt-1 tabular-nums">
+            <div className="text-xl font-bold text-[#FACC15] mt-1 tabular-nums">
               {pendingRegRows.length} élève{pendingRegRows.length > 1 ? 's' : ''}
             </div>
           </div>
-          <div className="bg-[#0A1931] dark:bg-[#13294B] dark:border dark:border-[#D4AF37]/40 rounded-2xl p-4 sm:p-5 text-white">
-            <div className="text-xs font-semibold text-[#D4AF37]">
+          <div className="bg-[#000000] rounded-2xl p-4 sm:p-5 text-[#FFFFFF]">
+            <div className="text-xs font-semibold text-[#FACC15]">
               Total encaissé (inscriptions)
             </div>
             <div className="text-xl font-bold mt-1 tabular-nums">
@@ -430,24 +430,24 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
         </div>
       ) : viewMode === 'payments' && role !== 'etudiant' ? (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-4 sm:p-5">
+            <div className="text-xs font-semibold text-[#CBD5E1]">
               Dossiers soldés
             </div>
-            <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">
+            <div className="text-xl font-bold text-emerald-400 mt-1 tabular-nums">
               {paidStudents.length} / {activeTuitionStudents.length}
             </div>
           </div>
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-amber-300 dark:border-amber-800 p-4 sm:p-5">
-            <div className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+          <div className="bg-[#111111] rounded-2xl border border-[#D4AF37] p-4 sm:p-5">
+            <div className="text-xs font-semibold text-[#FACC15]">
               Retards de paiement
             </div>
-            <div className="text-xl font-bold text-amber-700 dark:text-amber-400 mt-1 tabular-nums">
+            <div className="text-xl font-bold text-[#FACC15] mt-1 tabular-nums">
               {lateStudents.length} élève{lateStudents.length > 1 ? 's' : ''}
             </div>
           </div>
-          <div className="bg-[#0A1931] dark:bg-[#13294B] dark:border dark:border-[#D4AF37]/40 rounded-2xl p-4 sm:p-5 text-white">
-            <div className="text-xs font-semibold text-[#D4AF37]">Reste à recouvrer</div>
+          <div className="bg-[#000000] rounded-2xl p-4 sm:p-5 text-[#FFFFFF]">
+            <div className="text-xs font-semibold text-[#FACC15]">Reste à recouvrer</div>
             <div className="text-xl font-bold mt-1 tabular-nums">
               {formatFCFA(totalLateAmount)}
             </div>
@@ -455,21 +455,21 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-4 sm:p-5">
+            <div className="text-xs font-semibold text-[#CBD5E1]">
               {role === 'etudiant' ? 'Déjà payé' : 'Recettes'}
             </div>
-            <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">
+            <div className="text-xl font-bold text-emerald-400 mt-1 tabular-nums">
               {formatFCFA(role === 'etudiant' ? myStudent?.totalFeePaid ?? 0 : totalRecettes)}
             </div>
           </div>
           {role === 'etudiant' ? (
             <>
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-amber-300 dark:border-amber-800 p-4 sm:p-5">
-                <div className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+              <div className="bg-[#111111] rounded-2xl border border-[#D4AF37] p-4 sm:p-5">
+                <div className="text-xs font-semibold text-[#FACC15]">
                   Reste à payer
                 </div>
-                <div className="text-xl font-bold text-amber-700 dark:text-amber-400 mt-1 tabular-nums">
+                <div className="text-xl font-bold text-[#FACC15] mt-1 tabular-nums">
                   {formatFCFA(
                     myStudent
                       ? Math.max(0, myStudent.totalFeeDue - myStudent.totalFeePaid)
@@ -477,8 +477,8 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                   )}
                 </div>
               </div>
-              <div className="bg-[#0A1931] dark:bg-[#13294B] dark:border dark:border-[#D4AF37]/40 rounded-2xl p-4 sm:p-5 text-white">
-                <div className="text-xs font-semibold text-[#D4AF37]">Montant total</div>
+              <div className="bg-[#000000] rounded-2xl p-4 sm:p-5 text-[#FFFFFF]">
+                <div className="text-xs font-semibold text-[#FACC15]">Montant total</div>
                 <div className="text-xl font-bold mt-1 tabular-nums">
                   {formatFCFA(myStudent?.totalFeeDue ?? 0)}
                 </div>
@@ -486,16 +486,16 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
             </>
           ) : (
             <>
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-4 sm:p-5">
+                <div className="text-xs font-semibold text-[#CBD5E1]">
                   Dépenses
                 </div>
-                <div className="text-xl font-bold text-red-600 dark:text-red-400 mt-1 tabular-nums">
+                <div className="text-xl font-bold text-red-400 mt-1 tabular-nums">
                   {formatFCFA(totalDepenses)}
                 </div>
               </div>
-              <div className="bg-[#0A1931] dark:bg-[#13294B] dark:border dark:border-[#D4AF37]/40 rounded-2xl p-4 sm:p-5 text-white">
-                <div className="text-xs font-semibold text-[#D4AF37]">Solde net</div>
+              <div className="bg-[#000000] rounded-2xl p-4 sm:p-5 text-[#FFFFFF]">
+                <div className="text-xs font-semibold text-[#FACC15]">Solde net</div>
                 <div className="text-xl font-bold mt-1 tabular-nums">
                   {formatFCFA(totalRecettes - totalDepenses)}
                 </div>
@@ -507,7 +507,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
 
       {/* Navigation interne entre sous-vues comptables */}
       {role !== 'etudiant' && (
-        <div className="inline-flex flex-wrap p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 gap-1">
+        <div className="inline-flex flex-wrap p-1 rounded-xl bg-[#000000] gap-1">
           {(
             [
               {id: 'all', label: 'Toutes'},
@@ -526,8 +526,8 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
               onClick={() => setViewMode(tab.id)}
               className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 viewMode === tab.id
-                  ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] dark:border dark:border-[#D4AF37]/40'
-                  : 'text-slate-700 dark:text-slate-300 hover:text-[#0A1931] dark:hover:text-white'
+                  ? 'bg-[#000000] text-[#FACC15]'
+                  : 'text-[#CBD5E1] hover:text-[#FACC15]'
               }`}
             >
               {tab.label}
@@ -540,12 +540,12 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
       {viewMode === 'registration_fees' && role !== 'etudiant' ? (
         <div className="space-y-4">
           {regNotice && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-xl bg-[#111111] border border-emerald-500/70 text-emerald-400 text-xs font-bold flex items-center justify-between gap-3">
               <span>{regNotice}</span>
               <button
                 type="button"
                 onClick={() => setRegNotice('')}
-                className="text-emerald-700 dark:text-emerald-300 cursor-pointer"
+                className="text-emerald-400 cursor-pointer"
                 aria-label="Fermer"
               >
                 <X className="w-4 h-4" />
@@ -568,8 +568,8 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                 onClick={() => setRegFilter(f.id)}
                 className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-bold border cursor-pointer ${
                   regFilter === f.id
-                    ? 'bg-[#0A1931] text-[#D4AF37] border-[#D4AF37]'
-                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                    ? 'bg-[#000000] text-[#FACC15] border-[#D4AF37]'
+                    : 'bg-[#111111] text-[#CBD5E1] border-[#D4AF37]/50'
                 }`}
               >
                 {f.label}
@@ -577,16 +577,16 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
             ))}
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 overflow-hidden">
             {filteredRegRows.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              <div className="p-8 text-center text-sm text-[#CBD5E1]">
                 Aucun dossier correspondant.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#0A1931] text-[#D4AF37] text-xs uppercase tracking-wide">
+                    <tr className="bg-[#000000] text-[#FACC15] text-xs uppercase tracking-wide">
                       <th className="py-3.5 px-4 font-bold whitespace-nowrap">Nom de l'élève</th>
                       <th className="py-3.5 px-4 font-bold whitespace-nowrap">Classe</th>
                       <th className="py-3.5 px-4 font-bold whitespace-nowrap">Montant inscription</th>
@@ -596,40 +596,40 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                       <th className="py-3.5 px-4 font-bold whitespace-nowrap text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                  <tbody className="divide-y divide-[#D4AF37]/25 text-sm">
                     {filteredRegRows.map(({student: st, cls, fee}) => (
                       <tr
                         key={st.id}
-                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
+                        className="hover:bg-[#1A1A1A] transition-colors"
                       >
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="font-bold text-[#0A1931] dark:text-white">
+                          <div className="font-bold text-[#FFFFFF]">
                             {st.lastName.toUpperCase()} {st.firstName}
                           </div>
-                          <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                          <div className="text-xs font-mono text-[#CBD5E1]">
                             {st.matricule}
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap text-slate-700 dark:text-slate-200">
+                        <td className="py-3.5 px-4 whitespace-nowrap text-[#CBD5E1]">
                           {cls?.name ?? '—'}
                         </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap font-semibold tabular-nums text-[#0A1931] dark:text-white">
+                        <td className="py-3.5 px-4 whitespace-nowrap font-semibold tabular-nums text-[#FFFFFF]">
                           {formatFCFA(fee.due)}
                         </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                        <td className="py-3.5 px-4 whitespace-nowrap font-semibold tabular-nums text-emerald-400">
                           {formatFCFA(fee.paid)}
                         </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+                        <td className="py-3.5 px-4 whitespace-nowrap font-semibold tabular-nums text-[#FACC15]">
                           {formatFCFA(fee.remaining)}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <span
                             className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
                               fee.isValidated
-                                ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400'
+                                ? 'bg-[#111111] text-emerald-400'
                                 : fee.paymentLabel === 'Partielle'
-                                ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
-                                : 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-400'
+                                ? 'bg-[#111111] text-[#FACC15]'
+                                : 'bg-[#111111] text-red-400'
                             }`}
                           >
                             {fee.isValidated
@@ -645,7 +645,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => openCollectRegModal(st)}
-                                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] text-xs font-bold hover:bg-[#12284B] cursor-pointer whitespace-nowrap"
+                                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#000000] text-[#FACC15] text-xs font-bold hover:bg-[#1A1A1A] cursor-pointer whitespace-nowrap"
                               >
                                 Encaisser Inscription
                               </button>
@@ -654,9 +654,9 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleDownloadRegReceiptForStudent(st)}
-                                className="inline-flex items-center gap-1.5 min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-[#0A1931] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold whitespace-nowrap cursor-pointer"
+                                className="inline-flex items-center gap-1.5 min-h-[42px] px-3 py-2 rounded-xl border border-[#D4AF37]/50 text-[#FFFFFF] hover:bg-[#1A1A1A] text-xs font-semibold whitespace-nowrap cursor-pointer"
                               >
-                                <FileDown className="w-4 h-4 text-[#D4AF37]" />
+                                <FileDown className="w-4 h-4 text-[#FACC15]" />
                                 <span>Reçu PDF</span>
                               </button>
                             )}
@@ -686,8 +686,8 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                 onClick={() => setPaymentStatusFilter(f.id)}
                 className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-bold border cursor-pointer ${
                   paymentStatusFilter === f.id
-                    ? 'bg-[#0A1931] text-[#D4AF37] border-[#D4AF37]'
-                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                    ? 'bg-[#000000] text-[#FACC15] border-[#D4AF37]'
+                    : 'bg-[#111111] text-[#CBD5E1] border-[#D4AF37]/50'
                 }`}
               >
                 {f.label}
@@ -695,9 +695,9 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
             ))}
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 divide-y divide-[#D4AF37]/25">
             {filteredPaymentStudents.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              <div className="p-8 text-center text-sm text-[#CBD5E1]">
                 Aucun dossier correspondant.
               </div>
             ) : (
@@ -725,37 +725,37 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-sm text-[#0A1931] dark:text-white">
+                        <span className="font-bold text-sm text-[#FFFFFF]">
                           {st.lastName.toUpperCase()} {st.firstName}
                         </span>
-                        <span className="font-mono text-xs text-slate-400">{st.matricule}</span>
+                        <span className="font-mono text-xs text-[#CBD5E1]">{st.matricule}</span>
                         {isLate ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 text-[13px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#111111] text-[#FACC15] text-[13px] font-bold">
                             <AlertCircle className="w-3.5 h-3.5" />
                             Retard de paiement
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 text-[13px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#111111] text-emerald-400 text-[13px] font-bold">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             Soldé
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-[#CBD5E1]">
                         {cls?.name ?? 'Classe'} · Tuteur : {st.parentName} ({st.parentPhone})
                       </div>
                     </div>
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between lg:justify-end gap-3 shrink-0">
                       <div className="sm:text-right text-xs tabular-nums">
-                        <div className="font-bold text-[#0A1931] dark:text-white">
+                        <div className="font-bold text-[#FFFFFF]">
                           Payé : {formatFCFA(st.totalFeePaid)} / {formatFCFA(st.totalFeeDue)}
                         </div>
                         <div
                           className={`font-semibold ${
                             isLate
-                              ? 'text-amber-700 dark:text-amber-400'
-                              : 'text-emerald-700 dark:text-emerald-400'
+                              ? 'text-[#FACC15]'
+                              : 'text-emerald-400'
                           }`}
                         >
                           {isLate ? `Reste : ${formatFCFA(remaining)}` : 'À jour'}
@@ -778,7 +778,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                             onClick={() =>
                               openModalFor('recette', 'Frais de scolarité', st.id, remaining)
                             }
-                            className="min-h-[48px] px-4 py-2.5 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] text-sm font-bold hover:bg-[#12284B] cursor-pointer whitespace-nowrap touch-manipulation"
+                            className="min-h-[48px] px-4 py-2.5 rounded-xl bg-[#000000] text-[#FACC15] text-sm font-bold hover:bg-[#1A1A1A] cursor-pointer whitespace-nowrap touch-manipulation"
                           >
                             Encaisser
                           </button>
@@ -793,9 +793,9 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
         </div>
       ) : (
         /* Liste des transactions avec Reçu PDF */
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 divide-y divide-[#D4AF37]/25">
           {displayedTransactions.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="p-8 text-center text-sm text-[#CBD5E1]">
               Aucune transaction enregistrée.
             </div>
           ) : (
@@ -806,18 +806,18 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-[#B59024] dark:text-[#D4AF37]">
+                    <span className="font-mono text-xs font-semibold text-[#FACC15]">
                       {tr.receiptNumber}
                     </span>
-                    <span className="text-xs text-slate-400">·</span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span className="text-xs text-[#CBD5E1]">·</span>
+                    <span className="text-xs text-[#CBD5E1] tabular-nums">
                       {formatDateFR(tr.date)}
                     </span>
                   </div>
-                  <div className="font-semibold text-sm text-[#0A1931] dark:text-white mt-1">
+                  <div className="font-semibold text-sm text-[#FFFFFF] mt-1">
                     {tr.description}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <div className="text-xs text-[#CBD5E1] mt-0.5">
                     {tr.category} · {tr.paymentMethod}
                   </div>
                 </div>
@@ -826,8 +826,8 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                   <div
                     className={`font-bold text-sm tabular-nums ${
                       tr.type === 'recette'
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-red-600 dark:text-red-400'
+                        ? 'text-emerald-400'
+                        : 'text-red-400'
                     }`}
                   >
                     {tr.type === 'recette' ? '+' : '-'} {formatFCFA(tr.amount)}
@@ -836,7 +836,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDownloadPDF(tr)}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-lg bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] text-xs font-semibold whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-lg bg-[#000000] text-[#FACC15] hover:bg-[#1A1A1A] text-xs font-semibold whitespace-nowrap cursor-pointer"
                   >
                     <FileDown className="w-3.5 h-3.5" />
                     <span>Reçu PDF</span>
@@ -850,17 +850,17 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
 
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#000000]/80 backdrop-blur-sm p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-            <div className="bg-[#0A1931] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
-              <h3 className="text-base font-bold text-white">Nouvelle opération financière</h3>
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37]/50 shadow-2xl overflow-hidden">
+            <div className="bg-[#000000] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
+              <h3 className="text-base font-bold text-[#FFFFFF]">Nouvelle opération financière</h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-300 hover:text-white"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#CBD5E1] hover:text-[#FFFFFF]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -877,7 +877,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                   className={`min-h-[44px] rounded-xl font-semibold text-sm border cursor-pointer ${
                     txType === 'recette'
                       ? 'bg-emerald-700 text-white border-emerald-700'
-                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                      : 'bg-[#000000] text-[#CBD5E1] border-[#D4AF37]/50'
                   }`}
                 >
                   Recette (+)
@@ -891,7 +891,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                   className={`min-h-[44px] rounded-xl font-semibold text-sm border cursor-pointer ${
                     txType === 'depense'
                       ? 'bg-red-700 text-white border-red-700'
-                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                      : 'bg-[#000000] text-[#CBD5E1] border-[#D4AF37]/50'
                   }`}
                 >
                   Dépense (-)
@@ -899,13 +899,13 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   Catégorie
                 </label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 text-sm bg-[#111111] text-[#FFFFFF]"
                 >
                   {txType === 'recette' ? (
                     <>
@@ -925,13 +925,13 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
 
               {txType === 'recette' && category === 'Frais de scolarité' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Étudiant concerné
                   </label>
                   <select
                     value={studentId}
                     onChange={(e) => setStudentId(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 text-sm bg-[#111111] text-[#FFFFFF]"
                   >
                     {scopedStudents.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -944,7 +944,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Montant (FCFA) *
                   </label>
                   <input
@@ -953,11 +953,11 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                     required
                     value={amount}
                     onChange={(e) => setAmount(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Mode de paiement
                   </label>
                   <select
@@ -965,7 +965,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                     onChange={(e) =>
                       setPaymentMethod(e.target.value as Transaction['paymentMethod'])
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 text-sm bg-[#111111] text-[#FFFFFF]"
                   >
                     <option value="Espèces">Espèces</option>
                     <option value="MTN MoMo">MTN MoMo</option>
@@ -976,7 +976,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   Libellé / Détail
                 </label>
                 <input
@@ -984,13 +984,13 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Ex. 2ème Tranche scolarité"
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] cursor-pointer"
+                className="w-full min-h-[48px] rounded-xl bg-[#000000] text-[#FACC15] font-bold text-sm hover:bg-[#1A1A1A] cursor-pointer"
               >
                 Valider et générer le reçu
               </button>
@@ -1006,22 +1006,22 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
         const fee = getStudentRegistrationFeeInfo(regTargetStudent, schObj, clsObj);
         return (
           <div
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#000000]/80 backdrop-blur-sm p-0 sm:p-4"
             role="dialog"
             aria-modal="true"
           >
-            <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-              <div className="bg-[#0A1931] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
+            <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37]/50 shadow-2xl overflow-hidden">
+              <div className="bg-[#000000] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
                 <div>
-                  <h3 className="text-base font-bold text-white">Encaisser Frais d'Inscription</h3>
-                  <p className="text-xs text-[#D4AF37]">
+                  <h3 className="text-base font-bold text-[#FFFFFF]">Encaisser Frais d'Inscription</h3>
+                  <p className="text-xs text-[#FACC15]">
                     {regTargetStudent.lastName.toUpperCase()} {regTargetStudent.firstName} · {clsObj?.name ?? '—'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setRegTargetStudent(null)}
-                  className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#CBD5E1] hover:text-[#FFFFFF] cursor-pointer"
                   aria-label="Fermer"
                 >
                   <X className="w-5 h-5" />
@@ -1029,29 +1029,29 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
               </div>
 
               <form onSubmit={handleConfirmCollectReg} className="p-6 space-y-4">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
+                <div className="p-3.5 rounded-xl bg-[#000000] border border-[#D4AF37]/50 grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
                   <div>
-                    <div className="text-slate-500 dark:text-slate-400">Montant dû</div>
-                    <div className="font-bold text-[#0A1931] dark:text-white mt-0.5">
+                    <div className="text-[#CBD5E1]">Montant dû</div>
+                    <div className="font-bold text-[#FFFFFF] mt-0.5">
                       {formatFCFA(fee.due)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-500 dark:text-slate-400">Déjà payé</div>
-                    <div className="font-bold text-emerald-700 dark:text-emerald-400 mt-0.5">
+                    <div className="text-[#CBD5E1]">Déjà payé</div>
+                    <div className="font-bold text-emerald-400 mt-0.5">
                       {formatFCFA(fee.paid)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-500 dark:text-slate-400">Reste</div>
-                    <div className="font-bold text-amber-700 dark:text-amber-400 mt-0.5">
+                    <div className="text-[#CBD5E1]">Reste</div>
+                    <div className="font-bold text-[#FACC15] mt-0.5">
                       {formatFCFA(fee.remaining)}
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Montant encaissé (FCFA) *
                   </label>
                   <input
@@ -1060,13 +1060,13 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                     required
                     value={regPayAmount}
                     onChange={(e) => setRegPayAmount(Number(e.target.value))}
-                    className="w-full min-h-[48px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base font-bold text-slate-900 dark:text-white tabular-nums"
+                    className="w-full min-h-[48px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-base font-bold text-[#FFFFFF] tabular-nums"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                       Mode de paiement
                     </label>
                     <select
@@ -1074,7 +1074,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                       onChange={(e) =>
                         setRegPayMethod(e.target.value as Transaction['paymentMethod'])
                       }
-                      className="w-full min-h-[46px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 text-sm bg-[#111111] text-[#FFFFFF]"
                     >
                       <option value="Espèces">Espèces</option>
                       <option value="MTN MoMo">MTN MoMo</option>
@@ -1083,7 +1083,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                       Date
                     </label>
                     <input
@@ -1091,12 +1091,12 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
                       required
                       value={regPayDate}
                       onChange={(e) => setRegPayDate(e.target.value)}
-                      className="w-full min-h-[46px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                      className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                     />
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[#CBD5E1]">
                   {Number(regPayAmount) >= fee.remaining
                     ? "Le total sera soldé : le statut passera à « Inscription Validée » et l'élève deviendra « Actif »."
                     : "Paiement partiel : l'élève restera « En attente » jusqu'au solde complet."}
@@ -1104,7 +1104,7 @@ export const FinancesView: React.FC<FinancesViewProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full min-h-[50px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] cursor-pointer"
+                  className="w-full min-h-[50px] rounded-xl bg-[#000000] text-[#FACC15] font-bold text-sm hover:bg-[#1A1A1A] cursor-pointer"
                 >
                   Encaisser &amp; Générer Reçu d'Inscription
                 </button>

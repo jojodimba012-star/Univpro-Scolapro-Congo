@@ -127,3 +127,240 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =====================================================================
+   Dual Theme (Mode Sombre / Mode Clair) — UnivPro / ScolaPro Congo ONLY
+   ScolaRDC (/src/scolardc) is rendered outside .congo-theme and untouched.
+   ===================================================================== */
+:root {
+  --up-bg: #FFFFFF;
+  --up-card: #FFFFFF;
+  --up-border: #E2E8F0;
+  --up-text: #000000;
+  --up-text-secondary: #475569;
+  --up-gold: #D4A017;
+  --up-hover: #F1F5F9;
+  --up-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px -1px rgba(15, 23, 42, 0.06);
+}
+
+html.dark {
+  --up-bg: #000000;
+  --up-card: #111111;
+  --up-border: #D4AF37;
+  --up-text: #FFFFFF;
+  --up-text-secondary: #CBD5E1;
+  --up-gold: #FACC15;
+  --up-hover: #1A1A1A;
+  --up-card-shadow: none;
+}
+
+html:not(.dark):has(.congo-theme),
+html:not(.dark):has(.congo-theme) body {
+  background-color: #FFFFFF;
+  color: #000000;
+}
+
+html.dark:has(.congo-theme),
+html.dark:has(.congo-theme) body {
+  background-color: #000000;
+  color: #FFFFFF;
+}
+
+.congo-theme {
+  background-color: var(--up-bg);
+  color: var(--up-text);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* MODE CLAIR overrides (unlayered after Tailwind v4 so they beat @layer utilities) */
+html:not(.dark) .congo-theme .bg-\[\#000000\] {
+  background-color: #FFFFFF;
+}
+
+html:not(.dark) .congo-theme .bg-\[\#000000\]\/95 {
+  background-color: rgba(255, 255, 255, 0.96);
+}
+
+html:not(.dark) .congo-theme .bg-\[\#000000\]\/80 {
+  background-color: rgba(15, 23, 42, 0.55);
+}
+
+html:not(.dark) .congo-theme .bg-\[\#111111\] {
+  background-color: #FFFFFF;
+}
+
+html:not(.dark) .congo-theme .bg-\[\#111111\].rounded-2xl,
+html:not(.dark) .congo-theme .bg-\[\#111111\].rounded-xl,
+html:not(.dark) .congo-theme .bg-\[\#111111\].rounded-t-3xl {
+  box-shadow: var(--up-card-shadow);
+}
+
+html:not(.dark) .congo-theme .bg-\[\#D4AF37\]\/50 {
+  background-color: #CBD5E1;
+}
+
+html:not(.dark) .congo-theme .hover\:bg-\[\#000000\]:hover,
+html:not(.dark) .congo-theme .hover\:bg-\[\#111111\]:hover,
+html:not(.dark) .congo-theme .hover\:bg-\[\#1A1A1A\]:hover {
+  background-color: #F1F5F9;
+}
+
+/* Keep primary yellow buttons bright yellow with black text */
+html:not(.dark) .congo-theme .bg-\[\#FACC15\] {
+  background-color: #FACC15;
+}
+
+html:not(.dark) .congo-theme .hover\:bg-\[\#FACC15\]:hover {
+  background-color: #FACC15;
+}
+
+html:not(.dark) .congo-theme .hover\:bg-\[\#EAB308\]:hover {
+  background-color: #EAB308;
+}
+
+/* Borders & Dividers */
+html:not(.dark) .congo-theme .border-\[\#D4AF37\],
+html:not(.dark) .congo-theme .border-\[\#D4AF37\]\/40,
+html:not(.dark) .congo-theme .border-\[\#D4AF37\]\/50,
+html:not(.dark) .congo-theme .border-\[\#D4AF37\]\/60,
+html:not(.dark) .congo-theme .border-\[\#D4AF37\]\/70 {
+  border-color: #E2E8F0;
+}
+
+/* Secondary outlined buttons retain crisp gold border on white */
+html:not(.dark) .congo-theme button.border-\[\#D4AF37\],
+html:not(.dark) .congo-theme a.border-\[\#D4AF37\],
+html:not(.dark) .congo-theme button.border-\[\#D4AF37\]\/60,
+html:not(.dark) .congo-theme button.border-\[\#D4AF37\]\/70,
+html:not(.dark) .congo-theme a.border-\[\#D4AF37\]\/70 {
+  border-color: #D4A017;
+}
+
+html:not(.dark) .congo-theme .border-\[\#FACC15\] {
+  border-color: #D4A017;
+}
+
+html:not(.dark) .congo-theme .hover\:border-\[\#FACC15\]:hover,
+html:not(.dark) .congo-theme .focus\:border-\[\#FACC15\]:focus {
+  border-color: #D4A017;
+}
+
+html:not(.dark) .congo-theme .divide-\[\#D4AF37\]\/25 > :not(:last-child) {
+  border-color: #E2E8F0;
+}
+
+html:not(.dark) .congo-theme .ring-\[\#D4AF37\]\/80 {
+  --tw-ring-color: rgba(212, 160, 23, 0.75);
+}
+
+html:not(.dark) .congo-theme .ring-\[\#FACC15\]\/40 {
+  --tw-ring-color: rgba(212, 160, 23, 0.45);
+}
+
+/* Typography & readable gold #D4A017 on white */
+html:not(.dark) .congo-theme .text-\[\#FFFFFF\],
+html:not(.dark) .congo-theme .hover\:text-\[\#FFFFFF\]:hover {
+  color: #000000;
+}
+
+html:not(.dark) .congo-theme .text-\[\#CBD5E1\] {
+  color: #475569;
+}
+
+html:not(.dark) .congo-theme .placeholder-\[\#CBD5E1\]\/60::placeholder {
+  color: #64748B;
+}
+
+html:not(.dark) .congo-theme .text-\[\#FACC15\] {
+  color: #D4A017;
+}
+
+html:not(.dark) .congo-theme .hover\:text-\[\#FACC15\]:hover,
+html:not(.dark) .congo-theme .hover\:text-\[\#EAB308\]:hover {
+  color: #B4830E;
+}
+
+html:not(.dark) .congo-theme .accent-\[\#D4AF37\] {
+  accent-color: #D4A017;
+}
+
+/* Preserve readable status colors & green PWA installed badge in Light Mode */
+html:not(.dark) .congo-theme .text-emerald-400,
+html:not(.dark) .congo-theme .text-emerald-300 {
+  color: #047857;
+}
+
+html:not(.dark) .congo-theme .text-emerald-200 {
+  color: #065F46;
+}
+
+html:not(.dark) .congo-theme .bg-emerald-500\/15 {
+  background-color: #ECFDF5;
+}
+
+html:not(.dark) .congo-theme .border-emerald-400\/40 {
+  border-color: #A7F3D0;
+}
+
+html:not(.dark) .congo-theme .border-emerald-500\/70 {
+  border-color: #10B981;
+}
+
+html:not(.dark) .congo-theme .text-red-400 {
+  color: #B91C1C;
+}
+
+html:not(.dark) .congo-theme .bg-red-600\/20 {
+  background-color: #FEF2F2;
+}
+
+html:not(.dark) .congo-theme .border-red-400\/50 {
+  border-color: #FCA5A5;
+}
+
+html:not(.dark) .congo-theme .border-red-500\/60,
+html:not(.dark) .congo-theme .border-red-500\/70,
+html:not(.dark) .congo-theme .border-red-500\/80 {
+  border-color: #DC2626;
+}
+
+html:not(.dark) .congo-theme .hover\:bg-red-950\/60:hover,
+html:not(.dark) .congo-theme .hover\:bg-red-950\/40:hover {
+  background-color: #FEF2F2;
+}
+
+html:not(.dark) .congo-theme .text-orange-400 {
+  color: #C2410C;
+}
+
+html:not(.dark) .congo-theme .border-orange-500\/70 {
+  border-color: #EA580C;
+}
+
+/* Crisp form fields in Light Mode */
+html:not(.dark) .congo-theme input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html:not(.dark) .congo-theme select,
+html:not(.dark) .congo-theme textarea {
+  background-color: #FFFFFF;
+  color: #000000;
+  border-color: #CBD5E1;
+}
+
+html:not(.dark) .congo-theme input::placeholder,
+html:not(.dark) .congo-theme textarea::placeholder {
+  color: #64748B;
+}
+
+/* Dark Mode subtle polish on form controls */
+html.dark .congo-theme input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html.dark .congo-theme select,
+html.dark .congo-theme textarea {
+  color-scheme: dark;
+}
+
+html:not(.dark) .congo-theme input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html:not(.dark) .congo-theme select,
+html:not(.dark) .congo-theme textarea {
+  color-scheme: light;
+}
+

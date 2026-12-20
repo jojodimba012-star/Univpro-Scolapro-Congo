@@ -21,6 +21,7 @@ import {
   getEffectiveRegistrationFee,
   getStudentRegistrationFeeInfo,
   getTeacherClassIds,
+  isPreschoolSchool,
   isStudentValidatedForClassList,
   isUniversitySchool,
 } from '../../utils/storage';
@@ -64,6 +65,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   const [accountPassword, setAccountPassword] = useState('');
   const [accountError, setAccountError] = useState('');
 
+  const isPreschool = isPreschoolSchool(activeSchool);
   const canEdit = !isReadOnly && ['recteur', 'secretaire'].includes(role);
   const canManageStudentAccounts =
     !isReadOnly && role === 'secretaire' && isUniversitySchool(activeSchool);
@@ -111,6 +113,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   const [classId, setClassId] = useState('');
   const [parentName, setParentName] = useState('');
   const [parentPhone, setParentPhone] = useState('');
+  const [allergies, setAllergies] = useState('');
+  const [authorizedPickup, setAuthorizedPickup] = useState('');
   const [totalFeeDue, setTotalFeeDue] = useState(250000);
   const [totalFeePaid, setTotalFeePaid] = useState(0);
   const [photo, setPhoto] = useState<string | undefined>(undefined);
@@ -128,11 +132,13 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
     setFirstName('');
     setLastName('');
     setGender('');
-    setBirthDate('2008-03-15');
+    setBirthDate(isPreschoolSchool(targetSchool) ? '2022-03-15' : '2008-03-15');
     setClassId(firstClass?.id ?? '');
     setParentName('');
     setParentPhone('+242 06 ');
-    setTotalFeeDue(firstClass?.annualFee ?? 200000);
+    setAllergies('');
+    setAuthorizedPickup('');
+    setTotalFeeDue(firstClass?.annualFee ?? (isPreschoolSchool(targetSchool) ? 100000 : 200000));
     setTotalFeePaid(0);
     setPhoto(undefined);
     setFormError('');
@@ -152,6 +158,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
     setClassId(st.classId);
     setParentName(st.parentName);
     setParentPhone(st.parentPhone);
+    setAllergies(st.allergies ?? '');
+    setAuthorizedPickup(st.authorizedPickup ?? '');
     setTotalFeeDue(st.totalFeeDue);
     setTotalFeePaid(st.totalFeePaid);
     setPhoto(st.photo);
@@ -211,6 +219,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       photo,
       parentName: parentName.trim() || 'Parent / Tuteur',
       parentPhone: parentPhone.trim() || '+242',
+      allergies: allergies.trim() || undefined,
+      authorizedPickup: authorizedPickup.trim() || undefined,
       totalFeeDue: Number(totalFeeDue) || 0,
       totalFeePaid: Number(totalFeePaid) || 0,
       enrollmentDate: editingStudent?.enrollmentDate ?? new Date().toISOString().slice(0, 10),
@@ -265,9 +275,9 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
     if (!myStudent) {
       return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-2">
-          <Lock className="w-8 h-8 text-[#D4AF37] mx-auto" />
-          <p className="text-base font-semibold text-[#0A1931] dark:text-white">
+        <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-8 text-center space-y-2">
+          <Lock className="w-8 h-8 text-[#FACC15] mx-auto" />
+          <p className="text-base font-semibold text-[#FFFFFF]">
             Votre fiche étudiante n'est pas encore associée à ce compte.
           </p>
         </div>
@@ -277,16 +287,16 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
     return (
       <div className="space-y-5">
         <div>
-          <h2 className="text-2xl font-bold text-[#0A1931] dark:text-white">
+          <h2 className="text-2xl font-bold text-[#FFFFFF]">
             Mon Profil Étudiant
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[#CBD5E1]">
             Consultation en lecture seule de vos informations personnelles
           </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-          <div className="bg-[#0A1931] p-6 border-b-2 border-[#D4AF37] flex flex-col sm:flex-row sm:items-center gap-4">
+        <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 overflow-hidden">
+          <div className="bg-[#000000] p-6 border-b-2 border-[#D4AF37] flex flex-col sm:flex-row sm:items-center gap-4">
             {myStudent.photo ? (
               <img
                 src={myStudent.photo}
@@ -294,68 +304,68 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                 className="w-20 h-20 rounded-2xl object-cover border-2 border-[#D4AF37] shrink-0"
               />
             ) : (
-              <div className="w-20 h-20 rounded-2xl bg-[#162C52] border-2 border-[#D4AF37] text-[#D4AF37] font-bold text-2xl flex items-center justify-center shrink-0">
+              <div className="w-20 h-20 rounded-2xl bg-[#000000] border-2 border-[#D4AF37] text-[#FACC15] font-bold text-2xl flex items-center justify-center shrink-0">
                 {myStudent.firstName[0]}
                 {myStudent.lastName[0]}
               </div>
             )}
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-[#D4AF37]">
+              <div className="text-xs font-semibold text-[#FACC15]">
                 {myStudent.establishmentName || activeSchool.name}
               </div>
-              <h3 className="text-2xl font-bold text-white mt-0.5">
+              <h3 className="text-2xl font-bold text-[#FFFFFF] mt-0.5">
                 {myStudent.lastName.toUpperCase()} {myStudent.firstName}
               </h3>
-              <div className="text-xs text-slate-300 font-mono mt-1">
+              <div className="text-xs text-[#CBD5E1] font-mono mt-1">
                 Matricule : {myStudent.matricule}
               </div>
             </div>
           </div>
 
           <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="p-4 rounded-xl bg-[#000000] border border-[#D4AF37]/50">
+              <div className="text-xs font-semibold text-[#CBD5E1]">
                 Classe / Filière
               </div>
-              <div className="text-base font-bold text-[#0A1931] dark:text-white mt-1">
+              <div className="text-base font-bold text-[#FFFFFF] mt-1">
                 {myClass?.name ?? 'Non définie'}
               </div>
               {myStudent.filiere && (
-                <div className="text-xs text-[#B59024] dark:text-[#D4AF37] font-semibold mt-0.5">
+                <div className="text-xs text-[#FACC15] font-semibold mt-0.5">
                   {myStudent.filiere}
                 </div>
               )}
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="p-4 rounded-xl bg-[#000000] border border-[#D4AF37]/50">
+              <div className="text-xs font-semibold text-[#CBD5E1]">
                 Établissement
               </div>
-              <div className="text-base font-bold text-[#0A1931] dark:text-white mt-1">
+              <div className="text-base font-bold text-[#FFFFFF] mt-1">
                 {myStudent.establishmentName || activeSchool.shortName}
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="text-xs text-[#CBD5E1] mt-0.5">
                 Année : {myStudent.academicYear ?? '2026 - 2027'}
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="p-4 rounded-xl bg-[#000000] border border-[#D4AF37]/50">
+              <div className="text-xs font-semibold text-[#CBD5E1]">
                 Sexe / Date de naissance
               </div>
-              <div className="text-base font-bold text-[#0A1931] dark:text-white mt-1">
+              <div className="text-base font-bold text-[#FFFFFF] mt-1">
                 {myStudent.gender === 'F' ? 'Féminin' : 'Masculin'} · {myStudent.birthDate}
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="p-4 rounded-xl bg-[#000000] border border-[#D4AF37]/50">
+              <div className="text-xs font-semibold text-[#CBD5E1]">
                 Parent / Tuteur
               </div>
-              <div className="text-base font-bold text-[#0A1931] dark:text-white mt-1">
+              <div className="text-base font-bold text-[#FFFFFF] mt-1">
                 {myStudent.parentName}
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="text-xs text-[#CBD5E1] mt-0.5">
                 {myStudent.parentPhone}
               </div>
             </div>
@@ -369,41 +379,49 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#0A1931] dark:text-white">
-            {role === 'enseignant' ? 'Mes Élèves' : 'Gestion des Étudiants & Élèves'}
+          <h2 className="text-xl font-bold text-[#FFFFFF]">
+            {role === 'enseignant'
+              ? isPreschool
+                ? 'Mes Enfants'
+                : 'Mes Élèves'
+              : isPreschool
+              ? 'Gestion des Enfants (Préscolaire)'
+              : 'Gestion des Étudiants & Élèves'}
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            {scopedStudents.length} dossier{scopedStudents.length > 1 ? 's' : ''} affiché
-            {scopedStudents.length > 1 ? 's' : ''}
+          <p className="text-xs text-[#CBD5E1] tabular-nums">
+            {scopedStudents.length}{' '}
+            {isPreschool
+              ? `enfant${scopedStudents.length > 1 ? 's' : ''} inscrit${scopedStudents.length > 1 ? 's' : ''}`
+              : `dossier${scopedStudents.length > 1 ? 's' : ''} affiché${scopedStudents.length > 1 ? 's' : ''}`}
           </p>
         </div>
         {canEdit && (
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] text-sm font-bold hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#000000] text-[#FACC15] text-sm font-bold hover:bg-[#1A1A1A] transition-colors whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Ajouter un élève</span>
+            <span>{isPreschool ? 'Ajouter un enfant' : 'Ajouter un élève'}</span>
           </button>
         )}
       </div>
 
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#CBD5E1] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher par nom, prénom ou matricule..."
-              className="w-full min-h-[44px] pl-10 pr-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+              className="w-full min-h-[44px] pl-10 pr-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] focus:outline-none focus:border-[#FACC15]"
             />
           </div>
           <select
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-white focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+            className="min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] focus:outline-none focus:border-[#FACC15]"
           >
             <option value="all">Toutes les classes</option>
             {scopedClasses.map((c) => (
@@ -412,15 +430,15 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
               </option>
             ))}
           </select>
-          <div className="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 self-start sm:self-auto shrink-0">
+          <div className="inline-flex p-1 rounded-xl bg-[#000000] self-start sm:self-auto shrink-0">
             <button
               type="button"
               onClick={() => setDisplayMode('table')}
               aria-label="Affichage liste"
               className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
                 displayMode === 'table'
-                  ? 'bg-[#0A1931] text-[#D4AF37]'
-                  : 'text-slate-700 dark:text-slate-300'
+                  ? 'bg-[#000000] text-[#FACC15]'
+                  : 'text-[#CBD5E1]'
               }`}
             >
               <List className="w-4 h-4" />
@@ -432,8 +450,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
               aria-label="Affichage cartes"
               className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
                 displayMode === 'cards'
-                  ? 'bg-[#0A1931] text-[#D4AF37]'
-                  : 'text-slate-700 dark:text-slate-300'
+                  ? 'bg-[#000000] text-[#FACC15]'
+                  : 'text-[#CBD5E1]'
               }`}
             >
               <LayoutGrid className="w-4 h-4" />
@@ -443,21 +461,34 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
         </div>
 
       {scopedStudents.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
-          <User className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-            Aucun élève ne correspond à votre recherche.
+        <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-10 text-center space-y-3">
+          <User className="w-10 h-10 text-[#CBD5E1] mx-auto" />
+          <p className="text-sm font-medium text-[#CBD5E1]">
+            {isPreschool
+              ? 'Aucun enfant ne correspond à votre recherche.'
+              : 'Aucun élève ne correspond à votre recherche.'}
           </p>
         </div>
       ) : displayMode === 'table' ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#0A1931] text-[#D4AF37] text-xs uppercase tracking-wide">
-                  <th className="py-3.5 px-4 font-bold whitespace-nowrap">Élève / Étudiant</th>
+                <tr className="bg-[#000000] text-[#FACC15] text-xs uppercase tracking-wide">
+                  <th className="py-3.5 px-4 font-bold whitespace-nowrap">
+                    {isPreschool ? 'Enfant' : 'Élève / Étudiant'}
+                  </th>
                   <th className="py-3.5 px-4 font-bold whitespace-nowrap">Sexe</th>
-                  <th className="py-3.5 px-4 font-bold whitespace-nowrap">Classe</th>
+                  <th className="py-3.5 px-4 font-bold whitespace-nowrap">
+                    {isPreschool ? 'Section' : 'Classe'}
+                  </th>
+                  {isPreschool && (
+                    <>
+                      <th className="py-3.5 px-4 font-bold whitespace-nowrap">Parent &amp; Téléphone</th>
+                      <th className="py-3.5 px-4 font-bold whitespace-nowrap">Allergies</th>
+                      <th className="py-3.5 px-4 font-bold whitespace-nowrap">Personne autorisée</th>
+                    </>
+                  )}
                   <th className="py-3.5 px-4 font-bold whitespace-nowrap">Inscription</th>
                   <th className="py-3.5 px-4 font-bold whitespace-nowrap">Frais d'inscription</th>
                   <th className="py-3.5 px-4 font-bold whitespace-nowrap">Statut</th>
@@ -466,7 +497,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+              <tbody className="divide-y divide-[#D4AF37]/25 text-sm">
                 {scopedStudents.map((st) => {
                   const cls = db.classes.find((c) => c.id === st.classId);
                   const schObj = db.schools.find((s) => s.id === st.schoolId) ?? activeSchool;
@@ -479,44 +510,64 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                   return (
                     <tr
                       key={st.id}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
+                      className="hover:bg-[#1A1A1A] transition-colors"
                     >
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-[#0A1931] dark:text-white whitespace-nowrap">
+                        <div className="font-bold text-[#FFFFFF] whitespace-nowrap">
                           {st.lastName.toUpperCase()} {st.firstName}
                         </div>
-                        <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                        <div className="text-xs font-mono text-[#CBD5E1]">
                           {st.matricule}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-700 dark:text-slate-200">
+                      <td className="py-3.5 px-4 whitespace-nowrap text-[#CBD5E1]">
                         {st.gender === 'F' ? 'Féminin' : 'Masculin'}
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-700 dark:text-slate-200">
+                      <td className="py-3.5 px-4 whitespace-nowrap text-[#CBD5E1]">
                         {cls?.name ?? '—'}
                       </td>
+                      {isPreschool && (
+                        <>
+                          <td className="py-3.5 px-4 text-xs text-[#CBD5E1]">
+                            <div className="font-semibold text-[#FFFFFF]">{st.parentName}</div>
+                            <div>{st.parentPhone}</div>
+                          </td>
+                          <td className="py-3.5 px-4 text-xs">
+                            {st.allergies ? (
+                              <span className="inline-flex px-2 py-0.5 rounded-full border border-red-500/70 text-red-400 font-semibold">
+                                {st.allergies}
+                              </span>
+                            ) : (
+                              <span className="text-[#CBD5E1]">Aucune</span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 text-xs text-[#FFFFFF]">
+                            {st.authorizedPickup || '—'}
+                          </td>
+                        </>
+                      )}
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
                             regInfo.paymentLabel === 'Payée'
-                              ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400'
+                              ? 'bg-[#111111] text-emerald-400'
                               : regInfo.paymentLabel === 'Partielle'
-                              ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
-                              : 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-400'
+                              ? 'bg-[#111111] text-[#FACC15]'
+                              : 'bg-[#111111] text-red-400'
                           }`}
                         >
                           {regInfo.paymentLabel}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap text-xs tabular-nums text-slate-700 dark:text-slate-200">
+                      <td className="py-3.5 px-4 whitespace-nowrap text-xs tabular-nums text-[#CBD5E1]">
                         <strong>{formatFCFA(regInfo.paid)}</strong> / {formatFCFA(regInfo.due)}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
                             regInfo.isValidated
-                              ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
-                              : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                              ? 'bg-[#111111] text-emerald-400 border border-emerald-500/70'
+                              : 'bg-[#111111] text-[#FACC15] border border-[#D4AF37]'
                           }`}
                         >
                           {regInfo.isValidated ? 'Actif' : 'En attente'}
@@ -530,7 +581,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                                 type="button"
                                 onClick={() => openStudentAccountModal(st)}
                                 title={studentAccount ? 'Gérer identifiants' : 'Créer compte étudiant'}
-                                className="inline-flex items-center gap-1 min-h-[38px] px-2.5 rounded-lg bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] text-xs font-semibold cursor-pointer"
+                                className="inline-flex items-center gap-1 min-h-[38px] px-2.5 rounded-lg bg-[#000000] text-[#FACC15] text-xs font-semibold cursor-pointer"
                               >
                                 <KeyRound className="w-3.5 h-3.5" />
                                 <span className="hidden xl:inline">
@@ -557,7 +608,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                                   type="button"
                                   onClick={() => openEditModal(st)}
                                   aria-label="Modifier"
-                                  className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-[#0A1931] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                  className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg border border-[#D4AF37]/50 text-[#FFFFFF] hover:bg-[#1A1A1A] cursor-pointer"
                                 >
                                   <Edit3 className="w-4 h-4" />
                                 </button>
@@ -565,7 +616,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                                   type="button"
                                   onClick={() => onDeleteStudent(st.id)}
                                   aria-label="Supprimer"
-                                  className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
+                                  className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg border border-red-500/70 text-red-400 hover:bg-red-950/60 cursor-pointer"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -592,7 +643,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
             return (
               <div
                 key={st.id}
-                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between space-y-4"
+                className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-5 flex flex-col justify-between space-y-4"
               >
                 <div className="flex items-start gap-3.5">
                   {st.photo ? (
@@ -602,66 +653,95 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                       className="w-14 h-14 rounded-xl object-cover border border-[#D4AF37]/50 shrink-0"
                     />
                   ) : (
-                    <div className="w-14 h-14 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/40 text-[#D4AF37] font-bold text-base flex items-center justify-center shrink-0">
+                    <div className="w-14 h-14 rounded-xl bg-[#000000] text-[#FACC15] font-bold text-base flex items-center justify-center shrink-0">
                       {st.firstName[0]}
                       {st.lastName[0]}
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="font-bold text-base text-[#0A1931] dark:text-white truncate">
+                      <div className="font-bold text-base text-[#FFFFFF] truncate">
                         {st.lastName.toUpperCase()} {st.firstName}
                       </div>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[13px] font-bold shrink-0 ${
                           !regInfo.isValidated
-                            ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
-                            : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400'
+                            ? 'bg-[#111111] text-[#FACC15]'
+                            : 'bg-[#111111] text-emerald-400'
                         }`}
                       >
                         {regInfo.isValidated ? 'Actif' : 'En attente'}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#CBD5E1] mt-0.5">
                       <span className="font-mono">{st.matricule}</span>
                       <span>·</span>
-                      <span className="font-semibold text-[#0A1931] dark:text-slate-200">
+                      <span className="font-semibold text-[#FFFFFF]">
                         {st.gender === 'F' ? 'Féminin' : 'Masculin'}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                    <div className="text-xs text-[#CBD5E1] mt-1">
                       {cls?.name ?? 'Classe non définie'} · {st.parentPhone}
                     </div>
                     {st.establishmentName && (
-                      <div className="text-[13px] font-semibold text-[#0A1931] dark:text-slate-200 truncate mt-0.5">
+                      <div className="text-[13px] font-semibold text-[#FFFFFF] truncate mt-0.5">
                         {st.establishmentName}
                       </div>
                     )}
                     {st.filiere && (
-                      <div className="text-[13px] text-[#B59024] dark:text-[#D4AF37] truncate mt-0.5">
+                      <div className="text-[13px] text-[#FACC15] truncate mt-0.5">
                         {st.filiere} {st.academicYear ? `(${st.academicYear})` : ''}
                       </div>
                     )}
                   </div>
                 </div>
 
+                {/* Fiche enfant Préscolaire : Parent, Téléphone, Allergies, Personne autorisée */}
+                {isPreschool && (
+                  <div className="p-3.5 rounded-xl bg-[#000000] border border-[#D4AF37]/60 space-y-1.5 text-xs">
+                    <div className="font-bold text-[#FACC15] uppercase tracking-wide text-[11px]">
+                      Fiche enfant
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#CBD5E1]">Nom du parent :</span>
+                      <span className="font-semibold text-[#FFFFFF] text-right">{st.parentName}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#CBD5E1]">Téléphone du parent :</span>
+                      <span className="font-semibold text-[#FFFFFF] text-right">{st.parentPhone}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#CBD5E1]">Allergies :</span>
+                      <span className={`font-semibold text-right ${st.allergies ? 'text-red-400' : 'text-[#FFFFFF]'}`}>
+                        {st.allergies || 'Aucune signalée'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#CBD5E1]">Autorisé à récupérer :</span>
+                      <span className="font-semibold text-[#FFFFFF] text-right">
+                        {st.authorizedPickup || 'Non renseigné'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 {/* Colonne Frais d'inscription sur chaque fiche */}
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 text-xs">
+                <div className="p-3 rounded-xl bg-[#000000] border border-[#D4AF37]/50 flex items-center justify-between gap-2 text-xs">
                   <div>
-                    <div className="text-slate-500 dark:text-slate-400 font-semibold">
+                    <div className="text-[#CBD5E1] font-semibold">
                       Frais d'inscription
                     </div>
-                    <div className="font-bold text-[#0A1931] dark:text-white tabular-nums mt-0.5">
+                    <div className="font-bold text-[#FFFFFF] tabular-nums mt-0.5">
                       {formatFCFA(regInfo.paid)} / {formatFCFA(regInfo.due)}
                     </div>
                   </div>
                   <span
                     className={`px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ${
                       regInfo.paymentLabel === 'Payée'
-                        ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400'
+                        ? 'bg-[#111111] text-emerald-400'
                         : regInfo.paymentLabel === 'Partielle'
-                        ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
-                        : 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-400'
+                        ? 'bg-[#111111] text-[#FACC15]'
+                        : 'bg-[#111111] text-red-400'
                     }`}
                   >
                     {regInfo.paymentLabel}
@@ -669,26 +749,26 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                 </div>
 
                 {showTuitionInfo && (
-                  <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div className="space-y-1.5 pt-2 border-t border-[#D4AF37]/50">
                     <div className="flex justify-between text-xs">
-                      <span className="text-slate-500 dark:text-slate-400">Scolarité payée</span>
-                      <span className="font-semibold text-[#0A1931] dark:text-white tabular-nums">
+                      <span className="text-[#CBD5E1]">Scolarité payée</span>
+                      <span className="font-semibold text-[#FFFFFF] tabular-nums">
                         {formatFCFA(st.totalFeePaid)} / {formatFCFA(st.totalFeeDue)}
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div className="h-2 rounded-full bg-[#000000] overflow-hidden">
                       <div
                         className={`h-full rounded-full ${
-                          remaining === 0 ? 'bg-emerald-600' : 'bg-[#D4AF37]'
+                          remaining === 0 ? 'bg-emerald-600' : 'bg-[#FACC15]'
                         }`}
                         style={{width: `${paidPct}%`}}
                       />
                     </div>
                     <div className="flex justify-between text-xs">
-                      <span className={remaining === 0 ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-amber-700 dark:text-amber-400 font-semibold'}>
+                      <span className={remaining === 0 ? 'text-emerald-400 font-semibold' : 'text-[#FACC15] font-semibold'}>
                         {remaining === 0 ? 'Soldé' : `Reste : ${formatFCFA(remaining)}`}
                       </span>
-                      <span className="text-slate-400 tabular-nums">{paidPct}%</span>
+                      <span className="text-[#CBD5E1] tabular-nums">{paidPct}%</span>
                     </div>
                   </div>
                 )}
@@ -698,18 +778,18 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                     (u) => u.role === 'etudiant' && u.linkedStudentId === st.id
                   );
                   return (
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                    <div className="p-3.5 rounded-xl bg-[#000000] border border-[#D4AF37]/50 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#0A1931] dark:text-white flex items-center gap-1.5">
-                          <KeyRound className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                        <span className="text-xs font-bold text-[#FFFFFF] flex items-center gap-1.5">
+                          <KeyRound className="w-4 h-4 text-[#FACC15] shrink-0" />
                           Compte Étudiant
                         </span>
                         {studentAccount ? (
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[13px] font-bold ${
                               studentAccount.blocked
-                                ? 'bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-400'
-                                : 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400'
+                                ? 'bg-[#111111] text-red-400'
+                                : 'bg-[#111111] text-emerald-400'
                             }`}
                           >
                             {studentAccount.blocked ? (
@@ -725,7 +805,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                             )}
                           </span>
                         ) : (
-                          <span className="text-[13px] text-slate-500 dark:text-slate-400">
+                          <span className="text-[13px] text-[#CBD5E1]">
                             Non créé
                           </span>
                         )}
@@ -733,16 +813,16 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
                       {studentAccount ? (
                         <div className="space-y-2">
-                          <div className="text-xs font-mono text-slate-600 dark:text-slate-300 truncate">
+                          <div className="text-xs font-mono text-[#CBD5E1] truncate">
                             ID : <strong>{studentAccount.identifier}</strong>
                           </div>
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
                               onClick={() => openStudentAccountModal(st)}
-                              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-semibold text-[#0A1931] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-xs font-semibold text-[#FFFFFF] hover:bg-[#1A1A1A] cursor-pointer"
                             >
-                              <KeyRound className="w-3.5 h-3.5 text-[#D4AF37]" />
+                              <KeyRound className="w-3.5 h-3.5 text-[#FACC15]" />
                               <span>Identifiants</span>
                             </button>
                             <button
@@ -772,7 +852,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                         <button
                           type="button"
                           onClick={() => openStudentAccountModal(st)}
-                          className="w-full inline-flex items-center justify-center gap-2 min-h-[46px] px-3 py-2 rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] text-xs font-bold hover:bg-[#12284B] cursor-pointer"
+                          className="w-full inline-flex items-center justify-center gap-2 min-h-[46px] px-3 py-2 rounded-xl bg-[#000000] text-[#FACC15] text-xs font-bold hover:bg-[#1A1A1A] cursor-pointer"
                         >
                           <KeyRound className="w-4 h-4" />
                           <span>Créer compte étudiant</span>
@@ -783,11 +863,11 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                 })()}
 
                 {canEdit && (
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#D4AF37]/50">
                     <button
                       type="button"
                       onClick={() => openEditModal(st)}
-                      className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#0A1931] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-lg border border-[#D4AF37]/50 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1A1A1A] cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       <span>Modifier</span>
@@ -795,7 +875,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onDeleteStudent(st.id)}
-                      className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-800 text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-lg border border-red-500/70 text-xs font-semibold text-red-400 hover:bg-red-950/60 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Supprimer</span>
@@ -811,19 +891,25 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       {/* Modal Ajout / Modification Étudiant */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#000000]/80 backdrop-blur-sm p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl">
-            <div className="sticky top-0 bg-[#0A1931] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
-              <h3 className="text-base font-bold text-white">
-                {editingStudent ? "Modifier l'étudiant" : 'Nouvel étudiant / élève'}
+          <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37]/50 shadow-2xl">
+            <div className="sticky top-0 bg-[#000000] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
+              <h3 className="text-base font-bold text-[#FFFFFF]">
+                {editingStudent
+                  ? isPreschool
+                    ? "Modifier la fiche enfant"
+                    : "Modifier l'étudiant"
+                  : isPreschool
+                  ? 'Nouvel enfant (Fiche enfant)'
+                  : 'Nouvel étudiant / élève'}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-300 hover:text-white"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#CBD5E1] hover:text-[#FFFFFF]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -831,12 +917,12 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               {formError && (
-                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-medium">
+                <div className="p-3 rounded-xl bg-[#111111] border border-red-500/70 text-red-400 text-xs font-medium">
                   {formError}
                 </div>
               )}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   Établissement (optionnel)
                 </label>
                 <input
@@ -862,7 +948,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                     }
                   }}
                   placeholder={activeSchool.shortName || "Saisir le nom de l'établissement"}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                 />
                 <datalist id="student-establishments-list">
                   {db.schools.map((s) => (
@@ -875,7 +961,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Nom de famille *
                   </label>
                   <input
@@ -883,11 +969,11 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                     required
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Prénom(s) *
                   </label>
                   <input
@@ -895,13 +981,13 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                     required
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   />
                 </div>
               </div>
 
               <fieldset className="min-w-0">
-                <legend className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <legend className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Sexe / Genre *
                 </legend>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -917,8 +1003,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                         key={option.value}
                         className={`flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl border text-sm font-semibold cursor-pointer select-none touch-manipulation transition-colors ${
                           selected
-                            ? 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] border-[#D4AF37]'
-                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-[#0A1931]/50 dark:hover:border-[#D4AF37]/50'
+                            ? 'bg-[#000000] text-[#FACC15] border-[#D4AF37]'
+                            : 'bg-[#111111] text-[#CBD5E1] border-[#D4AF37]/50 hover:border-[#FACC15]'
                         }`}
                       >
                         <input
@@ -942,18 +1028,18 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Matricule
                   </label>
                   <input
                     type="text"
                     value={matricule}
                     onChange={(e) => setMatricule(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white font-mono"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Classe *
                   </label>
                   <select
@@ -963,7 +1049,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                       const cls = db.classes.find((c) => c.id === e.target.value);
                       if (cls && !editingStudent) setTotalFeeDue(cls.annualFee);
                     }}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 text-sm bg-[#111111] text-[#FFFFFF]"
                   >
                     {db.classes
                       .filter((c) => c.schoolId === schoolId)
@@ -984,13 +1070,13 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                   ? getStudentRegistrationFeeInfo(editingStudent, targetSch, targetCls)
                   : null;
                 return (
-                  <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-800 space-y-1 text-xs">
+                  <div className="p-3.5 rounded-xl bg-[#111111] border border-[#D4AF37] space-y-1 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-bold text-[#0A1931] dark:text-white">
+                      <span className="font-bold text-[#FFFFFF]">
                         Frais d'inscription :{' '}
                         <span className="tabular-nums">{formatFCFA(feeAmount)}</span>
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900/70 text-amber-900 dark:text-amber-200 font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-[#111111] text-[#FACC15] font-bold">
                         {feeInfo
                           ? feeInfo.isValidated
                             ? 'Inscription Validée'
@@ -999,7 +1085,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                       </span>
                     </div>
                     {!editingStudent && (
-                      <p className="text-slate-600 dark:text-slate-300">
+                      <p className="text-[#CBD5E1]">
                         L'encaissement et la validation sont effectués par la Comptabilité.
                       </p>
                     )}
@@ -1010,7 +1096,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
               {role !== 'secretaire' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                       Scolarité annuelle (FCFA)
                     </label>
                     <input
@@ -1018,11 +1104,11 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                       min={0}
                       value={totalFeeDue}
                       onChange={(e) => setTotalFeeDue(Number(e.target.value))}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
+                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                       Montant déjà payé (FCFA)
                     </label>
                     <input
@@ -1030,7 +1116,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                       min={0}
                       value={totalFeePaid}
                       onChange={(e) => setTotalFeePaid(Number(e.target.value))}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white tabular-nums"
+                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
                     />
                   </div>
                 </div>
@@ -1038,36 +1124,69 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Parent / Tuteur
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                    {isPreschool ? 'Nom du parent *' : 'Parent / Tuteur'}
                   </label>
                   <input
                     type="text"
+                    required={isPreschool}
                     value={parentName}
                     onChange={(e) => setParentName(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                    placeholder={isPreschool ? 'Ex. Mme Grâce Mboungou' : undefined}
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Téléphone parent
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                    {isPreschool ? 'Téléphone du parent *' : 'Téléphone parent'}
                   </label>
                   <input
                     type="tel"
+                    required={isPreschool}
                     value={parentPhone}
                     onChange={(e) => setParentPhone(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+                    placeholder={isPreschool ? '+242 06 ...' : undefined}
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
                   />
                 </div>
               </div>
 
+              {isPreschool && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                      Allergies
+                    </label>
+                    <input
+                      type="text"
+                      value={allergies}
+                      onChange={(e) => setAllergies(e.target.value)}
+                      placeholder="Ex. Arachides, lait, aucune..."
+                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                      Personne autorisée à récupérer l'enfant
+                    </label>
+                    <input
+                      type="text"
+                      value={authorizedPickup}
+                      onChange={(e) => setAuthorizedPickup(e.target.value)}
+                      placeholder="Ex. Tante Mireille (+242 06 ...)"
+                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Photo de l'élève
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                  {isPreschool ? "Photo de l'enfant" : "Photo de l'élève"}
                 </label>
-                <label className="flex items-center gap-3 min-h-[46px] px-4 py-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-[#0A1931] dark:hover:border-[#D4AF37] cursor-pointer bg-slate-50 dark:bg-slate-800/80">
-                  <Upload className="w-4 h-4 text-[#0A1931] dark:text-[#D4AF37]" />
-                  <span className="text-xs text-slate-600 dark:text-slate-300">
+                <label className="flex items-center gap-3 min-h-[46px] px-4 py-2 rounded-xl border border-dashed border-[#D4AF37]/50 hover:border-[#FACC15] cursor-pointer bg-[#000000]">
+                  <Upload className="w-4 h-4 text-[#FFFFFF]" />
+                  <span className="text-xs text-[#CBD5E1]">
                     {photo ? 'Photo chargée (cliquez pour changer)' : 'Importer une photo'}
                   </span>
                   <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
@@ -1076,9 +1195,13 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
               <button
                 type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] cursor-pointer"
+                className="w-full min-h-[48px] rounded-xl bg-[#000000] text-[#FACC15] font-bold text-sm hover:bg-[#1A1A1A] cursor-pointer"
               >
-                {editingStudent ? 'Enregistrer les modifications' : "Ajouter l'élève"}
+                {editingStudent
+                  ? 'Enregistrer les modifications'
+                  : isPreschool
+                  ? "Ajouter l'enfant"
+                  : "Ajouter l'élève"}
               </button>
             </form>
           </div>
@@ -1088,22 +1211,22 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       {/* Modal Création / Modification Compte Étudiant (Secrétaire — Université / Institut uniquement) */}
       {accountTargetStudent && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#000000]/80 backdrop-blur-sm p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-            <div className="bg-[#0A1931] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37]/50 shadow-2xl overflow-hidden">
+            <div className="bg-[#000000] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
               <div>
-                <h3 className="text-lg font-bold text-white">Compte Étudiant</h3>
-                <p className="text-xs text-[#D4AF37]">
+                <h3 className="text-lg font-bold text-[#FFFFFF]">Compte Étudiant</h3>
+                <p className="text-xs text-[#FACC15]">
                   {accountTargetStudent.lastName.toUpperCase()} {accountTargetStudent.firstName}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAccountTargetStudent(null)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#CBD5E1] hover:text-[#FFFFFF] cursor-pointer"
                 aria-label="Fermer"
               >
                 <X className="w-5 h-5" />
@@ -1112,17 +1235,17 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
             <form onSubmit={handleSaveAccountSubmit} className="p-6 space-y-4">
               {accountError && (
-                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-medium">
+                <div className="p-3 rounded-xl bg-[#111111] border border-red-500/70 text-red-400 text-xs font-medium">
                   {accountError}
                 </div>
               )}
 
-              <p className="text-xs text-slate-600 dark:text-slate-300">
+              <p className="text-xs text-[#CBD5E1]">
                 Définissez l'identifiant et le mot de passe pour donner accès en lecture seule à son propre dossier.
               </p>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-sm font-semibold text-[#CBD5E1] mb-1.5">
                   Identifiant étudiant *
                 </label>
                 <input
@@ -1131,12 +1254,12 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                   value={accountIdentifier}
                   onChange={(e) => setAccountIdentifier(e.target.value)}
                   placeholder="Ex. ISBFT-2026-001"
-                  className="w-full min-h-[48px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base text-slate-900 dark:text-white font-mono"
+                  className="w-full min-h-[48px] px-4 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-base text-[#FFFFFF] font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-sm font-semibold text-[#CBD5E1] mb-1.5">
                   Mot de passe *
                 </label>
                 <input
@@ -1145,13 +1268,13 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                   value={accountPassword}
                   onChange={(e) => setAccountPassword(e.target.value)}
                   placeholder="Ex. etudiant2026"
-                  className="w-full min-h-[48px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base text-slate-900 dark:text-white"
+                  className="w-full min-h-[48px] px-4 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-base text-[#FFFFFF]"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full min-h-[52px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-base hover:bg-[#12284B] cursor-pointer"
+                className="w-full min-h-[52px] rounded-xl bg-[#000000] text-[#FACC15] font-bold text-base hover:bg-[#1A1A1A] cursor-pointer"
               >
                 Enregistrer le compte étudiant
               </button>

@@ -30,7 +30,11 @@ export const ContactModal: React.FC<ContactModalProps> = ({
     setSent(false);
     setError('');
     if (prefilledOffer) {
-      if (prefilledOffer.includes('Institut') || prefilledOffer.includes('Universités')) {
+      if (prefilledOffer.includes('Préscolaire')) {
+        setEstablishmentType('Préscolaire');
+      } else if (prefilledOffer.includes('Universités')) {
+        setEstablishmentType('Université');
+      } else if (prefilledOffer.includes('Institut')) {
         setEstablishmentType('Institut');
       } else {
         setEstablishmentType('École');
@@ -91,16 +95,16 @@ export const ContactModal: React.FC<ContactModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#000000]/80 backdrop-blur-sm p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full sm:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl">
-        <div className="sticky top-0 z-10 bg-[#0A1931] px-6 py-4 flex items-center justify-between gap-3 border-b-2 border-[#D4AF37]">
+      <div className="w-full sm:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37] shadow-2xl">
+        <div className="sticky top-0 z-10 bg-[#000000] px-6 py-4 flex items-center justify-between gap-3 border-b border-[#D4AF37]">
           <div className="flex items-start gap-2.5">
-            <Building2 className="w-5 h-5 text-[#D4AF37] shrink-0 mt-0.5" />
+            <Building2 className="w-5 h-5 text-[#FACC15] shrink-0 mt-0.5" />
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-white leading-snug">
+              <h2 className="text-sm sm:text-base font-bold text-[#FACC15] leading-snug">
                 Je suis directeur / responsable - Je veux UnivPro pour mon établissement
               </h2>
             </div>
@@ -108,7 +112,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
           <button
             type="button"
             onClick={handleClose}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#FACC15] hover:bg-[#111111] cursor-pointer shrink-0"
             aria-label="Fermer"
           >
             <X className="w-5 h-5" />
@@ -117,41 +121,41 @@ export const ContactModal: React.FC<ContactModalProps> = ({
 
         {sent ? (
           <div className="p-8 text-center space-y-4">
-            <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-950/70 flex items-center justify-center">
-              <CheckCircle2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
+            <div className="w-14 h-14 mx-auto rounded-full bg-[#000000] border border-[#D4AF37] flex items-center justify-center">
+              <CheckCircle2 className="w-8 h-8 text-[#FACC15]" />
             </div>
-            <h3 className="text-xl font-bold text-[#0A1931] dark:text-white">
+            <h3 className="text-xl font-bold text-[#FACC15]">
               Demande transmise à l'équipe UnivPro
             </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
-              Merci <span className="font-semibold text-[#0A1931] dark:text-[#D4AF37]">{directorName}</span>.
-              Votre demande pour <span className="font-semibold">{schoolName}</span> a bien été enregistrée.
-              Nous vous rappellerons rapidement au <span className="font-semibold">{phone}</span> pour l'installation et l'abonnement.
+            <p className="text-sm text-[#CBD5E1]">
+              Merci <span className="font-semibold text-[#FACC15]">{directorName}</span>.
+              Votre demande pour <span className="font-semibold text-[#FFFFFF]">{schoolName}</span> a bien été enregistrée.
+              Nous vous rappellerons rapidement au <span className="font-semibold text-[#FFFFFF]">{phone}</span> pour l'installation et l'abonnement.
             </p>
             <button
               type="button"
               onClick={handleClose}
-              className="w-full min-h-[46px] rounded-xl bg-[#0A1931] dark:bg-[#162C52] dark:border dark:border-[#D4AF37]/50 text-[#D4AF37] font-bold text-sm hover:bg-[#12284B] dark:hover:bg-[#1E3B6E] cursor-pointer"
+              className="w-full min-h-[46px] rounded-xl bg-[#FACC15] text-[#000000] font-bold text-sm hover:bg-[#EAB308] cursor-pointer"
             >
               Fermer
             </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
-            <div className="p-3.5 rounded-xl bg-[#0A1931]/5 dark:bg-[#162C52]/70 border border-[#D4AF37]/40 text-xs sm:text-sm text-[#0A1931] dark:text-slate-100 leading-relaxed font-medium">
+            <div className="p-3.5 rounded-xl bg-[#000000] border border-[#D4AF37]/60 text-xs sm:text-sm text-[#CBD5E1] leading-relaxed font-medium">
               UnivPro est réservé aux écoles, instituts, directeurs et responsables d'établissements.
               Remplissez ce formulaire, on vous rappelle pour l'installation et l'abonnement.
             </div>
 
             {error && (
-              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm">
+              <div className="p-3 rounded-xl bg-[#000000] border border-red-500/70 text-red-400 text-sm">
                 {error}
               </div>
             )}
 
             {prefilledOffer && (
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-[#D4AF37]/60 text-xs text-[#0A1931] dark:text-slate-100">
-                <div className="font-bold text-[#B59024] dark:text-[#D4AF37] mb-0.5">
+              <div className="p-3 rounded-xl bg-[#000000] border border-[#D4AF37] text-xs text-[#CBD5E1]">
+                <div className="font-bold text-[#FACC15] mb-0.5">
                   Offre sélectionnée :
                 </div>
                 <div>{prefilledOffer}</div>
@@ -160,7 +164,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Nom du responsable *
                 </label>
                 <input
@@ -169,12 +173,12 @@ export const ContactModal: React.FC<ContactModalProps> = ({
                   value={directorName}
                   onChange={(e) => setDirectorName(e.target.value)}
                   placeholder="Ex. M. Placide Makosso"
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Téléphone / WhatsApp *
                 </label>
                 <input
@@ -183,14 +187,14 @@ export const ContactModal: React.FC<ContactModalProps> = ({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+242 06 ..."
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Nom de votre école ou institut *
                 </label>
                 <input
@@ -199,12 +203,12 @@ export const ContactModal: React.FC<ContactModalProps> = ({
                   value={schoolName}
                   onChange={(e) => setSchoolName(e.target.value)}
                   placeholder="Ex. Complexe Scolaire Espoir"
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Ville *
                 </label>
                 <input
@@ -213,21 +217,22 @@ export const ContactModal: React.FC<ContactModalProps> = ({
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="Ex. Brazzaville, Pointe-Noire..."
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                   Type d'établissement *
                 </label>
                 <select
                   value={establishmentType}
                   onChange={(e) => setEstablishmentType(e.target.value as EstablishmentCategory)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] focus:outline-none focus:border-[#FACC15]"
                 >
+                  <option value="Préscolaire">Préscolaire</option>
                   <option value="École">École</option>
                   <option value="Institut">Institut</option>
                   <option value="Université">Université</option>
@@ -235,22 +240,33 @@ export const ContactModal: React.FC<ContactModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Nombre d'élèves / étudiants estimé *
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
+                  {establishmentType === 'Préscolaire'
+                    ? "Nombre d'enfants estimé *"
+                    : "Nombre d'élèves / étudiants estimé *"}
                 </label>
                 <input
                   type="text"
                   required
                   value={estimatedStudents}
                   onChange={(e) => setEstimatedStudents(e.target.value)}
-                  placeholder="Ex. 150 élèves"
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                  placeholder={
+                    establishmentType === 'Préscolaire' ? 'Ex. 45 enfants' : 'Ex. 150 élèves'
+                  }
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
                 />
               </div>
             </div>
 
+            {establishmentType === 'Préscolaire' && (
+              <div className="p-3 rounded-xl bg-[#000000] border border-[#D4AF37]/60 text-xs text-[#FACC15] font-medium">
+                Classes proposées automatiquement : <strong>Petite Section</strong>,{' '}
+                <strong>Moyenne Section</strong>, <strong>Grande Section</strong>.
+              </div>
+            )}
+
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                 Message
               </label>
               <textarea
@@ -258,13 +274,13 @@ export const ContactModal: React.FC<ContactModalProps> = ({
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Précisez vos besoins (installation, démonstration, effectif, calendrier...)"
-                className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white dark:placeholder-slate-400 focus:outline-none focus:border-[#0A1931] dark:focus:border-[#D4AF37]"
+                className="w-full p-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/60 focus:outline-none focus:border-[#FACC15]"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full min-h-[48px] rounded-xl bg-[#D4AF37] text-[#0A1931] font-bold text-sm hover:bg-[#E5C158] transition-colors cursor-pointer"
+              className="w-full min-h-[48px] rounded-xl bg-[#FACC15] text-[#000000] font-bold text-sm hover:bg-[#EAB308] transition-colors cursor-pointer"
             >
               Envoyer la demande commerciale
             </button>

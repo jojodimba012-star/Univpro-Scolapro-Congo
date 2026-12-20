@@ -40,9 +40,9 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
   if (!canAccess) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-2">
-        <Lock className="w-8 h-8 text-[#D4AF37] mx-auto" />
-        <p className="text-sm font-semibold text-[#0A1931] dark:text-white">
+      <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-8 text-center space-y-2">
+        <Lock className="w-8 h-8 text-[#FACC15] mx-auto" />
+        <p className="text-sm font-semibold text-[#FFFFFF]">
           Le suivi des présences est réservé au Recteur / Directeur et aux Étudiants.
         </p>
       </div>
@@ -56,31 +56,31 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     return (
       <div className="space-y-5">
         <div>
-          <h2 className="text-xl font-bold text-[#0A1931] dark:text-white">Mes Présences &amp; Absences</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Suivi officiel de votre assiduité</p>
+          <h2 className="text-xl font-bold text-[#FFFFFF]">Mes Présences &amp; Absences</h2>
+          <p className="text-xs text-[#CBD5E1]">Suivi officiel de votre assiduité</p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 divide-y divide-[#D4AF37]/25">
           {myRecords.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="p-8 text-center text-sm text-[#CBD5E1]">
               Aucune absence ou séance enregistrée.
             </div>
           ) : (
             myRecords.map((rec) => (
               <div key={rec.id} className="p-4 flex items-center justify-between">
                 <div>
-                  <div className="font-semibold text-sm text-[#0A1931] dark:text-white tabular-nums">
+                  <div className="font-semibold text-sm text-[#FFFFFF] tabular-nums">
                     {formatDateFR(rec.date)}
                   </div>
-                  {rec.note && <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{rec.note}</div>}
+                  {rec.note && <div className="text-xs text-[#CBD5E1] mt-0.5">{rec.note}</div>}
                 </div>
                 <span
                   className={`text-xs font-bold ${
                     rec.status === 'Présent'
-                      ? 'text-emerald-700 dark:text-emerald-400'
+                      ? 'text-emerald-400'
                       : rec.status === 'Absent'
-                      ? 'text-red-700 dark:text-red-400'
-                      : 'text-amber-700 dark:text-amber-400'
+                      ? 'text-red-400'
+                      : 'text-[#FACC15]'
                   }`}
                 >
                   {rec.status}
@@ -97,8 +97,8 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#0A1931] dark:text-white">Présences &amp; Absences</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Appel journalier par classe et historique</p>
+          <h2 className="text-xl font-bold text-[#FFFFFF]">Présences &amp; Absences</h2>
+          <p className="text-xs text-[#CBD5E1]">Appel journalier par classe et historique</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -106,12 +106,12 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white"
+            className="min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
           />
           <select
             value={activeClass?.id ?? ''}
             onChange={(e) => setSelectedClassId(e.target.value)}
-            className="min-h-[42px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white"
+            className="min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
           >
             {scopedClasses.map((c) => (
               <option key={c.id} value={c.id}>
@@ -122,9 +122,9 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+      <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 divide-y divide-[#D4AF37]/25">
         {classStudents.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+          <div className="p-8 text-center text-sm text-[#CBD5E1]">
             Aucun élève inscrit dans cette classe.
           </div>
         ) : (
@@ -140,10 +140,10 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                 className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div>
-                  <div className="font-semibold text-sm text-[#0A1931] dark:text-white">
+                  <div className="font-semibold text-sm text-[#FFFFFF]">
                     {st.lastName} {st.firstName}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">{st.matricule}</div>
+                  <div className="text-xs text-[#CBD5E1] font-mono">{st.matricule}</div>
                 </div>
 
                 <div className="grid grid-cols-4 gap-1.5 sm:flex sm:items-center">
@@ -181,9 +181,9 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                               : status === 'Absent'
                               ? 'bg-red-700 text-white border-red-700'
                               : status === 'Retard'
-                              ? 'bg-amber-600 text-white border-amber-600'
-                              : 'bg-[#0A1931] dark:bg-[#162C52] text-[#D4AF37] border-[#0A1931] dark:border-[#D4AF37]'
-                            : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                              ? 'bg-amber-600 text-white border-[#D4AF37]'
+                              : 'bg-[#000000] text-[#FACC15] border-[#D4AF37]/50'
+                            : 'bg-[#000000] text-[#CBD5E1] border-[#D4AF37]/50 hover:border-[#FACC15]'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5 shrink-0" />

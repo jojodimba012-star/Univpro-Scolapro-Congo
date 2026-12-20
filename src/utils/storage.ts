@@ -51,6 +51,8 @@ export function loadDatabase(): AppDatabase {
         installFeeAmount:
           typeof sub.installFeeAmount === 'number'
             ? sub.installFeeAmount
+            : sub.establishmentType === 'Préscolaire'
+            ? 25000
             : sub.establishmentType === 'Institut'
             ? 150000
             : 100000,
@@ -238,6 +240,33 @@ export function getTeacherClassIds(
     .filter((sl) => sl.schoolId === schoolId && sl.teacherId === teacherId)
     .map((sl) => sl.classId);
   return Array.from(new Set([...subClasses, ...slotClasses]));
+}
+
+export const PRESCHOOL_CLASSES = [
+  'Petite Section',
+  'Moyenne Section',
+  'Grande Section',
+] as const;
+
+export const PRESCHOOL_SUBJECTS = [
+  'Éveil',
+  'Chant',
+  'Dessin',
+  'Jeux',
+  'Langage',
+  'Motricité',
+] as const;
+
+export function isPreschoolSchool(school: Pick<School, 'type' | 'name'>): boolean {
+  const haystack = `${school.type} ${school.name}`.toLowerCase();
+  return (
+    haystack.includes('préscolaire') ||
+    haystack.includes('prescolaire') ||
+    haystack.includes('maternelle') ||
+    haystack.includes('crèche') ||
+    haystack.includes('creche') ||
+    haystack.includes('jardin d')
+  );
 }
 
 export function isUniversitySchool(school: Pick<School, 'type' | 'name'>): boolean {
