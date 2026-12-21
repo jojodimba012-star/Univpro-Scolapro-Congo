@@ -22,12 +22,220 @@ export function loadDatabase(): AppDatabase {
       return INITIAL_DATABASE;
     }
     const parsed = JSON.parse(raw) as AppDatabase;
-    // Garanti que les 3 établissements initiaux restent présents
+    // Garanti que les établissements initiaux restent présents
     if (!parsed.schools || parsed.schools.length < 3) {
       return INITIAL_DATABASE;
     }
+
+    const seedMotomoto = INITIAL_DATABASE.schools.find((s) => s.id === 'motomoto')!;
+    const seedPreschool = INITIAL_DATABASE.schools.find((s) => s.id === 'lespetitsanges')!;
+
+    // 1. Restauration d'École Primaire Moto Moto si écrasée par un ancien build + ajout de lespetitsanges
+    let schools: School[] = (parsed.schools ?? []).map((sch) => {
+      if (sch.id === 'motomoto' && isPreschoolSchool(sch)) {
+        return seedMotomoto;
+      }
+      return sch;
+    });
+    if (!schools.some((s) => s.id === 'lespetitsanges')) {
+      schools = [...schools, seedPreschool];
+    }
+
+    const preschoolSchoolIds = new Set(
+      schools.filter((s) => isPreschoolSchool(s)).map((s) => s.id)
+    );
+
+    // 2. Classes : restaure CM2 A / CE2 B / CP1 A pour motomoto et interdit toute classe Primaire dans Préscolaire
+    const seedMotoClasses = INITIAL_DATABASE.classes.filter((c) => c.schoolId === 'motomoto');
+    const seedPreClasses = INITIAL_DATABASE.classes.filter((c) => c.schoolId === 'lespetitsanges');
+
+    let classes: SchoolClass[] = (parsed.classes ?? []).map((cls) => {
+      if (cls.schoolId === 'motomoto') {
+        const lower = cls.name.toLowerCase();
+        if (lower.includes('section') || cls.level.toLowerCase().includes('préscolaire')) {
+          return seedMotoClasses.find((sc) => sc.id === cls.id) ?? cls;
+        }
+      }
+      return cls;
+    });
+    // Supprime toute classe non-préscolaire (CM2, CE2, CP1, etc.) présente par erreur dans un établissement préscolaire
+    classes = classes.filter((cls) => {
+      if (preschoolSchoolIds.has(cls.schoolId)) {
+        return isValidPreschoolClassName(cls.name);
+      }
+      // Et empêche une classe de type "Petite/Moyenne/Grande Section" d'apparaître dans motomoto
+      if (cls.schoolId === 'motomoto' && isValidPreschoolClassName(cls.name)) {
+        return false;
+      }
+      return true;
+    });
+    // Garantit les 3 sections exactement pour lespetitsanges
+    seedPreClasses.forEach((sc) => {
+      if (!classes.some((c) => c.id === sc.id)) {
+        classes.push(sc);
+      }
+    });
+    seedMotoClasses.forEach((sc) => {
+      if (!classes.some((c) => c.id === sc.id)) {
+        classes.push(sc);
+      }
+    });
+
+    // 3. Enseignants : garantit Mme MBOKO pour lespetitsanges
+    const seedPreTeachers = INITIAL_DATABASE.teachers.filter((t) => t.schoolId === 'lespetitsanges');
+    const teachers = [...(parsed.teachers ?? [])];
+    seedPreTeachers.forEach((st) => {
+      if (!teachers.some((t) => t.id === st.id)) {
+        teachers.push(st);
+      }
+    });
+
+    // 4. Matières / Activités : garantit les activités d'éveil pour lespetitsanges et supprime les matières Primaire de lespetitsanges
+    const seedPreSubjects = INITIAL_DATABASE.subjects.filter((s) => s.schoolId === 'lespetitsanges');
+    const validPreClassIds = new Set(
+      classes.filter((c) => preschoolSchoolIds.has(c.schoolId)).map((c) => c.id)
+    );
+    const subjects = (parsed.subjects ?? []).filter((sub) => {
+      if (preschoolSchoolIds.has(sub.schoolId)) {
+        return validPreClassIds.has(sub.classId);
+      }
+      return true;
+    });
+    seedPreSubjects.forEach((ss) => {
+      if (!subjects.some((s) => s.id === ss.id)) {
+        subjects.push(ss);
+      }
+    });
+
+    // 5. Élèves / Enfants : restaure s-moto-1 si écrasé en PRE-2026-001, garantit s-pre-1 dans lespetitsanges uniquement
+    const seedMotoStudent1 = INITIAL_DATABASE.students.find((s) => s.id === 's-moto-1')!;
+    const seedPreStudent1 = INITIAL_DATABASE.students.find((s) => s.id === 's-pre-1')!;
+    let students: Student[] = (parsed.students ?? [])
+      .map((st) => {
+        if (st.id === 's-moto-1' && st.matricule.startsWith('PRE-')) {
+          return seedMotoStudent1;
+        }
+        return st;
+      })
+      .filter((st) => {
+        // Un enfant préscolaire (PRE-*) ne doit jamais apparaître dans un établissement non-préscolaire
+        if (!preschoolSchoolIds.has(st.schoolId) && (st.id.startsWith('s-pre-') || st.matricule.startsWith('PRE-'))) {
+          return false;
+        }
+        // Un élève de Primaire (EMM-*) ne doit jamais apparaître dans un établissement préscolaire
+        if (preschoolSchoolIds.has(st.schoolId) && st.matricule.startsWith('EMM-')) {
+          return false;
+        }
+        return true;
+      });
+    // Garantit que tout enfant de lespetitsanges est rattaché à une section valide (Petite/Moyenne/Grande)
+    students = students.map((st) => {
+      if (st.schoolId === 'lespetitsanges' && !validPreClassIds.has(st.classId)) {
+        return {...st, classId: 'c-pre-ms'};
+      }
+      return st;
+    });
+    if (!students.some((s) => s.id === 's-pre-1')) {
+      students.push(seedPreStudent1);
+    }
+
+    // 6. Comptes utilisateurs : restaure motomoto si écrasé en @petitsanges.cg, retire u-moto-parent de motomoto, injecte u-pre-*
+    const seedMotoUsers = INITIAL_DATABASE.users.filter((u) => u.schoolId === 'motomoto');
+    const seedPreUsers = INITIAL_DATABASE.users.filter((u) => u.schoolId === 'lespetitsanges');
+    const users = (parsed.users ?? [])
+      .filter((u) => u.id !== 'u-moto-parent')
+      .map((u) => {
+        if (u.id === 'u-sa' && u.role === 'super_admin') {
+          return {...u, fullName: 'Pasteur Josué (Super Admin)'};
+        }
+        if (u.schoolId === 'motomoto' && u.identifier.toLowerCase().includes('petitsanges')) {
+          return seedMotoUsers.find((su) => su.id === u.id) ?? u;
+        }
+        if (u.role === 'parent') {
+          return {
+            ...u,
+            schoolId: 'lespetitsanges',
+            linkedStudentId: 's-pre-1',
+          };
+        }
+        return u;
+      });
+    seedPreUsers.forEach((su) => {
+      if (!users.some((u) => u.id === su.id || (su.role === 'parent' && u.role === 'parent'))) {
+        users.push(su);
+      }
+    });
+
+    // 7. Transactions : garantit les paiements préscolaires pour s-pre-1
+    const seedPreTx = INITIAL_DATABASE.transactions.filter((tr) => tr.schoolId === 'lespetitsanges');
+    const transactions = [...(parsed.transactions ?? [])];
+    seedPreTx.forEach((stx) => {
+      if (!transactions.some((tr) => tr.id === stx.id)) {
+        transactions.push(stx);
+      }
+    });
+
+    // 8. Présences : garantit la présence de s-pre-1 dans Moyenne Section
+    const seedPreAtt = INITIAL_DATABASE.attendance.filter((a) => a.schoolId === 'lespetitsanges');
+    const attendance = [...(parsed.attendance ?? [])];
+    seedPreAtt.forEach((sa) => {
+      if (!attendance.some((a) => a.id === sa.id)) {
+        attendance.push(sa);
+      }
+    });
+
+    // 9. Abonnements : garantit sub-lespetitsanges
+    const seedPreSub = (INITIAL_DATABASE.subscriptions ?? []).find(
+      (sub) => sub.schoolId === 'lespetitsanges'
+    );
+    const subscriptions = (
+      parsed.subscriptions && parsed.subscriptions.length > 0
+        ? [...parsed.subscriptions]
+        : [...(INITIAL_DATABASE.subscriptions ?? [])]
+    ).map((sub) => ({
+      ...sub,
+      installFeeAmount:
+        typeof sub.installFeeAmount === 'number'
+          ? sub.installFeeAmount
+          : sub.establishmentType === 'Préscolaire'
+          ? 25000
+          : sub.establishmentType === 'Institut'
+          ? 150000
+          : 100000,
+    }));
+    if (seedPreSub && !subscriptions.some((sub) => sub.schoolId === 'lespetitsanges')) {
+      subscriptions.push({
+        ...seedPreSub,
+        installFeeAmount: 25000,
+      });
+    }
+
+    // 10. Notes / Emploi du temps : retire toute note ou créneau Primaire (CM2) qui serait lié à lespetitsanges
+    const grades = (parsed.grades ?? []).filter((g) => {
+      if (preschoolSchoolIds.has(g.schoolId)) {
+        return validPreClassIds.has(g.classId);
+      }
+      return true;
+    });
+    const scheduleSlots = (parsed.scheduleSlots ?? []).filter((sl) => {
+      if (preschoolSchoolIds.has(sl.schoolId)) {
+        return validPreClassIds.has(sl.classId) && !sl.room.toLowerCase().includes('cm2');
+      }
+      return true;
+    });
+
     return {
       ...parsed,
+      schools,
+      classes,
+      teachers,
+      subjects,
+      students,
+      users,
+      transactions,
+      attendance,
+      grades,
+      scheduleSlots,
       applications: (parsed.applications ?? []).map((app) => ({
         ...app,
         status: app.status === 'Approuvée' ? 'Validée' : app.status,
@@ -43,33 +251,7 @@ export function loadDatabase(): AppDatabase {
           status: req.status ?? 'Nouvelle',
         };
       }),
-      subscriptions: (parsed.subscriptions && parsed.subscriptions.length > 0
-        ? parsed.subscriptions
-        : INITIAL_DATABASE.subscriptions ?? []
-      ).map((sub) => ({
-        ...sub,
-        installFeeAmount:
-          typeof sub.installFeeAmount === 'number'
-            ? sub.installFeeAmount
-            : sub.establishmentType === 'Préscolaire'
-            ? 25000
-            : sub.establishmentType === 'Institut'
-            ? 150000
-            : 100000,
-      })),
-      users: (() => {
-        const mapped = (parsed.users ?? []).map((u) =>
-          u.id === 'u-sa' && u.role === 'super_admin'
-            ? {...u, fullName: 'Pasteur Josué (Super Admin)'}
-            : u
-        );
-        const hasParent = mapped.some((u) => u.role === 'parent');
-        if (!hasParent) {
-          const seedParent = INITIAL_DATABASE.users.find((u) => u.role === 'parent');
-          if (seedParent) mapped.push(seedParent);
-        }
-        return mapped;
-      })(),
+      subscriptions,
     };
   } catch {
     return INITIAL_DATABASE;
@@ -255,6 +437,15 @@ export const PRESCHOOL_CLASSES = [
   'Moyenne Section',
   'Grande Section',
 ] as const;
+
+export function isValidPreschoolClassName(name: string): boolean {
+  const n = name.trim().toLowerCase();
+  return (
+    n.includes('petite section') ||
+    n.includes('moyenne section') ||
+    n.includes('grande section')
+  );
+}
 
 export const PRESCHOOL_SUBJECTS = [
   'Éveil',

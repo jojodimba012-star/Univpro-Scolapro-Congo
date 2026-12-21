@@ -1,4 +1,4 @@
-import React, {useMemo} from 'react';
+import React, {useMemo, useRef, useState} from 'react';
 import {
   Baby,
   BookOpen,
@@ -14,16 +14,18 @@ import {
   UserCheck,
   Users,
   Wallet,
-  XCircle,
 } from 'lucide-react';
 import {formatDateFR, formatFCFA, generateReceiptPDF} from '../../utils/pdfGenerator';
 import type {AppDatabase, DashboardTab, School, Transaction, UserAccount} from '../../types';
+
+export type ParentPreschoolSection = 'child' | 'grades' | 'payments' | 'all';
 
 interface ParentPreschoolDashboardProps {
   db: AppDatabase;
   currentUser: UserAccount;
   activeSchool: School;
   onNavigateTab: (tab: DashboardTab) => void;
+  activeSection?: ParentPreschoolSection;
 }
 
 interface PreschoolEvalItem {
@@ -85,7 +87,11 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
   currentUser,
   activeSchool,
   onNavigateTab,
+  activeSection = 'all',
 }) => {
+  const receiptsRef = useRef<HTMLDivElement>(null);
+  const [canteenNotice, setCanteenNotice] = useState(false);
+
   const child = currentUser.linkedStudentId
     ? db.students.find((s) => s.id === currentUser.linkedStudentId)
     : undefined;
@@ -99,7 +105,7 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
     : undefined;
 
   const teacherName = useMemo(() => {
-    if (!child) return 'Mme Mboko';
+    if (!child) return 'Mme MBOKO';
     const classSubjectTeacherId = db.subjects.find(
       (sub) => sub.classId === child.classId && sub.teacherId
     )?.teacherId;
@@ -109,7 +115,7 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
     }
     const schoolTeacher = db.teachers.find((t) => t.schoolId === childSchool.id);
     if (schoolTeacher) return schoolTeacher.fullName;
-    return 'Mme Mboko';
+    return 'Mme MBOKO';
   }, [child, childSchool, db.subjects, db.teachers]);
 
   const paymentHistory = useMemo(() => {
@@ -227,18 +233,40 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
 
   const childFirstName = child?.firstName ?? 'Junior';
   const childLastName = child?.lastName ?? 'KONGO';
+  const childMatricule = child?.matricule ?? 'PRE-2026-001';
+  const childBirthDate = child?.birthDate ?? '2021-05-14';
   const childAge = '4 ans';
-  const sectionName = 'Moyenne Section A';
-  const teacherNameClean = 'Mme MBOKO';
+  const sectionName = childClass?.name ?? 'Moyenne Section';
+  const teacherNameClean = teacherName || 'Mme MBOKO';
+
+  const showChild = activeSection === 'all' || activeSection === 'child';
+  const showGrades = activeSection === 'all' || activeSection === 'grades';
+  const showPayments = activeSection === 'all' || activeSection === 'payments';
+
+  const handlePayCanteenClick = () => {
+    setCanteenNotice(true);
+    if (activeSection === 'all') {
+      onNavigateTab('finances');
+    }
+  };
+
+  const handleViewReceiptsClick = () => {
+    if (activeSection === 'all') {
+      onNavigateTab('finances');
+      return;
+    }
+    receiptsRef.current?.scrollIntoView({behavior: 'smooth', block: 'start'});
+  };
 
   return (
     <div className="space-y-6">
-      {/* 1. EN HAUT — CARTE DE MON ENFANT */}
+      {/* 1. MON ENFANT — CARTE PRÉSCOLAIRE */}
+      {showChild && (
       <section className="bg-[#111111] rounded-2xl border border-[#D4AF37] overflow-hidden">
         <div className="bg-[#000000] px-5 py-4 border-b border-[#D4AF37]/60 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#FACC15]">
             <Baby className="w-4 h-4 shrink-0" />
-            <span>Tableau de bord Parent · Préscolaire</span>
+            <span>Mon Enfant · Préscolaire ({childSchool.shortName})</span>
           </div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border bg-emerald-500/15 border-emerald-500/70 text-emerald-400">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
@@ -276,18 +304,24 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
               <div className="rounded-xl bg-[#000000] border border-[#D4AF37]/40 px-3.5 py-2.5">
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-[#CBD5E1]">
                   Section
                 </div>
-                <div className="font-bold text-[#FFFFFF] mt-0.5">Moyenne Section</div>
+                <div className="font-bold text-[#FFFFFF] mt-0.5">{sectionName}</div>
               </div>
               <div className="rounded-xl bg-[#000000] border border-[#D4AF37]/40 px-3.5 py-2.5">
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-[#CBD5E1]">
-                  Classe
+                  Matricule
                 </div>
-                <div className="font-bold text-[#FFFFFF] mt-0.5">{sectionName}</div>
+                <div className="font-bold font-mono text-[#FACC15] mt-0.5">{childMatricule}</div>
+              </div>
+              <div className="rounded-xl bg-[#000000] border border-[#D4AF37]/40 px-3.5 py-2.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-[#CBD5E1]">
+                  Date de naissance
+                </div>
+                <div className="font-bold text-[#FFFFFF] mt-0.5 tabular-nums">{childBirthDate}</div>
               </div>
               <div className="rounded-xl bg-[#000000] border border-[#D4AF37]/40 px-3.5 py-2.5">
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-[#CBD5E1]">
@@ -301,8 +335,10 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
           </div>
         </div>
       </section>
+      )}
 
       {/* 2. SUIVI & NOTES - PRÉSCOLAIRE (Sans notes sur 20) */}
+      {showGrades && (
       <section className="bg-[#111111] rounded-2xl border border-[#D4AF37]/60 overflow-hidden">
         <div className="px-5 py-4 border-b border-[#D4AF37]/40 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -362,8 +398,10 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
           </table>
         </div>
       </section>
+      )}
 
       {/* 3. PAIEMENTS - PRÉSCOLAIRE (Inscription, Cantine, Garderie, Scolarité Moyenne Section) */}
+      {showPayments && (
       <section className="bg-[#111111] rounded-2xl border border-[#D4AF37]/60 p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -373,7 +411,7 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
                 Paiements — Préscolaire
               </h3>
               <p className="text-xs text-[#CBD5E1]">
-                Détail des frais de scolarité et annexes (Moyenne Section)
+                {childLastName.toUpperCase()} {childFirstName} · {sectionName} · {childMatricule}
               </p>
             </div>
           </div>
@@ -381,7 +419,7 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={() => onNavigateTab('finances')}
+              onClick={handlePayCanteenClick}
               className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#000000] font-bold text-sm transition-colors cursor-pointer"
             >
               <Wallet className="w-4 h-4 shrink-0" />
@@ -389,7 +427,7 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
             </button>
             <button
               type="button"
-              onClick={() => onNavigateTab('finances')}
+              onClick={handleViewReceiptsClick}
               className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-transparent border border-[#D4AF37] text-[#FACC15] hover:bg-[#000000] font-bold text-sm transition-colors cursor-pointer"
             >
               <Receipt className="w-4 h-4 shrink-0" />
@@ -397,6 +435,16 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
             </button>
           </div>
         </div>
+
+        {canteenNotice && (
+          <div className="rounded-xl bg-[#000000] border border-[#FACC15] px-4 py-3 text-sm text-[#FFFFFF]">
+            Pour régler la <strong className="text-[#FACC15]">Cantine (15 000 FCFA)</strong> de{' '}
+            <strong>{childLastName.toUpperCase()} {childFirstName}</strong> ({sectionName}), veuillez
+            vous rapprocher de la comptabilité de{' '}
+            <strong>{childSchool.shortName}</strong> ({childSchool.phone}) en mentionnant le
+            matricule <strong className="font-mono text-[#FACC15]">{childMatricule}</strong>.
+          </div>
+        )}
 
         {/* 4 postes demandés pour le préscolaire */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -459,7 +507,7 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
           </div>
         </div>
 
-        <div className="space-y-2.5 pt-2">
+        <div ref={receiptsRef} className="space-y-2.5 pt-2">
           <h4 className="text-sm font-bold text-[#FFFFFF] flex items-center gap-2">
             <FileText className="w-4 h-4 text-[#FACC15]" />
             <span>Historique des reçus officiels</span>
@@ -502,8 +550,10 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
           )}
         </div>
       </section>
+      )}
 
-      {/* 4. PRÉSENCE + 5. MESSAGES DE L'ÉCOLE */}
+      {/* 4. PRÉSENCE + 5. MESSAGES DE L'ÉCOLE (affichés dans Mon Enfant) */}
+      {showChild && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* 4. PRÉSENCE */}
         <section className="lg:col-span-7 bg-[#111111] rounded-2xl border border-[#D4AF37]/60 p-5 sm:p-6 space-y-4">
@@ -637,6 +687,7 @@ export const ParentPreschoolDashboard: React.FC<ParentPreschoolDashboardProps> =
           </div>
         </section>
       </div>
+      )}
     </div>
   );
 };

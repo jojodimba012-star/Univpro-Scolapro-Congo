@@ -9,6 +9,7 @@ import {
   getTeacherClassIds,
   isPreschoolSchool,
   isStudentValidatedForClassList,
+  isValidPreschoolClassName,
 } from '../../utils/storage';
 
 interface ClassesSubjectsViewProps {
@@ -43,21 +44,27 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
       ? getTeacherClassIds(linkedTeacherId, activeSchool.id, db.subjects, db.scheduleSlots)
       : [];
 
+  const isPreschool = isPreschoolSchool(activeSchool);
+
   const classes = db.classes.filter((c) => {
     const matchesSchool = isSuperAdminAllMode ? true : c.schoolId === activeSchool.id;
-    return role === 'enseignant' ? matchesSchool && teacherClassIds.includes(c.id) : matchesSchool;
+    if (!matchesSchool) return false;
+    if (!isSuperAdminAllMode) {
+      if (isPreschool && !isValidPreschoolClassName(c.name)) return false;
+      if (!isPreschool && isValidPreschoolClassName(c.name)) return false;
+    }
+    return role === 'enseignant' ? teacherClassIds.includes(c.id) : true;
   });
+  const allowedClassIds = new Set(classes.map((c) => c.id));
   const subjects = db.subjects.filter((s) => {
     const matchesSchool = isSuperAdminAllMode ? true : s.schoolId === activeSchool.id;
-    return role === 'enseignant'
-      ? matchesSchool && s.teacherId === linkedTeacherId
-      : matchesSchool;
+    if (!matchesSchool) return false;
+    if (!isSuperAdminAllMode && isPreschool && !allowedClassIds.has(s.classId)) return false;
+    return role === 'enseignant' ? s.teacherId === linkedTeacherId : true;
   });
   const teachers = db.teachers.filter((t) =>
     isSuperAdminAllMode ? true : t.schoolId === activeSchool.id
   );
-
-  const isPreschool = isPreschoolSchool(activeSchool);
 
   // Class form
   const [cName, setCName] = useState('');

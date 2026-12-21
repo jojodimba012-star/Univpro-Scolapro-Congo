@@ -64,6 +64,7 @@ import {ClassesSubjectsView} from './modules/ClassesSubjectsView';
 import {DashboardView} from './modules/DashboardView';
 import {FinancesView, type FinancesMode} from './modules/FinancesView';
 import {GradesBulletinsView} from './modules/GradesBulletinsView';
+import {ParentPreschoolDashboard} from './modules/ParentPreschoolDashboard';
 import {ScheduleView} from './modules/ScheduleView';
 import {StudentsView} from './modules/StudentsView';
 import {SubscriptionsView} from './modules/SubscriptionsView';
@@ -189,12 +190,9 @@ function getRoleNavItems(role: UserRole, isPreschool = false): NavItemConfig[] {
 
     case 'parent':
       return [
-        {id: 'dashboard', label: 'Tableau', icon: LayoutDashboard},
         {id: 'students', label: 'Mon Enfant', icon: GraduationCap},
         {id: 'grades', label: 'Suivi & Notes', icon: BookOpen},
         {id: 'finances', label: 'Paiements', icon: Wallet},
-        {id: 'schedule', label: 'Emploi du temps', icon: Calendar},
-        {id: 'attendance', label: 'Présences', icon: ClipboardCheck},
       ];
   }
 }
@@ -218,7 +216,7 @@ function getMobilePrimaryTabs(role: UserRole): DashboardTab[] {
     case 'etudiant':
       return ['dashboard', 'students', 'grades', 'finances'];
     case 'parent':
-      return ['dashboard', 'students', 'grades', 'finances'];
+      return ['students', 'grades', 'finances'];
   }
 }
 
@@ -270,6 +268,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
   const [activeTab, setActiveTab] = useState<DashboardTab>(() => {
     if (role === 'super_admin') return 'subscriptions';
+    if (role === 'parent') {
+      return allowedNavItems.some((item) => item.id === initialTab) ? initialTab : 'students';
+    }
     return allowedNavItems.some((item) => item.id === initialTab) ? initialTab : 'dashboard';
   });
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -383,6 +384,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       ? 'subscriptions'
       : allowedNavItems.some((item) => item.id === activeTab)
       ? activeTab
+      : role === 'parent'
+      ? 'students'
       : 'dashboard';
 
   const primaryIds = getMobilePrimaryTabs(role);
@@ -390,12 +393,14 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     .map((id) => allowedNavItems.find((item) => item.id === id))
     .filter((item): item is NavItemConfig => Boolean(item));
 
-  const mobileGridClass =
-    mobileBarItems.length === 1
-      ? 'grid-cols-2'
-      : mobileBarItems.length === 3
-      ? 'grid-cols-4'
-      : 'grid-cols-5';
+  const hideMobileMoreButton = role === 'parent';
+  const mobileGridClass = hideMobileMoreButton
+    ? 'grid-cols-3'
+    : mobileBarItems.length === 1
+    ? 'grid-cols-2'
+    : mobileBarItems.length === 3
+    ? 'grid-cols-4'
+    : 'grid-cols-5';
 
   const navigateTo = (tab: DashboardTab) => {
     if (role === 'super_admin') {
@@ -599,7 +604,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                 </div>
               )}
 
-              {effectiveTab === 'dashboard' && (
+              {effectiveTab === 'dashboard' && role !== 'parent' && (
                 <DashboardView
                   db={db}
                   currentUser={currentUser}
@@ -610,21 +615,30 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                 />
               )}
 
-              {effectiveTab === 'students' && (
-                <StudentsView
-                  db={db}
-                  activeSchool={activeSchool}
-                  isSuperAdminAllMode={false}
-                  role={role}
-                  linkedStudentId={currentUser.linkedStudentId}
-                  linkedTeacherId={currentUser.linkedTeacherId}
-                  isReadOnly={isSchoolBlockedReadOnly}
-                  onSaveStudent={onSaveStudent}
-                  onDeleteStudent={onDeleteStudent}
-                  onSaveStudentAccount={onSaveStudentAccount}
-                  onToggleBlockStudentAccount={onToggleBlockStudentAccount}
-                />
-              )}
+              {effectiveTab === 'students' &&
+                (role === 'parent' ? (
+                  <ParentPreschoolDashboard
+                    db={db}
+                    currentUser={currentUser}
+                    activeSchool={activeSchool}
+                    onNavigateTab={navigateTo}
+                    activeSection="child"
+                  />
+                ) : (
+                  <StudentsView
+                    db={db}
+                    activeSchool={activeSchool}
+                    isSuperAdminAllMode={false}
+                    role={role}
+                    linkedStudentId={currentUser.linkedStudentId}
+                    linkedTeacherId={currentUser.linkedTeacherId}
+                    isReadOnly={isSchoolBlockedReadOnly}
+                    onSaveStudent={onSaveStudent}
+                    onDeleteStudent={onDeleteStudent}
+                    onSaveStudentAccount={onSaveStudentAccount}
+                    onToggleBlockStudentAccount={onToggleBlockStudentAccount}
+                  />
+                ))}
 
               {effectiveTab === 'teachers' && (
                 <TeachersView
@@ -655,32 +669,50 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               {(effectiveTab === 'finances' ||
                 effectiveTab === 'payments' ||
                 effectiveTab === 'receipts' ||
-                effectiveTab === 'expenses') && (
-                <FinancesView
-                  db={db}
-                  activeSchool={activeSchool}
-                  isSuperAdminAllMode={false}
-                  role={role}
-                  linkedStudentId={currentUser.linkedStudentId}
-                  initialMode={financeMode}
-                  isReadOnly={isSchoolBlockedReadOnly}
-                  onAddTransaction={onAddTransaction}
-                  onCollectRegistrationFee={onCollectRegistrationFee}
-                />
-              )}
+                effectiveTab === 'expenses') &&
+                (role === 'parent' ? (
+                  <ParentPreschoolDashboard
+                    db={db}
+                    currentUser={currentUser}
+                    activeSchool={activeSchool}
+                    onNavigateTab={navigateTo}
+                    activeSection="payments"
+                  />
+                ) : (
+                  <FinancesView
+                    db={db}
+                    activeSchool={activeSchool}
+                    isSuperAdminAllMode={false}
+                    role={role}
+                    linkedStudentId={currentUser.linkedStudentId}
+                    initialMode={financeMode}
+                    isReadOnly={isSchoolBlockedReadOnly}
+                    onAddTransaction={onAddTransaction}
+                    onCollectRegistrationFee={onCollectRegistrationFee}
+                  />
+                ))}
 
-              {effectiveTab === 'grades' && (
-                <GradesBulletinsView
-                  db={db}
-                  activeSchool={activeSchool}
-                  isSuperAdminAllMode={false}
-                  role={role}
-                  linkedStudentId={currentUser.linkedStudentId}
-                  linkedTeacherId={currentUser.linkedTeacherId}
-                  isReadOnly={isSchoolBlockedReadOnly}
-                  onSaveGrade={onSaveGrade}
-                />
-              )}
+              {effectiveTab === 'grades' &&
+                (role === 'parent' ? (
+                  <ParentPreschoolDashboard
+                    db={db}
+                    currentUser={currentUser}
+                    activeSchool={activeSchool}
+                    onNavigateTab={navigateTo}
+                    activeSection="grades"
+                  />
+                ) : (
+                  <GradesBulletinsView
+                    db={db}
+                    activeSchool={activeSchool}
+                    isSuperAdminAllMode={false}
+                    role={role}
+                    linkedStudentId={currentUser.linkedStudentId}
+                    linkedTeacherId={currentUser.linkedTeacherId}
+                    isReadOnly={isSchoolBlockedReadOnly}
+                    onSaveGrade={onSaveGrade}
+                  />
+                ))}
 
               {effectiveTab === 'schedule' && (
                 <ScheduleView
@@ -779,16 +811,18 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             );
           })}
 
-          <button
-            type="button"
-            onClick={() => setIsMoreOpen(true)}
-            className={`flex flex-col items-center justify-center min-h-[50px] min-w-0 px-1 transition-colors cursor-pointer ${
-              isMoreOpen ? 'text-[#FACC15]' : 'text-[#CBD5E1]'
-            }`}
-          >
-            <Menu className="w-5 h-5 shrink-0" />
-            <span className="text-[12px] font-semibold mt-1">Plus</span>
-          </button>
+          {!hideMobileMoreButton && (
+            <button
+              type="button"
+              onClick={() => setIsMoreOpen(true)}
+              className={`flex flex-col items-center justify-center min-h-[50px] min-w-0 px-1 transition-colors cursor-pointer ${
+                isMoreOpen ? 'text-[#FACC15]' : 'text-[#CBD5E1]'
+              }`}
+            >
+              <Menu className="w-5 h-5 shrink-0" />
+              <span className="text-[12px] font-semibold mt-1">Plus</span>
+            </button>
+          )}
         </div>
       </nav>
 

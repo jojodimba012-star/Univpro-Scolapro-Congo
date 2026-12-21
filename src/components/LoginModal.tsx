@@ -120,9 +120,20 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     };
 
     if (establishmentType === 'prescolaire') {
-      pushUnique('Préscolaire Les Petits Anges de Brazzaville');
+      const petitsAnges =
+        schools.find((s) => s.id === 'lespetitsanges') ??
+        schools.find((s) => isPreschoolSchool(s));
+      pushUnique(
+        'Les Petits Anges - Brazzaville',
+        petitsAnges?.id ?? 'lespetitsanges'
+      );
       schools
-        .filter((s) => isPreschoolSchool(s) && !isRdcText(`${s.name} ${s.city}`))
+        .filter(
+          (s) =>
+            isPreschoolSchool(s) &&
+            s.id !== 'lespetitsanges' &&
+            !isRdcText(`${s.name} ${s.city}`)
+        )
         .forEach((s) => pushUnique(s.name, s.id));
     } else if (establishmentType === 'ecole') {
       const lycee = schools.find((s) => s.id === 'lycee');
@@ -174,6 +185,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     if (q.includes('isbft') || q.includes('institut supérieur bilingue de formation technique')) {
       return schools.find((s) => s.id === 'isbft');
     }
+    if (q.includes('petits anges')) {
+      return (
+        schools.find((s) => s.id === 'lespetitsanges') ??
+        schools.find((s) => isPreschoolSchool(s))
+      );
+    }
     if (q.includes('moto moto')) {
       return schools.find((s) => s.id === 'motomoto');
     }
@@ -194,11 +211,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     establishmentType === 'universite'
       ? schools.find((s) => s.id === 'isbft') ?? schools.find((s) => isUniversitySchool(s)) ?? schools[0]
       : establishmentType === 'prescolaire'
-      ? schools.find((s) => isPreschoolSchool(s)) ??
-        schools.find((s) => s.id === 'motomoto') ??
-        schools.find((s) => !isUniversitySchool(s)) ??
+      ? schools.find((s) => s.id === 'lespetitsanges') ??
+        schools.find((s) => isPreschoolSchool(s)) ??
         schools[0]
-      : schools.find((s) => s.id === 'lycee') ?? schools.find((s) => !isUniversitySchool(s)) ?? schools[0];
+      : schools.find((s) => s.id === 'lycee') ??
+        schools.find((s) => !isUniversitySchool(s) && !isPreschoolSchool(s)) ??
+        schools[0];
 
   const effectivePreviewSchoolId =
     selectedRole === 'super_admin'
@@ -215,6 +233,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
   const handleToggleType = (nextType: LoginEstablishmentType) => {
     setEstablishmentType(nextType);
+    setEstablishmentInput('');
     setError('');
     if ((nextType === 'ecole' || nextType === 'prescolaire') && selectedRole === 'etudiant') {
       setSelectedRole('recteur');
@@ -226,10 +245,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       nextType === 'universite'
         ? schools.find((s) => s.id === 'isbft') ?? schools.find((s) => isUniversitySchool(s))
         : nextType === 'prescolaire'
-        ? schools.find((s) => isPreschoolSchool(s)) ??
-          schools.find((s) => s.id === 'motomoto') ??
-          schools.find((s) => !isUniversitySchool(s))
-        : schools.find((s) => s.id === 'lycee') ?? schools.find((s) => !isUniversitySchool(s));
+        ? schools.find((s) => s.id === 'lespetitsanges') ??
+          schools.find((s) => isPreschoolSchool(s))
+        : schools.find((s) => s.id === 'lycee') ??
+          schools.find((s) => !isUniversitySchool(s) && !isPreschoolSchool(s));
     if (nextFallback) {
       setSelectedSchoolId(nextFallback.id);
     }

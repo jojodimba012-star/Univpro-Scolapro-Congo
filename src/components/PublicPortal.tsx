@@ -194,15 +194,15 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#FACC15]">
-              3 établissements de démonstration pré-configurés
+              4 établissements de démonstration pré-configurés
             </h2>
             <p className="text-sm text-[#CBD5E1] mt-1">
-              Explorez le fonctionnement d’UnivPro sur nos 3 établissements modèles au Congo.
+              Explorez le fonctionnement d’UnivPro sur nos 4 établissements modèles au Congo.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {db.schools.map((school) => {
             const isSelected = school.id === activeSchool.id;
             const count = db.students.filter((s) => s.schoolId === school.id).length;

@@ -135,7 +135,13 @@ export default function App() {
     setCurrentUserId(user.id);
     saveSessionUserId(user.id);
     setIsLoginOpen(false);
-    setWorkspaceInitialTab(user.role === 'super_admin' ? 'subscriptions' : 'dashboard');
+    setWorkspaceInitialTab(
+      user.role === 'super_admin'
+        ? 'subscriptions'
+        : user.role === 'parent'
+        ? 'students'
+        : 'dashboard'
+    );
     setViewMode('workspace');
   };
 
@@ -882,7 +888,11 @@ export default function App() {
             onOpenLogin={(schoolId) => {
               if (currentUser) {
                 setWorkspaceInitialTab(
-                  currentUser.role === 'super_admin' ? 'subscriptions' : 'dashboard'
+                  currentUser.role === 'super_admin'
+                    ? 'subscriptions'
+                    : currentUser.role === 'parent'
+                    ? 'students'
+                    : 'dashboard'
                 );
                 setViewMode('workspace');
               } else {
