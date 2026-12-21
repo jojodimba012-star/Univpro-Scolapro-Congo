@@ -113,7 +113,7 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({
       </header>
 
       <div className="bg-emerald-500/15 border-b border-emerald-500/70 px-4 py-2 text-center">
-        <p className="text-sm font-bold text-emerald-400">
+        <p className={`text-sm font-bold ${isDark ? 'text-emerald-400' : 'text-[#000000]'}`}>
           Cette application fonctionne aussi sans connexion internet - Mode Hors Connexion
         </p>
       </div>
