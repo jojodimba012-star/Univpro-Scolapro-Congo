@@ -27,7 +27,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   onDeleteSlot,
 }) => {
   const isFamilyReadOnly = role === 'etudiant' || role === 'parent';
-  const canAccess = ['recteur', 'enseignant', 'etudiant', 'parent'].includes(role);
+  const canAccess = ['recteur', 'secretaire', 'enseignant', 'etudiant', 'parent'].includes(role);
   const teacherClassIds =
     role === 'enseignant'
       ? getTeacherClassIds(linkedTeacherId, activeSchool.id, db.subjects, db.scheduleSlots)
@@ -53,7 +53,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     activeClass ? t.schoolId === activeClass.schoolId : true
   );
 
-  const canEdit = role === 'recteur';
+  const canEdit = role === 'secretaire';
 
   const [day, setDay] = useState<DayOfWeek>('Lundi');
   const [startTime, setStartTime] = useState('08:00');

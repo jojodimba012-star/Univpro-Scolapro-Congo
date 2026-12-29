@@ -197,11 +197,10 @@ export function loadDatabase(): AppDatabase {
       installFeeAmount:
         typeof sub.installFeeAmount === 'number'
           ? sub.installFeeAmount
-          : sub.establishmentType === 'Préscolaire'
-          ? 25000
-          : sub.establishmentType === 'Institut'
-          ? 150000
-          : 100000,
+          : sub.establishmentType === 'Institut' ||
+            sub.establishmentType === 'Université'
+          ? 50000
+          : 25000,
     }));
     if (seedPreSub && !subscriptions.some((sub) => sub.schoolId === 'lespetitsanges')) {
       subscriptions.push({
@@ -320,12 +319,25 @@ export function computeStudentTermAverage(
   return totalCoeff > 0 ? totalWeighted / totalCoeff : 0;
 }
 
+export function formatLocalISODate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getTodayISODate(): string {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  return formatLocalISODate(now);
+}
+
 export function computeDaysRemaining(endDate: string): number {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const end = new Date(`${endDate}T00:00:00`);
   if (Number.isNaN(end.getTime())) return 0;
-  return Math.ceil((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  return Math.round((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
 export function addDaysToISODate(baseDate: string, days: number): string {
@@ -334,7 +346,7 @@ export function addDaysToISODate(baseDate: string, days: number): string {
   anchor.setHours(0, 0, 0, 0);
   const next = new Date(anchor);
   next.setDate(next.getDate() + days);
-  return next.toISOString().slice(0, 10);
+  return formatLocalISODate(next);
 }
 
 export function getEffectiveSubscriptionStatus(sub: SchoolSubscription): SubscriptionStatus {
@@ -413,7 +425,7 @@ export function addMonthsToISODate(baseDate: string, months: number): string {
   const anchor = Number.isNaN(parsed.getTime()) || parsed < today ? today : parsed;
   const next = new Date(anchor);
   next.setMonth(next.getMonth() + months);
-  return next.toISOString().slice(0, 10);
+  return formatLocalISODate(next);
 }
 
 export function getTeacherClassIds(

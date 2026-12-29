@@ -26,6 +26,7 @@ import {
   isUniversitySchool,
   isValidPreschoolClassName,
 } from '../../utils/storage';
+import {parseNumericString, sanitizeNumericString} from '../../utils/numberInput';
 
 interface StudentsViewProps {
   db: AppDatabase;
@@ -67,7 +68,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   const [accountError, setAccountError] = useState('');
 
   const isPreschool = isPreschoolSchool(activeSchool);
-  const canEdit = !isReadOnly && ['recteur', 'secretaire'].includes(role);
+  const canEdit = !isReadOnly && role === 'secretaire';
   const canManageStudentAccounts =
     !isReadOnly && role === 'secretaire' && isUniversitySchool(activeSchool);
   const showTuitionInfo = !['enseignant', 'secretaire'].includes(role);
@@ -129,8 +130,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   const [parentPhone, setParentPhone] = useState('');
   const [allergies, setAllergies] = useState('');
   const [authorizedPickup, setAuthorizedPickup] = useState('');
-  const [totalFeeDue, setTotalFeeDue] = useState(250000);
-  const [totalFeePaid, setTotalFeePaid] = useState(0);
+  const [totalFeeDue, setTotalFeeDue] = useState<string>('');
+  const [totalFeePaid, setTotalFeePaid] = useState<string>('');
   const [photo, setPhoto] = useState<string | undefined>(undefined);
   const [formError, setFormError] = useState('');
 
@@ -152,8 +153,9 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
     setParentPhone('+242 06 ');
     setAllergies('');
     setAuthorizedPickup('');
-    setTotalFeeDue(firstClass?.annualFee ?? (isPreschoolSchool(targetSchool) ? 100000 : 200000));
-    setTotalFeePaid(0);
+    const defFee = firstClass?.annualFee ?? (isPreschoolSchool(targetSchool) ? 100000 : 200000);
+    setTotalFeeDue(defFee > 0 ? String(defFee) : '');
+    setTotalFeePaid('');
     setPhoto(undefined);
     setFormError('');
     setIsModalOpen(true);
@@ -174,8 +176,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
     setParentPhone(st.parentPhone);
     setAllergies(st.allergies ?? '');
     setAuthorizedPickup(st.authorizedPickup ?? '');
-    setTotalFeeDue(st.totalFeeDue);
-    setTotalFeePaid(st.totalFeePaid);
+    setTotalFeeDue(st.totalFeeDue > 0 ? String(st.totalFeeDue) : '');
+    setTotalFeePaid(st.totalFeePaid > 0 ? String(st.totalFeePaid) : '');
     setPhoto(st.photo);
     setIsModalOpen(true);
   };
@@ -235,8 +237,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       parentPhone: parentPhone.trim() || '+242',
       allergies: allergies.trim() || undefined,
       authorizedPickup: authorizedPickup.trim() || undefined,
-      totalFeeDue: Number(totalFeeDue) || 0,
-      totalFeePaid: Number(totalFeePaid) || 0,
+      totalFeeDue: parseNumericString(totalFeeDue, 0),
+      totalFeePaid: parseNumericString(totalFeePaid, 0),
       enrollmentDate: editingStudent?.enrollmentDate ?? new Date().toISOString().slice(0, 10),
       status: nextStatus,
       registrationStatus: nextRegStatus,
@@ -909,12 +911,12 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       {/* Modal Ajout / Modification Étudiant */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#000000]/80 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-[95] flex flex-col justify-end sm:justify-center items-center bg-[#000000]/85 backdrop-blur-sm p-0 sm:p-4 pb-20 sm:pb-4 overflow-hidden"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37]/50 shadow-2xl">
-            <div className="sticky top-0 bg-[#000000] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
+          <div className="w-full sm:max-w-xl max-h-[85vh] sm:max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37]/50 shadow-2xl overflow-hidden">
+            <div className="sticky top-0 z-20 bg-[#000000] px-4 sm:px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
               <h3 className="text-base font-bold text-[#FFFFFF]">
                 {editingStudent
                   ? isPreschool
@@ -933,7 +935,11 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form
+              onSubmit={handleSubmit}
+              className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 pb-32"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
               {formError && (
                 <div className="p-3 rounded-xl bg-[#111111] border border-red-500/70 text-red-400 text-xs font-medium">
                   {formError}
@@ -961,7 +967,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                         setSchoolId(match.id);
                         const firstCls = db.classes.find((c) => c.schoolId === match.id);
                         setClassId(firstCls?.id ?? '');
-                        if (firstCls) setTotalFeeDue(firstCls.annualFee);
+                        if (firstCls) setTotalFeeDue(firstCls.annualFee > 0 ? String(firstCls.annualFee) : '');
                       }
                     }
                   }}
@@ -1065,7 +1071,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                     onChange={(e) => {
                       setClassId(e.target.value);
                       const cls = db.classes.find((c) => c.id === e.target.value);
-                      if (cls && !editingStudent) setTotalFeeDue(cls.annualFee);
+                      if (cls && !editingStudent) setTotalFeeDue(cls.annualFee > 0 ? String(cls.annualFee) : '');
                     }}
                     className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 text-sm bg-[#111111] text-[#FFFFFF]"
                   >
@@ -1118,11 +1124,14 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                       Scolarité annuelle (FCFA)
                     </label>
                     <input
-                      type="number"
-                      min={0}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       value={totalFeeDue}
-                      onChange={(e) => setTotalFeeDue(Number(e.target.value))}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
+                      placeholder="Ex. 200000"
+                      onChange={(e) => setTotalFeeDue(sanitizeNumericString(e.target.value))}
+                      onFocus={(e) => { if (e.target.value === '0') setTotalFeeDue(''); }}
+                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums"
                     />
                   </div>
                   <div>
@@ -1130,11 +1139,14 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                       Montant déjà payé (FCFA)
                     </label>
                     <input
-                      type="number"
-                      min={0}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       value={totalFeePaid}
-                      onChange={(e) => setTotalFeePaid(Number(e.target.value))}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
+                      placeholder="Ex. 50000"
+                      onChange={(e) => setTotalFeePaid(sanitizeNumericString(e.target.value))}
+                      onFocus={(e) => { if (e.target.value === '0') setTotalFeePaid(''); }}
+                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums"
                     />
                   </div>
                 </div>
@@ -1211,16 +1223,21 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                 </label>
               </div>
 
-              <button
-                type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#000000] text-[#FACC15] font-bold text-sm hover:bg-[#1A1A1A] cursor-pointer"
-              >
-                {editingStudent
-                  ? 'Enregistrer les modifications'
-                  : isPreschool
-                  ? "Ajouter l'enfant"
-                  : "Ajouter l'élève"}
-              </button>
+              {/* Sticky footer */}
+              <div className="sticky bottom-0 z-20 bg-[#000000] p-4 sm:p-6 border-t border-[#D4AF37]/40 mt-4 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 pb-6">
+                <button
+                  type="submit"
+                  className="w-full min-h-[52px] rounded-xl bg-[#FACC15] text-[#000000] font-extrabold text-base hover:bg-[#EAB308] cursor-pointer shadow-xl flex items-center justify-center gap-2"
+                >
+                  <span>
+                    {editingStudent
+                      ? "Enregistrer les modifications"
+                      : isPreschool
+                      ? "Ajouter l'enfant"
+                      : "Ajouter l'élève"}
+                  </span>
+                </button>
+              </div>
             </form>
           </div>
         </div>

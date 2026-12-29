@@ -2,6 +2,7 @@ import React, {useState} from 'react';
 import {CheckCircle2, Lock, Plus, Trash2, X} from 'lucide-react';
 import type {AppDatabase, School, Teacher, UserRole} from '../../types';
 import {formatFCFA} from '../../utils/pdfGenerator';
+import {parseNumericString, sanitizeNumericString} from '../../utils/numberInput';
 
 interface TeachersViewProps {
   db: AppDatabase;
@@ -28,10 +29,10 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
   const [specialty, setSpecialty] = useState('');
   const [phone, setPhone] = useState('+242 06 ');
   const [email, setEmail] = useState('');
-  const [monthlySalary, setMonthlySalary] = useState(280000);
+  const [monthlySalary, setMonthlySalary] = useState<string>('');
 
-  const canAccess = role === 'recteur';
-  const canManage = role === 'recteur';
+  const canAccess = ['recteur', 'secretaire'].includes(role);
+  const canManage = role === 'secretaire';
   const canPaySalary = role === 'recteur';
 
   if (!canAccess) {
@@ -39,7 +40,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
       <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-8 text-center space-y-2">
         <Lock className="w-8 h-8 text-[#FACC15] mx-auto" />
         <p className="text-sm font-semibold text-[#FFFFFF]">
-          La gestion des enseignants et des salaires est réservée au Recteur / Directeur de l'établissement.
+          La gestion des enseignants est réservée à la Secrétaire et au Recteur.
         </p>
       </div>
     );
@@ -59,7 +60,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
       specialty: specialty.trim(),
       phone: phone.trim(),
       email: email.trim() || 'enseignant@univpro.cg',
-      monthlySalary: Number(monthlySalary) || 0,
+      monthlySalary: parseNumericString(monthlySalary, 0),
       salaryPaidThisMonth: false,
       hireDate: new Date().toISOString().slice(0, 10),
     });
@@ -232,11 +233,14 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                     Salaire mensuel (FCFA)
                   </label>
                   <input
-                    type="number"
-                    min={0}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     value={monthlySalary}
-                    onChange={(e) => setMonthlySalary(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
+                    placeholder="Ex. 280000"
+                    onChange={(e) => setMonthlySalary(sanitizeNumericString(e.target.value))}
+                    onFocus={(e) => { if (e.target.value === '0') setMonthlySalary(''); }}
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums"
                   />
                 </div>
                 <div>

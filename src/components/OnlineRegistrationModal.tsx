@@ -9,6 +9,7 @@ import type {
 } from '../types';
 import {formatFCFA} from '../utils/pdfGenerator';
 import {getEffectiveRegistrationFee} from '../utils/storage';
+import {parseNumericString, sanitizeNumericString} from '../utils/numberInput';
 
 interface OnlineRegistrationModalProps {
   isOpen: boolean;
@@ -60,10 +61,11 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
   const [birthDate, setBirthDate] = useState('2008-05-15');
   const [parentName, setParentName] = useState('');
   const [parentPhone, setParentPhone] = useState('+242 06 ');
-  const [registrationFeePaid, setRegistrationFeePaid] = useState<number>(25000);
-  const [tuitionFee, setTuitionFee] = useState<number>(
-    () => getSchoolDefaults(defaultSchoolId).tuitionFee
-  );
+  const [registrationFeePaid, setRegistrationFeePaid] = useState<string>('');
+  const [tuitionFee, setTuitionFee] = useState<string>(() => {
+    const def = getSchoolDefaults(defaultSchoolId).tuitionFee;
+    return def > 0 ? String(def) : '';
+  });
   const [paymentMethod, setPaymentMethod] = useState<RegistrationPaymentMethod>('Espèces');
   const [photo, setPhoto] = useState<string | undefined>(undefined);
   const [resultInfo, setResultInfo] = useState<{ref: string; validated: boolean} | null>(null);
@@ -76,10 +78,10 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
     setEstablishmentName(defaultEstablishmentName);
     setFiliere(defs.filiere);
     setDesiredClassId(defs.classId);
-    setTuitionFee(defs.tuitionFee);
+    setTuitionFee(defs.tuitionFee > 0 ? String(defs.tuitionFee) : '');
     setGender('');
     setAcademicYear('2026 - 2027');
-    setRegistrationFeePaid(0);
+    setRegistrationFeePaid('');
     setPaymentMethod('Espèces');
     setResultInfo(null);
     setError('');
@@ -101,14 +103,14 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
     setSchoolId(defs.schoolId);
     setFiliere(defs.filiere);
     setDesiredClassId(defs.classId);
-    setTuitionFee(defs.tuitionFee);
+    setTuitionFee(defs.tuitionFee > 0 ? String(defs.tuitionFee) : '');
   };
 
   const handleClassChange = (nextClassId: string) => {
     setDesiredClassId(nextClassId);
     const cls = classes.find((c) => c.id === nextClassId);
     if (cls) {
-      setTuitionFee(cls.annualFee);
+      setTuitionFee(cls.annualFee > 0 ? String(cls.annualFee) : '');
     }
   };
 
@@ -158,8 +160,8 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
       parentName: parentName.trim(),
       parentPhone: parentPhone.trim(),
       email: 'dossier-interne@univpro.cg',
-      registrationFeePaid: isSecretary ? 0 : Number(registrationFeePaid) || 0,
-      tuitionFee: Number(tuitionFee) || 0,
+      registrationFeePaid: isSecretary ? 0 : parseNumericString(registrationFeePaid, 0),
+      tuitionFee: parseNumericString(tuitionFee, 0),
       paymentMethod,
       photo,
       submittedAt: new Date().toISOString().slice(0, 10),
@@ -186,16 +188,16 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#000000]/80 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-[95] flex flex-col justify-end sm:justify-center items-center bg-[#000000]/85 backdrop-blur-sm p-0 sm:p-4 pb-20 sm:pb-4 overflow-hidden"
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37] shadow-2xl">
-        <div className="sticky top-0 z-10 bg-[#000000] px-6 py-4 flex items-center justify-between border-b border-[#D4AF37]">
+      <div className="w-full sm:max-w-2xl max-h-[85vh] sm:max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37] shadow-2xl overflow-hidden">
+        <div className="sticky top-0 z-20 bg-[#000000] px-4 sm:px-6 py-4 flex items-center justify-between border-b border-[#D4AF37]">
           <div>
-            <h2 className="text-lg font-bold text-[#FACC15]">Nouvelle inscription élève / étudiant</h2>
+            <h2 className="text-base sm:text-lg font-bold text-[#FACC15]">Nouvelle inscription élève / étudiant</h2>
             <p className="text-xs text-[#CBD5E1]">
-              Réservé à l’administration (Secrétaire, Directeur / Recteur, Super Admin)
+              Réservé à l’administration
             </p>
           </div>
           <button
@@ -242,7 +244,8 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
               e.preventDefault();
               submitWithStatus(!isSecretary);
             }}
-            className="p-6 space-y-4"
+            className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 pb-32"
+            style={{ WebkitOverflowScrolling: 'touch' }}
           >
             {error && (
               <div className="p-3 rounded-xl bg-[#000000] border border-red-500/70 text-red-400 text-sm">
@@ -488,12 +491,14 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                     Frais d'inscription encaissés (FCFA)
                   </label>
                   <input
-                    type="number"
-                    min={0}
-                    step={500}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     value={registrationFeePaid}
-                    onChange={(e) => setRegistrationFeePaid(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] tabular-nums focus:outline-none focus:border-[#FACC15]"
+                    placeholder="Ex. 5000"
+                    onChange={(e) => setRegistrationFeePaid(sanitizeNumericString(e.target.value))}
+                    onFocus={(e) => { if (e.target.value === '0') setRegistrationFeePaid(''); }}
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums focus:outline-none focus:border-[#FACC15]"
                   />
                 </div>
                 <div>
@@ -501,12 +506,14 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
                     Frais de scolarité (FCFA)
                   </label>
                   <input
-                    type="number"
-                    min={0}
-                    step={1000}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     value={tuitionFee}
-                    onChange={(e) => setTuitionFee(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] tabular-nums focus:outline-none focus:border-[#FACC15]"
+                    placeholder="Ex. 200000"
+                    onChange={(e) => setTuitionFee(sanitizeNumericString(e.target.value))}
+                    onFocus={(e) => { if (e.target.value === '0') setTuitionFee(''); }}
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums focus:outline-none focus:border-[#FACC15]"
                   />
                 </div>
                 <div>
@@ -552,33 +559,33 @@ export const OnlineRegistrationModal: React.FC<OnlineRegistrationModalProps> = (
               </label>
             </div>
 
-            {isSecretary ? (
-              <div className="pt-2">
+            <div className="sticky bottom-0 z-20 bg-[#000000] p-4 border-t border-[#D4AF37]/40 mt-4 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6">
+              {isSecretary ? (
                 <button
                   type="submit"
-                  className="w-full min-h-[50px] rounded-xl bg-[#FACC15] text-[#000000] font-bold text-sm hover:bg-[#EAB308] transition-colors cursor-pointer"
+                  className="w-full min-h-[48px] rounded-xl bg-[#FACC15] text-[#000000] font-bold text-sm hover:bg-[#EAB308] transition-colors cursor-pointer shadow-lg"
                 >
                   Enregistrer — En attente de validation comptable
                 </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => submitWithStatus(false)}
-                  className="w-full min-h-[48px] rounded-xl bg-transparent border border-[#D4AF37] text-[#FACC15] font-bold text-sm hover:bg-[#000000] transition-colors cursor-pointer"
-                >
-                  Enregistrer (En attente)
-                </button>
-                <button
-                  type="submit"
-                  className="w-full min-h-[48px] rounded-xl bg-[#FACC15] text-[#000000] font-bold text-sm hover:bg-[#EAB308] transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <UserCheck className="w-4 h-4" />
-                  <span>Valider l'inscription</span>
-                </button>
-              </div>
-            )}
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => submitWithStatus(false)}
+                    className="w-full min-h-[46px] rounded-xl bg-transparent border border-[#D4AF37] text-[#FACC15] font-bold text-sm hover:bg-[#000000] transition-colors cursor-pointer"
+                  >
+                    Enregistrer (En attente)
+                  </button>
+                  <button
+                    type="submit"
+                    className="w-full min-h-[46px] rounded-xl bg-[#FACC15] text-[#000000] font-bold text-sm hover:bg-[#EAB308] transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+                  >
+                    <UserCheck className="w-4 h-4" />
+                    <span>Valider l'inscription</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </form>
         )}
       </div>

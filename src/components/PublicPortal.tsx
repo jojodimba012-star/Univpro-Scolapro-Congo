@@ -7,11 +7,12 @@ import {
   Moon,
   Sun,
 } from 'lucide-react';
-import {LOGO_EMBLEM_URL} from '../data/seedData';
+import {LOGO_EMBLEM_URL, LOGO_FULL_URL} from '../data/seedData';
 import type {AppDatabase, School} from '../types';
 import {CongoFlag} from './CongoFlag';
 import {PWAInstallButton} from './PWAInstallButton';
 import {PricingSection} from './PricingSection';
+import {PromoVideoSection} from './PromoVideoSection';
 
 interface PublicPortalProps {
   db: AppDatabase;
@@ -49,7 +50,7 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({
             <img
               src={LOGO_EMBLEM_URL}
               alt="Logo UnivPro"
-              className="w-9 h-9 rounded-lg border border-[#D4AF37] object-cover"
+              className="w-10 h-10 rounded-lg border border-[#D4AF37] bg-[#0B224C] object-contain p-0.5 shrink-0"
             />
             <span>
               Univ<span className="text-[#FACC15]">Pro</span>
@@ -118,6 +119,22 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({
         </p>
       </div>
 
+      {/* En-tête Bienvenue avec le petit icône bouclier doré + Vidéo de présentation */}
+      <div className="w-full bg-[#000000] border-b border-[#D4AF37]/40 pt-6 pb-2">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 flex items-center justify-center gap-3 mb-4">
+          <img
+            src={LOGO_EMBLEM_URL}
+            alt="Icône bouclier UnivPro ScolaPro"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-[#D4AF37] bg-[#0B224C] object-contain p-0.5 shrink-0 shadow-md"
+          />
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#FACC15] tracking-tight">
+            Bienvenue
+          </h2>
+        </div>
+
+        <PromoVideoSection onSubscribe={() => onOpenContact()} />
+      </div>
+
       {/* Hero Section Noir Pur #000000 et Or */}
       <section
         id="accueil"
@@ -137,8 +154,17 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-            <div className="text-xs font-medium text-[#FACC15] tracking-wide">
-              La plateforme de gestion scolaire pour le Congo-Brazzaville · République du Congo
+            <div className="flex items-center gap-4">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border-2 border-[#D4AF37] bg-[#0B224C] shrink-0 shadow-xl">
+                <img
+                  src={LOGO_FULL_URL}
+                  alt="Logo officiel UnivPro ScolaPro"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="text-xs sm:text-sm font-semibold text-[#FACC15] tracking-wide leading-snug">
+                La plateforme de gestion scolaire pour le Congo-Brazzaville · République du Congo
+              </div>
             </div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight text-balance text-[#FACC15]">

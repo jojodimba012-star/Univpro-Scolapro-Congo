@@ -21,6 +21,7 @@ export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
 };
 
 export const LOGO_EMBLEM_URL = '/src/assets/images/univpro_logo_emblem_1797542610984.jpg';
+export const LOGO_FULL_URL = '/assets/aistudio/step_112_media_0__1__d6a22b11.jpg';
 
 const TODAY = new Date().toISOString().slice(0, 10);
 

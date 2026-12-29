@@ -127,8 +127,8 @@ interface NavItemConfig {
   icon: React.ComponentType<{className?: string}>;
 }
 
-function getRoleNavItems(role: UserRole, isPreschool = false): NavItemConfig[] {
-  const learnersLabel = isPreschool ? 'Enfants' : 'Étudiants';
+function getRoleNavItems(role: UserRole, isPreschool = false, isUniversity = false): NavItemConfig[] {
+  const learnersLabel = isPreschool ? 'Enfants' : isUniversity ? 'Étudiants' : 'Élèves';
   const myLearnersLabel = isPreschool ? 'Mes Enfants' : 'Mes Élèves';
   switch (role) {
     case 'super_admin':
@@ -136,27 +136,29 @@ function getRoleNavItems(role: UserRole, isPreschool = false): NavItemConfig[] {
       return [{id: 'subscriptions', label: 'Abonnements', icon: Crown}];
 
     case 'recteur':
-      // Recteur / Directeur : tout son établissement (jamais les autres écoles, jamais Espace CEO)
+      // Recteur / Directeur : tout son établissement (jamais Mon Établissement, réservé Super Admin)
       return [
         {id: 'dashboard', label: 'Tableau', icon: LayoutDashboard},
-        {id: 'students', label: learnersLabel, icon: GraduationCap},
+        {id: 'students', label: isPreschool ? 'Enfants' : isUniversity ? 'Étudiants' : 'Élèves', icon: GraduationCap},
         {id: 'grades', label: isPreschool ? 'Suivi & Éveil' : 'Notes & Bull.', icon: BookOpen},
         {id: 'finances', label: 'Comptabilité', icon: Wallet},
         {id: 'teachers', label: isPreschool ? 'Éducateurs' : 'Enseignants', icon: Users},
-        {id: 'classes', label: isPreschool ? 'Sections & Activités' : 'Classes & Matières', icon: Layers},
+        {id: 'classes', label: isPreschool ? 'Sections & Activités' : isUniversity ? 'Cursus et matières' : 'Classes & Matières', icon: Layers},
         {id: 'schedule', label: 'Emploi du temps', icon: Calendar},
         {id: 'attendance', label: 'Présences', icon: ClipboardCheck},
         {id: 'applications', label: 'Inscriptions', icon: FileCheck2},
         {id: 'accounts', label: 'Comptes Équipe', icon: UserPlus},
-        {id: 'schools', label: 'Mon Établissement', icon: Building2},
       ];
 
     case 'secretaire':
-      // Secrétaire : UNIQUEMENT Tableau, Inscriptions, Étudiants/Enfants
+      // Secrétaire : Inscriptions, Étudiants/Élèves, Cursus/Classes, Enseignants, Emploi du temps
       return [
         {id: 'dashboard', label: 'Tableau', icon: LayoutDashboard},
         {id: 'applications', label: 'Inscriptions', icon: FileCheck2},
         {id: 'students', label: learnersLabel, icon: GraduationCap},
+        {id: 'classes', label: isPreschool ? 'Sections & Activités' : isUniversity ? 'Cursus et matières' : 'Classes & Matières', icon: Layers},
+        {id: 'teachers', label: isPreschool ? 'Éducateurs' : 'Enseignants', icon: Users},
+        {id: 'schedule', label: 'Emploi du temps', icon: Calendar},
       ];
 
     case 'comptable':
@@ -264,7 +266,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const activeSchool: School =
     db.schools.find((s) => s.id === currentUser.schoolId) ?? db.schools[0];
   const isPreschool = isPreschoolSchool(activeSchool);
-  const allowedNavItems = getRoleNavItems(role, isPreschool);
+  const isUniversity = isUniversitySchool(activeSchool);
+  const allowedNavItems = getRoleNavItems(role, isPreschool, isUniversity);
 
   const [activeTab, setActiveTab] = useState<DashboardTab>(() => {
     if (role === 'super_admin') return 'subscriptions';

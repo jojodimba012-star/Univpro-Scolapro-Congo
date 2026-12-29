@@ -11,6 +11,7 @@ import {
   isStudentValidatedForClassList,
   isValidPreschoolClassName,
 } from '../../utils/storage';
+import {parseNumericString, sanitizeNumericString} from '../../utils/numberInput';
 
 interface ClassesSubjectsViewProps {
   db: AppDatabase;
@@ -36,8 +37,8 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
   onDeleteSubject,
 }) => {
   const [subTab, setSubTab] = useState<'classes' | 'subjects'>('classes');
-  const canEdit = role === 'recteur';
-  const canAccess = ['recteur', 'enseignant'].includes(role);
+  const canEdit = role === 'secretaire';
+  const canAccess = ['recteur', 'secretaire', 'enseignant'].includes(role);
 
   const teacherClassIds =
     role === 'enseignant'
@@ -69,14 +70,14 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
   // Class form
   const [cName, setCName] = useState('');
   const [cLevel, setCLevel] = useState(isPreschool ? 'Préscolaire' : 'Secondaire');
-  const [cCap, setCCap] = useState(isPreschool ? 30 : 40);
-  const [cFee, setCFee] = useState(isPreschool ? 100000 : 250000);
+  const [cCap, setCCap] = useState<string>('');
+  const [cFee, setCFee] = useState<string>('');
   const [cRegFee, setCRegFee] = useState('');
 
   // Subject form
   const [sName, setSName] = useState('');
   const [sClassId, setSClassId] = useState(classes[0]?.id ?? '');
-  const [sCoeff, setSCoeff] = useState(3);
+  const [sCoeff, setSCoeff] = useState<string>('');
   const [sHours, setSHours] = useState(4);
   const [sTeacherId, setSTeacherId] = useState(teachers[0]?.id ?? '');
 
@@ -88,9 +89,9 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
       schoolId: activeSchool.id,
       name: cName.trim(),
       level: cLevel.trim(),
-      capacity: Number(cCap) || 40,
-      annualFee: Number(cFee) || 0,
-      registrationFee: cRegFee.trim() === '' ? undefined : Math.max(0, Number(cRegFee) || 0),
+      capacity: parseNumericString(cCap, isPreschool ? 30 : 40),
+      annualFee: parseNumericString(cFee, 0),
+      registrationFee: cRegFee.trim() === '' ? undefined : parseNumericString(cRegFee, 0),
     });
     setCName('');
     setCRegFee('');
@@ -105,7 +106,7 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
       schoolId: targetCls.schoolId,
       classId: targetCls.id,
       name: sName.trim(),
-      coefficient: Number(sCoeff) || 1,
+      coefficient: parseNumericString(sCoeff, 1),
       weeklyHours: Number(sHours) || 2,
       teacherId: sTeacherId || teachers[0]?.id || '',
     });
@@ -270,11 +271,14 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                   Capacité max
                 </label>
                 <input
-                  type="number"
-                  min={5}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   value={cCap}
-                  onChange={(e) => setCCap(Number(e.target.value))}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
+                  placeholder={isPreschool ? 'Ex. 30' : 'Ex. 40'}
+                  onChange={(e) => setCCap(sanitizeNumericString(e.target.value))}
+                  onFocus={(e) => { if (e.target.value === '0') setCCap(''); }}
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums"
                 />
               </div>
               <div>
@@ -282,11 +286,14 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                   Scolarité (FCFA)
                 </label>
                 <input
-                  type="number"
-                  min={0}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   value={cFee}
-                  onChange={(e) => setCFee(Number(e.target.value))}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
+                  placeholder={isPreschool ? 'Ex. 100000' : 'Ex. 250000'}
+                  onChange={(e) => setCFee(sanitizeNumericString(e.target.value))}
+                  onFocus={(e) => { if (e.target.value === '0') setCFee(''); }}
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums"
                 />
               </div>
               <div>
@@ -294,13 +301,14 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                   Inscription (FCFA)
                 </label>
                 <input
-                  type="number"
-                  min={0}
-                  step={500}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   value={cRegFee}
-                  onChange={(e) => setCRegFee(e.target.value)}
+                  onChange={(e) => setCRegFee(sanitizeNumericString(e.target.value))}
+                  onFocus={(e) => { if (e.target.value === '0') setCRegFee(''); }}
                   placeholder="Défaut"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums"
                 />
               </div>
               <button
@@ -449,12 +457,14 @@ export const ClassesSubjectsView: React.FC<ClassesSubjectsViewProps> = ({
                   Coefficient
                 </label>
                 <input
-                  type="number"
-                  min={1}
-                  max={10}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   value={sCoeff}
-                  onChange={(e) => setSCoeff(Number(e.target.value))}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
+                  placeholder="Ex. 3"
+                  onChange={(e) => setSCoeff(sanitizeNumericString(e.target.value))}
+                  onFocus={(e) => { if (e.target.value === '0') setSCoeff(''); }}
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums"
                 />
               </div>
               <div>

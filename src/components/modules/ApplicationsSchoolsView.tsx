@@ -14,6 +14,7 @@ import {
   getSchoolRegistrationFee,
   getStudentRegistrationFeeInfo,
 } from '../../utils/storage';
+import {parseNumericString, sanitizeNumericString} from '../../utils/numberInput';
 
 interface ApplicationsSchoolsViewProps {
   mode: 'applications' | 'schools';
@@ -55,9 +56,9 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
   const [slogan, setSlogan] = useState('');
-  const [registrationFee, setRegistrationFee] = useState<number>(5000);
+  const [registrationFee, setRegistrationFee] = useState<string>('5000');
   const [installFeePaid, setInstallFeePaid] = useState<boolean>(false);
-  const [installFeeAmount, setInstallFeeAmount] = useState<number>(100000);
+  const [installFeeAmount, setInstallFeeAmount] = useState<string>('25000');
   const [classFeesDraft, setClassFeesDraft] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -284,23 +285,23 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
     setEmail(s.email);
     setAddress(s.address);
     setSlogan(s.slogan);
-    setRegistrationFee(getSchoolRegistrationFee(s));
+    setRegistrationFee(String(getSchoolRegistrationFee(s)));
     const linkedSub = (db.subscriptions ?? []).find((sub) => sub.schoolId === s.id);
     setInstallFeePaid(
       typeof s.installFeePaid === 'boolean'
         ? s.installFeePaid
         : linkedSub?.installFeeStatus === 'Payé'
     );
-    setInstallFeeAmount(
+    const defaultInstall =
       typeof s.installFeeAmount === 'number'
         ? s.installFeeAmount
         : linkedSub?.installFeeAmount ??
-          (s.type.toLowerCase().includes('préscolaire') || s.type.toLowerCase().includes('prescolaire')
-            ? 25000
-            : s.type.toLowerCase().includes('institut')
-            ? 150000
-            : 100000)
-    );
+          (s.type.toLowerCase().includes('institut') ||
+          s.type.toLowerCase().includes('université') ||
+          s.type.toLowerCase().includes('universite')
+            ? 50000
+            : 25000);
+    setInstallFeeAmount(defaultInstall > 0 ? String(defaultInstall) : '');
     const draft: Record<string, string> = {};
     db.classes
       .filter((c) => c.schoolId === s.id)
@@ -324,9 +325,9 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
       email: email.trim(),
       address: address.trim(),
       slogan: slogan.trim(),
-      registrationFee: Math.max(0, Number(registrationFee) || 0),
+      registrationFee: parseNumericString(registrationFee, 0),
       installFeePaid,
-      installFeeAmount: Math.max(0, Number(installFeeAmount) || 0),
+      installFeeAmount: parseNumericString(installFeeAmount, 0),
     });
     if (onSaveClass) {
       db.classes
@@ -425,7 +426,11 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                       typeof sch.installFeeAmount === 'number'
                         ? sch.installFeeAmount
                         : linkedSub?.installFeeAmount ??
-                          (sch.type.toLowerCase().includes('institut') ? 150000 : 100000);
+                          (sch.type.toLowerCase().includes('institut') ||
+                          sch.type.toLowerCase().includes('université') ||
+                          sch.type.toLowerCase().includes('universite')
+                            ? 50000
+                            : 25000);
                     return (
                       <div className="pt-2 border-t border-[#D4AF37]/50 space-y-1">
                         <div className="flex items-center justify-between gap-2">
@@ -631,13 +636,14 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                     Prix de la fiche d'inscription par défaut (FCFA)
                   </label>
                   <input
-                    type="number"
-                    min={0}
-                    step={500}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     value={registrationFee}
-                    onChange={(e) => setRegistrationFee(Number(e.target.value))}
+                    onChange={(e) => setRegistrationFee(sanitizeNumericString(e.target.value))}
+                    onFocus={(e) => { if (e.target.value === '0') setRegistrationFee(''); }}
                     placeholder="Ex. 5000 ou 10000"
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/70 bg-[#111111] text-sm font-bold text-[#FFFFFF] tabular-nums"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/70 bg-[#111111] text-sm font-bold text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums"
                   />
                   <p className="text-xs text-[#CBD5E1] mt-1">
                     Appliqué par défaut lors des inscriptions (ex. 5 000 FCFA, 10 000 FCFA).
@@ -663,12 +669,14 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                       Montant installation (FCFA)
                     </label>
                     <input
-                      type="number"
-                      min={0}
-                      step={5000}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       value={installFeeAmount}
-                      onChange={(e) => setInstallFeeAmount(Number(e.target.value) || 0)}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm font-bold text-[#FFFFFF] tabular-nums"
+                      placeholder="Ex. 25000"
+                      onChange={(e) => setInstallFeeAmount(sanitizeNumericString(e.target.value))}
+                      onFocus={(e) => { if (e.target.value === '0') setInstallFeeAmount(''); }}
+                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm font-bold text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums"
                     />
                   </div>
                 </div>
@@ -691,18 +699,18 @@ export const ApplicationsSchoolsView: React.FC<ApplicationsSchoolsViewProps> = (
                                 {cls.name}
                               </span>
                               <input
-                                type="number"
-                                min={0}
-                                step={500}
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
                                 value={classFeesDraft[cls.id] ?? ''}
                                 onChange={(e) =>
                                   setClassFeesDraft((prev) => ({
                                     ...prev,
-                                    [cls.id]: e.target.value,
+                                    [cls.id]: sanitizeNumericString(e.target.value),
                                   }))
                                 }
-                                placeholder={`${registrationFee}`}
-                                className="w-36 min-h-[40px] px-2.5 rounded-lg border border-[#D4AF37]/50 bg-[#111111] text-xs text-[#FFFFFF] tabular-nums"
+                                placeholder={registrationFee || 'Défaut'}
+                                className="w-36 min-h-[40px] px-2.5 rounded-lg border border-[#D4AF37]/50 bg-[#111111] text-xs text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums"
                               />
                             </div>
                           ))}

@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   AlertTriangle,
   Ban,
@@ -24,10 +24,10 @@ import type {
 import {formatDateFR, formatFCFA} from '../../utils/pdfGenerator';
 import {
   addDaysToISODate,
-  addMonthsToISODate,
-  computeDaysRemaining,
   getSubscriptionAccessInfo,
+  getTodayISODate,
 } from '../../utils/storage';
+import {parseNumericString, sanitizeNumericString} from '../../utils/numberInput';
 
 interface SubscriptionsViewProps {
   db: AppDatabase;
@@ -35,6 +35,16 @@ interface SubscriptionsViewProps {
   onUpdateSubscription: (sub: SchoolSubscription) => void;
   onAddSubscription: (sub: SchoolSubscription) => void;
   onToggleContactStatus?: (contactId: string) => void;
+}
+
+interface ActivationFeedback {
+  subId: string;
+  schoolName: string;
+  message: string;
+  planLabel: SubscriptionPlanDuration;
+  startDate: string;
+  endDate: string;
+  days: number;
 }
 
 export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
@@ -46,6 +56,38 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
 }) => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [feedback, setFeedback] = useState<ActivationFeedback | null>(null);
+  const [highlightedSubId, setHighlightedSubId] = useState<string | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+  const highlightTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showActivationFeedback = (info: ActivationFeedback) => {
+    setFeedback(info);
+    setHighlightedSubId(info.subId);
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
+    }
+    feedbackTimerRef.current = window.setTimeout(() => {
+      setFeedback(null);
+    }, 6000);
+    highlightTimerRef.current = window.setTimeout(() => {
+      setHighlightedSubId(null);
+    }, 4500);
+  };
 
   // Formulaire d'ajout d'un nouvel établissement client
   const [schoolName, setSchoolName] = useState('');
@@ -53,27 +95,27 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   const [directorName, setDirectorName] = useState('');
   const [phone, setPhone] = useState('+242 06 ');
   const [planDuration, setPlanDuration] = useState<SubscriptionPlanDuration>('Mensuel');
-  const [studentCount, setStudentCount] = useState<number>(80);
-  const [monthlyAmount, setMonthlyAmount] = useState<number>(30000);
+  const [studentCount, setStudentCount] = useState<string>('');
+  const [monthlyAmount, setMonthlyAmount] = useState<string>('25000');
   const [installFeeStatus, setInstallFeeStatus] =
     useState<SubscriptionInstallStatus>('Non payé');
-  const [installFeeAmount, setInstallFeeAmount] = useState<number>(40000);
+  const [installFeeAmount, setInstallFeeAmount] = useState<string>('25000');
+  const [installDrafts, setInstallDrafts] = useState<Record<string, string>>({});
 
   const handleEstablishmentTypeChange = (nextType: EstablishmentCategory) => {
     setEstablishmentType(nextType);
     if (nextType === 'Préscolaire') {
-      setInstallFeeAmount(25000);
-      setMonthlyAmount(20000);
-      setStudentCount(50);
+      setInstallFeeAmount('25000');
+      setMonthlyAmount('20000');
     } else if (nextType === 'École') {
-      setInstallFeeAmount(40000);
-      setMonthlyAmount(30000);
+      setInstallFeeAmount('25000');
+      setMonthlyAmount('25000');
     } else if (nextType === 'Institut') {
-      setInstallFeeAmount(50000);
-      setMonthlyAmount(40000);
+      setInstallFeeAmount('50000');
+      setMonthlyAmount('50000');
     } else if (nextType === 'Université') {
-      setInstallFeeAmount(60000);
-      setMonthlyAmount(50000);
+      setInstallFeeAmount('50000');
+      setMonthlyAmount('50000');
     }
   };
 
@@ -129,23 +171,39 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   const getBaseSub = (sub: SchoolSubscription): SchoolSubscription =>
     subscriptions.find((item) => item.id === sub.id) ?? sub;
 
-  const handleActivate = (sub: SchoolSubscription, months: 1 | 12) => {
+  const handleActivate = (sub: SchoolSubscription, months: 1 | 3 | 12) => {
     const baseSub = getBaseSub(sub);
-    const access = getSubscriptionAccessInfo(baseSub);
-    const today = new Date().toISOString().slice(0, 10);
-    const currentEnd = baseSub.paidEndDate || baseSub.endDate;
-    const baseDate =
-      access.effectiveStatus === 'Actif' && computeDaysRemaining(currentEnd) > 0
-        ? currentEnd
-        : today;
-    const nextEnd = addMonthsToISODate(baseDate, months);
-    const nextPlan: SubscriptionPlanDuration = months === 12 ? 'Annuel' : 'Mensuel';
-    onUpdateSubscription({
+    const today = getTodayISODate();
+    const durationDays = months === 12 ? 365 : months === 3 ? 90 : 30;
+    const nextEnd = addDaysToISODate(today, durationDays);
+    const nextPlan: SubscriptionPlanDuration =
+      months === 12 ? 'Annuel' : months === 3 ? 'Trimestriel' : 'Mensuel';
+    const message =
+      months === 12
+        ? 'Abonnement annuel activé pour 1 an'
+        : months === 3
+        ? 'Abonnement trimestriel activé pour 3 mois'
+        : 'Abonnement mensuel activé pour 1 mois';
+
+    const updatedSub: SchoolSubscription = {
       ...baseSub,
-      planDuration: nextPlan,
-      paidEndDate: nextEnd,
-      endDate: nextEnd,
       status: 'Actif',
+      planDuration: nextPlan,
+      startDate: today,
+      endDate: nextEnd,
+      paidEndDate: nextEnd,
+    };
+
+    onUpdateSubscription(updatedSub);
+
+    showActivationFeedback({
+      subId: baseSub.id,
+      schoolName: baseSub.schoolName,
+      message,
+      planLabel: nextPlan,
+      startDate: today,
+      endDate: nextEnd,
+      days: durationDays,
     });
   };
 
@@ -158,16 +216,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   };
 
   const handleUnblock = (sub: SchoolSubscription) => {
-    const baseSub = getBaseSub(sub);
-    const today = new Date().toISOString().slice(0, 10);
-    const nextEnd = addMonthsToISODate(today, 1);
-    onUpdateSubscription({
-      ...baseSub,
-      status: 'Actif',
-      planDuration: baseSub.planDuration === 'Annuel' ? 'Annuel' : 'Mensuel',
-      paidEndDate: nextEnd,
-      endDate: nextEnd,
-    });
+    handleActivate(sub, 1);
   };
 
   const handleToggleInstallFee = (sub: SchoolSubscription) => {
@@ -189,7 +238,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   const handleCreateSubscription = (e: React.FormEvent) => {
     e.preventDefault();
     if (!schoolName.trim() || !directorName.trim() || !phone.trim()) return;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayISODate();
     const trialEnd = addDaysToISODate(today, 14);
     onAddSubscription({
       id: `sub-${Date.now()}`,
@@ -198,10 +247,17 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
       directorName: directorName.trim(),
       phone: phone.trim(),
       planDuration,
-      studentCount: Number(studentCount) || 50,
-      monthlyAmount: Number(monthlyAmount) || 50000,
+      studentCount: parseNumericString(studentCount, 50),
+      monthlyAmount: parseNumericString(
+        monthlyAmount,
+        establishmentType === 'École'
+          ? 25000
+          : establishmentType === 'Préscolaire'
+          ? 20000
+          : 50000
+      ),
       installFeeStatus,
-      installFeeAmount: Math.max(0, Number(installFeeAmount) || 0),
+      installFeeAmount: parseNumericString(installFeeAmount, 0),
       startDate: today,
       endDate: trialEnd,
       trialStartDate: today,
@@ -212,14 +268,43 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
     setDirectorName('');
     setPhone('+242 06 ');
     setEstablishmentType('École');
-    setMonthlyAmount(30000);
-    setInstallFeeAmount(40000);
+    setStudentCount('');
+    setMonthlyAmount('25000');
+    setInstallFeeAmount('25000');
     setInstallFeeStatus('Non payé');
     setIsAddOpen(false);
   };
 
   return (
     <div className="space-y-6">
+      {/* Notification flottante de confirmation d'activation */}
+      {feedback && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-[120] w-[calc(100%-2rem)] max-w-xl rounded-2xl bg-emerald-700 border-2 border-emerald-300 text-white shadow-2xl px-4 py-3.5 flex items-start gap-3"
+        >
+          <CheckCircle2 className="w-6 h-6 text-emerald-200 shrink-0 mt-0.5" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm sm:text-base font-extrabold text-white leading-snug">
+              {feedback.message}
+            </p>
+            <p className="text-xs text-emerald-100 mt-0.5 truncate">
+              {feedback.schoolName} · {feedback.planLabel} ({feedback.days} jours) · Jusqu'au{' '}
+              <span className="font-bold tabular-nums">{formatDateFR(feedback.endDate)}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label="Fermer la notification"
+            className="min-h-[32px] min-w-[32px] rounded-lg flex items-center justify-center text-white/90 hover:bg-emerald-800 cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* En-tête Super Admin — Pasteur Josué */}
       <div className="bg-[#000000] text-[#FFFFFF] rounded-2xl p-5 sm:p-6 border-b-4 border-[#D4AF37] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -231,7 +316,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
             Abonnements &amp; Périodes d'Essai (14 jours)
           </h2>
           <p className="text-xs text-[#CBD5E1] mt-1">
-            Seul le Pasteur Josué active les abonnements (Mensuel / Annuel) et suit les frais d'installation.
+            Seul le Pasteur Josué active les abonnements (Mensuel / Trimestriel / Annuel) et suit les frais d'installation en FCFA.
           </p>
         </div>
         <button
@@ -240,9 +325,34 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
           className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FACC15] text-[#000000] text-sm font-bold hover:bg-[#EAB308] transition-colors shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Nouvel établissement (Essai 14 j)</span>
+          <span>Enregistrer un abonnement</span>
         </button>
       </div>
+
+      {/* Confirmation visible également dans la page */}
+      {feedback && (
+        <div
+          role="alert"
+          className="rounded-2xl bg-emerald-700 border-2 border-emerald-400 text-white px-4 py-3 flex items-center justify-between gap-3 shadow-lg"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CheckCircle2 className="w-5 h-5 text-emerald-200 shrink-0" />
+            <div className="text-xs sm:text-sm min-w-0">
+              <span className="font-extrabold">{feedback.message}</span>
+              <span className="ml-2 text-emerald-100">
+                — {feedback.schoolName} (Fin : {formatDateFR(feedback.endDate)})
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="text-white/90 hover:text-white text-xs font-bold shrink-0 cursor-pointer"
+          >
+            OK
+          </button>
+        </div>
+      )}
 
       {/* 3 Alertes CEO demandées */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -308,7 +418,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleActivate(s, 1)}
-                    className="px-2.5 py-1 rounded bg-[#000000] border border-[#D4AF37] text-[#FACC15] font-bold text-[13px] shrink-0 cursor-pointer hover:bg-[#1A1A1A]"
+                    className="px-2.5 py-1.5 rounded-lg bg-[#FACC15] hover:bg-[#EAB308] text-[#000000] font-bold text-[13px] shrink-0 cursor-pointer transition-colors"
                   >
                     Activer 1 mois
                   </button>
@@ -468,14 +578,21 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleActivate(sub, 1)}
-                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#000000] border border-[#D4AF37] text-[#FACC15] text-xs font-bold hover:bg-[#1A1A1A] cursor-pointer whitespace-nowrap"
+                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#FACC15] hover:bg-[#EAB308] text-[#000000] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-sm"
                         >
                           Activer 1 mois
                         </button>
                         <button
                           type="button"
+                          onClick={() => handleActivate(sub, 3)}
+                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-sm"
+                        >
+                          Activer 3 mois
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => handleActivate(sub, 12)}
-                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 cursor-pointer whitespace-nowrap"
+                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-sm"
                         >
                           Activer 1 an
                         </button>
@@ -502,10 +619,15 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
               ? 'bg-[#000000] border border-orange-500/70 text-orange-400'
               : 'bg-[#000000] border border-red-500/70 text-red-400';
 
+          const isHighlighted = highlightedSubId === sub.id;
           return (
             <div
               key={sub.id}
-              className="bg-[#111111] rounded-2xl border border-[#D4AF37]/50 p-5 space-y-4"
+              className={`bg-[#111111] rounded-2xl border p-5 space-y-4 transition-all ${
+                isHighlighted
+                  ? 'border-emerald-400 ring-2 ring-emerald-400/60 shadow-xl'
+                  : 'border-[#D4AF37]/50'
+              }`}
             >
               {/* Ligne supérieure : Nom + Type + Statut + Frais installation */}
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
@@ -551,15 +673,37 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                   <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#CBD5E1]">
                     <span>Montant :</span>
                     <input
-                      type="number"
-                      min={0}
-                      step={5000}
-                      value={sub.installFeeAmount ?? 0}
-                      onChange={(e) =>
-                        handleUpdateInstallAmount(sub, Number(e.target.value) || 0)
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={
+                        installDrafts[sub.id] !== undefined
+                          ? installDrafts[sub.id]
+                          : sub.installFeeAmount && sub.installFeeAmount > 0
+                          ? String(sub.installFeeAmount)
+                          : ''
                       }
+                      placeholder="Ex. 25000"
+                      onChange={(e) => {
+                        const cleaned = sanitizeNumericString(e.target.value);
+                        setInstallDrafts((prev) => ({...prev, [sub.id]: cleaned}));
+                        if (cleaned !== '') {
+                          handleUpdateInstallAmount(sub, parseNumericString(cleaned, 0));
+                        }
+                      }}
+                      onBlur={() => {
+                        const draft = installDrafts[sub.id];
+                        if (draft !== undefined) {
+                          handleUpdateInstallAmount(sub, parseNumericString(draft, 0));
+                          setInstallDrafts((prev) => {
+                            const next = {...prev};
+                            delete next[sub.id];
+                            return next;
+                          });
+                        }
+                      }}
                       aria-label={`Montant installation ${sub.schoolName}`}
-                      className="w-32 min-h-[40px] px-2.5 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-xs font-bold text-[#FFFFFF] tabular-nums"
+                      className="w-32 min-h-[40px] px-2.5 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-xs font-bold text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums"
                     />
                   </label>
                 </div>
@@ -569,30 +713,26 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 p-3.5 rounded-xl bg-[#000000] border border-[#D4AF37]/50 text-xs">
                 <div>
                   <div className="text-[#CBD5E1]">Type d'abonnement</div>
-                  <div className="font-bold text-[#FFFFFF] mt-0.5">
+                  <div className="font-bold text-[#FACC15] mt-0.5">
                     {sub.planDuration}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#CBD5E1]">Début essai</div>
+                  <div className="text-[#CBD5E1]">Date de début</div>
                   <div className="font-semibold text-[#FFFFFF] mt-0.5 tabular-nums">
-                    {sub.trialStartDate ? formatDateFR(sub.trialStartDate) : formatDateFR(sub.startDate)}
+                    {formatDateFR(sub.startDate)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[#CBD5E1]">Date de fin</div>
+                  <div className="font-bold text-emerald-400 mt-0.5 tabular-nums">
+                    {formatDateFR(sub.activeEndDate)}
                   </div>
                 </div>
                 <div>
                   <div className="text-[#CBD5E1]">Fin essai (14 j)</div>
                   <div className="font-semibold text-[#FFFFFF] mt-0.5 tabular-nums">
                     {sub.trialEndDate ? formatDateFR(sub.trialEndDate) : '—'}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[#CBD5E1]">Fin abonnement payé</div>
-                  <div className="font-semibold text-[#FFFFFF] mt-0.5 tabular-nums">
-                    {sub.paidEndDate
-                      ? formatDateFR(sub.paidEndDate)
-                      : st === 'Actif'
-                      ? formatDateFR(sub.endDate)
-                      : '—'}
                   </div>
                 </div>
                 <div>
@@ -621,22 +761,30 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                 </div>
               </div>
 
-              {/* Boutons d'action réservés au Pasteur Josué */}
+              {/* Boutons d'action réservés au Pasteur Josué — Ordre : 1 mois (jaune), 3 mois (bleu), 1 an (vert) */}
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => handleActivate(sub, 1)}
-                  className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#000000] border border-[#D4AF37] text-[#FACC15] text-xs font-bold hover:bg-[#1A1A1A] cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#000000] text-xs font-extrabold transition-colors cursor-pointer shadow-sm"
                 >
-                  <CalendarPlus className="w-4 h-4" />
+                  <CalendarPlus className="w-4 h-4 shrink-0" />
                   <span>Activer 1 mois</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleActivate(sub, 12)}
-                  className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 cursor-pointer"
+                  onClick={() => handleActivate(sub, 3)}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition-colors cursor-pointer shadow-sm"
                 >
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CalendarPlus className="w-4 h-4 shrink-0" />
+                  <span>Activer 3 mois</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleActivate(sub, 12)}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition-colors cursor-pointer shadow-sm"
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>Activer 1 an</span>
                 </button>
 
@@ -748,12 +896,12 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
       {/* Modal ajout d'un nouvel abonnement établissement */}
       {isAddOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#000000]/80 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-[95] flex flex-col justify-end sm:justify-center items-center bg-[#000000]/85 backdrop-blur-sm p-0 sm:p-4 pb-20 sm:pb-4 overflow-hidden"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37]/50 shadow-2xl overflow-hidden">
-            <div className="bg-[#000000] px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
+          <div className="w-full sm:max-w-xl max-h-[85vh] sm:max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#111111] border border-[#D4AF37]/50 shadow-2xl overflow-hidden">
+            <div className="sticky top-0 z-20 bg-[#000000] px-4 sm:px-6 py-4 flex items-center justify-between border-b-2 border-[#D4AF37]">
               <h3 className="text-base font-bold text-[#FFFFFF]">
                 Nouvel abonnement établissement
               </h3>
@@ -765,7 +913,11 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <form onSubmit={handleCreateSubscription} className="p-6 space-y-4">
+            <form
+              onSubmit={handleCreateSubscription}
+              className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 pb-32"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
               <div>
                 <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   Nom de l'école / institut *
@@ -775,11 +927,12 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                   required
                   value={schoolName}
                   onChange={(e) => setSchoolName(e.target.value)}
+                  onFocus={(e) => { setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }}
                   placeholder="Ex. Groupe Scolaire Lumière"
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
+                  className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] focus:ring-2 focus:ring-[#FACC15]"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Type d'établissement *
@@ -789,7 +942,8 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     onChange={(e) =>
                       handleEstablishmentTypeChange(e.target.value as EstablishmentCategory)
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
+                    onFocus={(e) => { setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }}
+                    className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] focus:ring-2 focus:ring-[#FACC15]"
                   >
                     <option value="Préscolaire">Préscolaire</option>
                     <option value="École">École</option>
@@ -806,14 +960,16 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     onChange={(e) =>
                       setPlanDuration(e.target.value as SubscriptionPlanDuration)
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
+                    onFocus={(e) => { setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }}
+                    className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] focus:ring-2 focus:ring-[#FACC15]"
                   >
                     <option value="Mensuel">Mensuel</option>
+                    <option value="Trimestriel">Trimestriel (3 mois)</option>
                     <option value="Annuel">Annuel</option>
                   </select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Responsable *
@@ -823,8 +979,9 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     required
                     value={directorName}
                     onChange={(e) => setDirectorName(e.target.value)}
+                    onFocus={(e) => { setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }}
                     placeholder="M. / Mme..."
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
+                    className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] focus:ring-2 focus:ring-[#FACC15]"
                   />
                 </div>
                 <div>
@@ -836,11 +993,12 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
+                    onFocus={(e) => { setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }}
+                    className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] focus:ring-2 focus:ring-[#FACC15]"
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     Frais d'installation payés
@@ -850,7 +1008,8 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     onChange={(e) =>
                       setInstallFeeStatus(e.target.value as SubscriptionInstallStatus)
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF]"
+                    onFocus={(e) => { setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }}
+                    className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] focus:ring-2 focus:ring-[#FACC15]"
                   >
                     <option value="Non payé">Non</option>
                     <option value="Payé">Oui</option>
@@ -861,26 +1020,41 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     Montant installation (FCFA)
                   </label>
                   <input
-                    type="number"
-                    min={0}
-                    step={5000}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     value={installFeeAmount}
-                    onChange={(e) => setInstallFeeAmount(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
+                    placeholder={
+                      establishmentType === 'Institut' || establishmentType === 'Université'
+                        ? 'Ex. 50000'
+                        : 'Ex. 25000'
+                    }
+                    onChange={(e) => setInstallFeeAmount(sanitizeNumericString(e.target.value))}
+                    onFocus={(e) => {
+                      if (e.target.value === '0') setInstallFeeAmount('');
+                      setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+                    }}
+                    className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums focus:ring-2 focus:ring-[#FACC15]"
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     {establishmentType === 'Préscolaire' ? 'Nombre d’enfants' : 'Élèves / Étudiants'}
                   </label>
                   <input
-                    type="number"
-                    min={1}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     value={studentCount}
-                    onChange={(e) => setStudentCount(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
+                    placeholder={establishmentType === 'Préscolaire' ? 'Ex. 50' : 'Ex. 80'}
+                    onChange={(e) => setStudentCount(sanitizeNumericString(e.target.value))}
+                    onFocus={(e) => {
+                      if (e.target.value === '0') setStudentCount('');
+                      setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+                    }}
+                    className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums focus:ring-2 focus:ring-[#FACC15]"
                   />
                 </div>
                 <div>
@@ -888,12 +1062,23 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     Montant abonnement (FCFA)
                   </label>
                   <input
-                    type="number"
-                    min={0}
-                    step={5000}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     value={monthlyAmount}
-                    onChange={(e) => setMonthlyAmount(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#111111] text-sm text-[#FFFFFF] tabular-nums"
+                    placeholder={
+                      establishmentType === 'Institut' || establishmentType === 'Université'
+                        ? 'Ex. 50000'
+                        : establishmentType === 'Préscolaire'
+                        ? 'Ex. 20000'
+                        : 'Ex. 25000'
+                    }
+                    onChange={(e) => setMonthlyAmount(sanitizeNumericString(e.target.value))}
+                    onFocus={(e) => {
+                      if (e.target.value === '0') setMonthlyAmount('');
+                      setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+                    }}
+                    className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 tabular-nums focus:ring-2 focus:ring-[#FACC15]"
                   />
                 </div>
               </div>
@@ -909,12 +1094,16 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
               <div className="p-3 rounded-xl bg-[#111111] border border-[#D4AF37] text-xs text-[#FACC15] font-semibold">
                 L'établissement démarrera automatiquement en période <strong>« En Essai » de 14 jours</strong> avec toutes les fonctionnalités ouvertes.
               </div>
-              <button
-                type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#000000] text-[#FACC15] font-bold text-sm hover:bg-[#1A1A1A] cursor-pointer"
-              >
-                Créer en Essai (14 jours)
-              </button>
+
+              {/* Sticky footer */}
+              <div className="sticky bottom-0 z-20 bg-[#000000] p-4 sm:p-6 border-t border-[#D4AF37]/40 mt-4 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 pb-6">
+                <button
+                  type="submit"
+                  className="w-full min-h-[52px] rounded-xl bg-[#FACC15] text-[#000000] font-extrabold text-base hover:bg-[#EAB308] cursor-pointer shadow-xl flex items-center justify-center gap-2"
+                >
+                  <span>Enregistrer l'abonnement</span>
+                </button>
+              </div>
             </form>
           </div>
         </div>
