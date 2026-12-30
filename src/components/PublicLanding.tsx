@@ -9,25 +9,35 @@ import {
   Film,
   FolderOpen,
   GraduationCap,
+  Home,
   LogIn,
   MessageSquare,
   Moon,
   School as SchoolIcon,
+  Settings,
   ShieldCheck,
   Sun,
   X,
 } from 'lucide-react';
 import { MEDIA } from '../data/seedData';
 import { usePWAInstall } from '../hooks/usePWAInstall';
-import type { Classroom, LoginCategory, School, UserRole } from '../types';
+import type {
+  AuthSession,
+  Classroom,
+  LoginCategory,
+  School,
+  Student,
+  UserRole,
+} from '../types';
 import { CongoFlagBadge, UnivProShieldLogo } from './Avatar';
 
 interface PublicLandingProps {
   school: School;
   schools: School[];
   classes: Classroom[];
+  students: Student[];
   superAdminPassword: string;
-  onEnterRole: (role: UserRole, schoolId?: string) => void;
+  onEnterRole: (role: UserRole, schoolId?: string, session?: AuthSession) => void;
   onResetSuperAdminPassword: (email: string, newPassword: string) => void;
   onSubmitOnlineRegistration: (data: {
     studentFirstName: string;
@@ -49,24 +59,26 @@ const DEMO_ACCOUNTS: Record<
 > = {
   ecole: [
     { role: 'directeur', label: 'Directeur', email: 'directeur@univpro.cg' },
-    { role: 'secretaire', label: 'Secrétaire', email: 'secretaire@univpro.cg' },
-    { role: 'comptable', label: 'Comptable', email: 'comptable@univpro.cg' },
     { role: 'enseignant', label: 'Enseignant', email: 'enseignant@univpro.cg' },
     { role: 'parent', label: 'Parent', email: 'parent@univpro.cg' },
+    { role: 'eleve', label: 'Élève', email: 'eleve@univpro.cg' },
+    { role: 'comptable', label: 'Comptable', email: 'comptable@univpro.cg' },
+    { role: 'secretaire', label: 'Secrétaire', email: 'secretaire@univpro.cg' },
   ],
   universite: [
     { role: 'recteur', label: 'Recteur', email: 'recteur@univpro.cg' },
-    { role: 'secretaire', label: 'Secrétaire', email: 'secretaire@univpro.cg' },
-    { role: 'comptable', label: 'Comptable', email: 'comptable@univpro.cg' },
     { role: 'enseignant', label: 'Enseignant', email: 'enseignant@univpro.cg' },
     { role: 'etudiant', label: 'Étudiant', email: 'etudiant@univpro.cg' },
+    { role: 'comptable', label: 'Comptable', email: 'comptable@univpro.cg' },
+    { role: 'secretaire', label: 'Secrétaire', email: 'secretaire@univpro.cg' },
   ],
   prescolaire: [
     { role: 'directeur', label: 'Directeur', email: 'directeur@univpro.cg' },
-    { role: 'secretaire', label: 'Secrétaire', email: 'secretaire@univpro.cg' },
-    { role: 'comptable', label: 'Comptable', email: 'comptable@univpro.cg' },
     { role: 'enseignant', label: 'Enseignant', email: 'enseignant@univpro.cg' },
     { role: 'parent', label: 'Parent', email: 'parent@univpro.cg' },
+    { role: 'eleve', label: 'Élève', email: 'eleve@univpro.cg' },
+    { role: 'comptable', label: 'Comptable', email: 'comptable@univpro.cg' },
+    { role: 'secretaire', label: 'Secrétaire', email: 'secretaire@univpro.cg' },
   ],
 };
 
@@ -119,6 +131,7 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
   school,
   schools,
   classes,
+  students,
   superAdminPassword,
   onEnterRole,
   onResetSuperAdminPassword,
@@ -127,6 +140,50 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
 }) => {
   const [videoError, setVideoError] = useState(false);
   const [brightNavy, setBrightNavy] = useState(false);
+
+  // Modale Espace Parent Privé avec mot de passe
+  const [parentAuthOpen, setParentAuthOpen] = useState(false);
+  const [parentAuthMatricule, setParentAuthMatricule] = useState('ELG-2026-001');
+  const [parentAuthCode, setParentAuthCode] = useState('');
+  const [parentAuthError, setParentAuthError] = useState('');
+
+  const handleParentAuthSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const matriculeTrim = parentAuthMatricule.trim().toUpperCase();
+    const codeTrim = parentAuthCode.trim();
+
+    // Vérification du mot de passe (code secret parent 1234)
+    if (codeTrim !== '1234') {
+      setParentAuthError('Code incorrect, demandez votre code à l\'école');
+      return;
+    }
+
+    // Recherche de l'élève correspondant dans la liste des élèves
+    const foundStudent = students.find(
+      (s) => s.matricule.trim().toUpperCase() === matriculeTrim
+    );
+
+    if (!foundStudent) {
+      setParentAuthError('Code incorrect, demandez votre code à l\'école');
+      return;
+    }
+
+    setParentAuthOpen(false);
+    setParentAuthError('');
+
+    // Session parent avec UNIQUEMENT cet élève
+    const parentSession: AuthSession = {
+      role: 'parent',
+      identifier: foundStudent.matricule,
+      displayName: foundStudent.parentName || `Parent de ${foundStudent.firstName}`,
+      schoolId: foundStudent.schoolId,
+      studentIds: [foundStudent.id],
+      studentId: foundStudent.id,
+      familyKey: `parent-prive-${foundStudent.id}`,
+    };
+
+    onEnterRole('parent', foundStudent.schoolId, parentSession);
+  };
 
   // Modale Connexion Établissement (identique à la 2ème capture)
   const [loginOpen, setLoginOpen] = useState(false);
@@ -268,33 +325,60 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
         brightNavy ? 'bg-[#0A1931]' : 'bg-[#05070B]'
       }`}
     >
-      {/* Barre supérieure UNIQUE : Logo + UnivPro + Drapeau Congo bien visible + Soleil + Connexion */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#05070B]">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-2 py-2.5 sm:px-4 sm:py-3">
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-            <UnivProShieldLogo className="h-[34px] w-[34px] shrink-0 sm:h-11 sm:w-11" />
-            <span className="whitespace-nowrap text-[19px] font-extrabold leading-none tracking-tight text-white sm:text-[24px]">
+      {/* UNE SEULE BARRE EN HAUT : "UnivPro" + drapeau Congo + maison + soleil + paramètres + bouton jaune "Connexion" complet, pas coupé */}
+      <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#05070B] px-2 py-2 sm:px-4 sm:py-2.5">
+        <div className="mx-auto flex max-w-4xl flex-nowrap items-center justify-between gap-1 sm:gap-2">
+          {/* Logo + UnivPro + Drapeau Congo bien visible */}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <UnivProShieldLogo className="h-7 w-7 shrink-0 sm:h-10 sm:w-10" />
+            <span className="whitespace-nowrap text-[17px] font-extrabold leading-none tracking-tight text-white sm:text-[21px]">
               Univ<span className="text-[#FFD700]">Pro</span>
             </span>
-            <CongoFlagBadge className="mx-1 h-[19px] w-[28px] sm:mx-1.5 sm:h-6 sm:w-9" />
+            <CongoFlagBadge className="ml-0.5 h-[17px] w-[25px] shrink-0 sm:ml-1 sm:h-5 sm:w-8" />
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          {/* Maison + Soleil + Paramètres + Connexion bien visible en entier */}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-[#081226] text-slate-200 transition hover:bg-[#0F244A] hover:text-[#FFD700] sm:h-10 sm:w-10 sm:rounded-xl"
+              aria-label="Accueil"
+              title="Accueil"
+            >
+              <Home className="h-4 w-4 sm:h-5 sm:w-5" />
+            </button>
             <button
               type="button"
               onClick={() => setBrightNavy((v) => !v)}
-              className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-[#F5C518]/35 bg-[#081226] text-[#F5C518] transition hover:bg-[#0F244A] sm:h-11 sm:w-11"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#F5C518]/35 bg-[#081226] text-[#F5C518] transition hover:bg-[#0F244A] sm:h-10 sm:w-10 sm:rounded-xl"
               aria-label="Contraste"
+              title="Luminosité"
             >
-              {brightNavy ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+              {brightNavy ? (
+                <Moon className="h-4 w-4 sm:h-5 sm:w-5" />
+              ) : (
+                <Sun className="h-4 w-4 sm:h-5 sm:w-5" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => openLoginModal('ecole')}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-[#081226] text-slate-200 transition hover:bg-[#0F244A] hover:text-[#FFD700] sm:h-10 sm:w-10 sm:rounded-xl"
+              aria-label="Paramètres"
+              title="Paramètres / Connexion"
+            >
+              <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
             <button
               type="button"
               onClick={() => openLoginModal('universite')}
-              className="inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#FFD700] px-2.5 py-2 text-[17px] font-extrabold text-[#05070B] shadow-md transition hover:bg-[#FFE44D] sm:gap-1.5 sm:px-4 sm:py-2.5"
+              className="inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-[#FFD700] px-2.5 py-1.5 text-[14px] font-extrabold text-[#05070B] shadow-md transition hover:bg-[#FFE44D] sm:rounded-xl sm:px-3.5 sm:py-2 sm:text-[16px]"
+              aria-label="Connexion"
+              title="Connexion"
             >
-              <LogIn className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
-              Connexion
+              <LogIn className="h-3.5 w-3.5 shrink-0 sm:h-4.5 sm:w-4.5" />
+              <span>Connexion</span>
             </button>
           </div>
         </div>
@@ -342,7 +426,7 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
                   poster={MEDIA.promoPosterUrl}
                   controls
                   playsInline
-                  preload="none"
+                  preload="metadata"
                   onError={() => setVideoError(true)}
                   className="block h-full w-full object-cover"
                 >
@@ -629,41 +713,153 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
         </footer>
       </main>
 
-      {/* Barre de navigation en bas noire avec 4 icônes agrandies (+20%) */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#15171C]">
-        <div className="mx-auto flex max-w-4xl items-center justify-around py-3 text-slate-400">
+      {/* UNE SEULE BARRE EN BAS : 4 boutons bien alignés : '👨‍👩‍👦 Espace Parent' en jaune or + œil + dossier + graphique */}
+      <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#15171C] py-1.5 shadow-2xl">
+        <div className="mx-auto flex max-w-md items-center justify-around px-2 text-slate-400">
+          {/* Bouton 1 : '👨‍👩‍👦 Espace Parent' en jaune or avec mot de passe */}
           <button
             type="button"
-            onClick={() => onEnterRole('parent', 'sch-genies')}
-            className="p-1.5 hover:text-[#F5C518]"
-            aria-label="Chat & Parents"
+            onClick={() => {
+              setParentAuthMatricule('ELG-2026-001');
+              setParentAuthCode('');
+              setParentAuthError('');
+              setParentAuthOpen(true);
+            }}
+            className="flex flex-col items-center justify-center rounded-xl bg-[#FFD700] px-3.5 py-1 text-[#05070B] shadow-lg shadow-[#FFD700]/30 transition hover:bg-[#FFE44D] active:scale-95"
+            aria-label="Espace Parent"
+            title="Espace Parent"
           >
-            <MessageSquare className="h-6 w-6" />
+            <span className="text-[17px] leading-none" role="img" aria-label="Espace Parent">
+              👨‍👩‍👦
+            </span>
+            <span className="mt-0.5 text-[12px] font-black leading-tight text-[#05070B] whitespace-nowrap">
+              Espace Parent
+            </span>
           </button>
+
+          {/* Bouton 2 : Œil (Accueil) */}
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="p-1.5 text-sky-400 hover:text-[#F5C518]"
+            className="flex flex-col items-center justify-center p-2 text-sky-400 hover:text-[#F5C518] transition"
             aria-label="Accueil"
+            title="Accueil"
           >
             <Eye className="h-6 w-6" />
           </button>
+
+          {/* Bouton 3 : Dossier (Établissements) */}
           <a
             href="#etablissements"
-            className="p-1.5 hover:text-[#F5C518]"
+            className="flex flex-col items-center justify-center p-2 text-slate-400 hover:text-[#F5C518] transition"
             aria-label="Établissements"
+            title="Établissements"
           >
             <FolderOpen className="h-6 w-6" />
           </a>
+
+          {/* Bouton 4 : Graphique (Tarifs) */}
           <a
             href="#tarifs"
-            className="p-1.5 hover:text-[#F5C518]"
+            className="flex flex-col items-center justify-center p-2 text-slate-400 hover:text-[#F5C518] transition"
             aria-label="Tarifs"
+            title="Tarifs"
           >
             <BarChart3 className="h-6 w-6" />
           </a>
         </div>
       </nav>
+
+      {/* MODALE PRIVÉE ESPACE PARENT (avec mot de passe et matricule) */}
+      {parentAuthOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border-2 border-[#FFD700] bg-[#0A0C10] p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#FFD700]/40 bg-[#FFD700]/15 text-2xl">
+                  👨‍👩‍👦
+                </div>
+                <div>
+                  <h3 className="text-[20px] font-extrabold leading-tight text-[#FFD700]">
+                    🔒 Espace Parent Privé
+                  </h3>
+                  <p className="text-[14px] leading-snug text-slate-300">
+                    Entrez votre code parent pour voir votre enfant
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setParentAuthOpen(false)}
+                className="rounded-xl p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
+                aria-label="Fermer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleParentAuthSubmit} className="mt-5 space-y-4">
+              <div>
+                <label className="mb-1.5 block text-[14px] font-bold text-slate-200">
+                  Matricule de l&apos;enfant
+                </label>
+                <input
+                  type="text"
+                  value={parentAuthMatricule}
+                  onChange={(e) => setParentAuthMatricule(e.target.value)}
+                  placeholder="Ex : ELG-2026-001"
+                  required
+                  className="w-full rounded-xl border border-white/20 bg-[#15171C] px-3.5 py-3 text-[16px] font-semibold text-white placeholder-slate-500 focus:border-[#FFD700] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[14px] font-bold text-slate-200">
+                  Code secret parent
+                </label>
+                <input
+                  type="password"
+                  value={parentAuthCode}
+                  onChange={(e) => setParentAuthCode(e.target.value)}
+                  placeholder="Tapez le code secret (ex : 1234)"
+                  required
+                  className="w-full rounded-xl border border-white/20 bg-[#15171C] px-3.5 py-3 text-[16px] font-semibold text-white placeholder-slate-500 focus:border-[#FFD700] focus:outline-none"
+                />
+              </div>
+
+              {parentAuthError && (
+                <div className="rounded-xl border border-rose-500/50 bg-rose-950/70 p-3 text-center text-[14px] font-bold text-rose-300">
+                  {parentAuthError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0F1420] px-3.5 py-2.5 text-[13px] text-slate-300">
+                <span>
+                  Code test : <strong className="text-[#FFD700]">ELG-2026-001</strong> / <strong className="text-[#FFD700]">1234</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setParentAuthMatricule('ELG-2026-001');
+                    setParentAuthCode('1234');
+                    setParentAuthError('');
+                  }}
+                  className="rounded-lg bg-[#FFD700]/20 px-2.5 py-1 text-[12px] font-bold text-[#FFD700] hover:bg-[#FFD700]/30"
+                >
+                  Remplir
+                </button>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-[#FFD700] py-3.5 text-center text-[17px] font-extrabold text-[#05070B] shadow-lg transition hover:bg-[#FFE44D] active:scale-[0.99]"
+              >
+                Entrer
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* MODALE CONNEXION ÉTABLISSEMENT (IDENTIQUE À LA 2ÈME CAPTURE) */}
       {loginOpen && (

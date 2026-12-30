@@ -24,7 +24,8 @@ function setupServiceWorker() {
     host === 'localhost' ||
     host === '127.0.0.1' ||
     host.startsWith('ais-dev-') ||
-    host.startsWith('ais-pre-');
+    host.startsWith('ais-pre-') ||
+    host.includes('.run.app');
 
   if (isPreviewOrDev) {
     // Dans l'aperçu Google AI Studio / iframe / dev : désactive le Service Worker

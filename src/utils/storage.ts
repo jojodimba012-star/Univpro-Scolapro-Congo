@@ -1,7 +1,7 @@
 import type { AttendanceRecord, GradeEntry, ScolaProState, Student } from '../types';
 import { createSeedState } from '../data/seedData';
 
-const STORAGE_KEY = 'univpro_scolapro_congo_v3';
+const STORAGE_KEY = 'univpro_scolapro_congo_v4';
 
 export function loadState(): ScolaProState {
   try {

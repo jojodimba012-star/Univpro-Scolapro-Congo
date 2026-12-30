@@ -13,6 +13,19 @@ export type UserRole =
   | 'eleve'
   | 'etudiant';
 
+export type LoginRoleChoice = 'parent' | 'eleve' | 'prof' | 'admin';
+
+export interface AuthSession {
+  role: UserRole;
+  identifier: string;
+  displayName: string;
+  schoolId: string;
+  studentIds?: string[];
+  studentId?: string;
+  teacherId?: string;
+  familyKey?: string;
+}
+
 export type CityName = 'Brazzaville' | 'Pointe-Noire' | 'Dolisie';
 
 export type PaymentStatus = 'paye' | 'en_retard' | 'partiel';

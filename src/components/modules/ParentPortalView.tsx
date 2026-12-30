@@ -48,13 +48,20 @@ interface ParentPortalViewProps {
   tab: ParentTab;
   state: ScolaProState;
   selectedChildId: string;
+  allowedStudentIds?: string[];
+  familyKey?: string;
+  parentName?: string;
   onSelectChild: (id: string) => void;
   onMarkPaymentPaid: (
     paymentId: string,
     method: MobileMoneyProvider,
     reference: string
   ) => PaymentRecord | undefined;
-  onSendMessage: (text: string, senderRole: 'parent' | 'enseignant') => void;
+  onSendMessage: (
+    text: string,
+    senderRole: 'parent' | 'enseignant',
+    meta?: { threadKey?: string; studentId?: string; senderName?: string }
+  ) => void;
   onToast: (msg: string) => void;
 }
 
@@ -62,19 +69,27 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
   tab,
   state,
   selectedChildId,
+  allowedStudentIds,
+  familyKey,
+  parentName,
   onSelectChild,
   onMarkPaymentPaid,
   onSendMessage,
   onToast,
 }) => {
-  const familyChildren = state.students.filter((s) => s.siblingGroupId === 'fam-moukala');
+  const familyChildren =
+    allowedStudentIds && allowedStudentIds.length > 0
+      ? state.students.filter((s) => allowedStudentIds.includes(s.id))
+      : familyKey
+      ? state.students.filter((s) => s.siblingGroupId === familyKey)
+      : state.students.filter((s) => s.siblingGroupId === 'fam-moukala');
   const child =
     familyChildren.find((c) => c.id === selectedChildId) || familyChildren[0];
   const childSchool = state.schools.find((s) => s.id === child?.schoolId) || state.schools[0];
 
   const [momoTarget, setMomoTarget] = useState<PaymentRecord | null>(null);
   const [momoProvider, setMomoProvider] = useState<'Airtel Money' | 'MTN MoMo'>('Airtel Money');
-  const [momoPhone, setMomoPhone] = useState('+242 06 600 12 34');
+  const [momoPhone, setMomoPhone] = useState(child?.parentPhone || '+242 06 600 12 34');
   const [chatInput, setChatInput] = useState('');
   const [previewImg, setPreviewImg] = useState<{ src: string; caption: string } | null>(null);
 
@@ -105,7 +120,10 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
   const childHomework = state.homework.filter((h) => h.classId === child.classId);
   const childClass = state.classes.find((c) => c.id === child.classId);
   const childDiscount = computeSiblingDiscount(child, state.students);
-  const childMessages = state.chatMessages.filter((m) => m.studentId === child.id || m.threadKey === 'fam-moukala__t-paul');
+  const activeFamilyKey = familyKey || child.siblingGroupId || `fam-${child.id}`;
+  const childMessages = state.chatMessages.filter(
+    (m) => m.studentId === child.id || m.threadKey.startsWith(`${activeFamilyKey}__`)
+  );
 
   const handleConfirmMoMo = (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,10 +145,14 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#FFD700]">
-              Espace Parent · Mes enfants uniquement
+              {familyChildren.length === 1
+                ? 'Espace Parent · Mon enfant'
+                : 'Espace Parent · Mes enfants uniquement'}
             </p>
             <p className="text-[11px] text-slate-400">
-              Bascule en 1 clic — données strictement privées (aucun autre élève visible)
+              {familyChildren.length === 1
+                ? 'Dossier scolaire strictement privé de votre enfant'
+                : 'Bascule en 1 clic — données strictement privées (aucun autre élève visible)'}
             </p>
           </div>
           {childClass && (
@@ -146,9 +168,10 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          {familyChildren.map((c, idx) => {
+          {familyChildren.map((c) => {
             const active = c.id === child.id;
             const avg = computeStudentAverage(c.id, state.grades);
+            const disc = computeSiblingDiscount(c, state.students);
             return (
               <button
                 key={c.id}
@@ -169,8 +192,8 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
                   <p className="text-[11px] text-slate-400 tabular-nums">
                     {c.matricule} · Moy. {avg.toFixed(1)}/20
                   </p>
-                  {idx === 2 && (
-                    <p className="text-[10px] font-bold text-[#34D399]">-10% fratrie appliqué</p>
+                  {disc.percent > 0 && c.siblingOrder && c.siblingOrder >= 3 && (
+                    <p className="text-[10px] font-bold text-[#34D399]">-{disc.percent}% fratrie appliqué</p>
                   )}
                 </div>
               </button>
@@ -594,7 +617,11 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
             onSubmit={(e) => {
               e.preventDefault();
               if (!chatInput.trim()) return;
-              onSendMessage(chatInput.trim(), 'parent');
+              onSendMessage(chatInput.trim(), 'parent', {
+                threadKey: `${activeFamilyKey}__${childClass?.mainTeacherId || 't-paul'}`,
+                studentId: child.id,
+                senderName: parentName || child.parentName,
+              });
               setChatInput('');
             }}
             className="flex gap-2"

@@ -22,6 +22,7 @@ export type StudentUniTab = 'notes' | 'devoirs' | 'emploi' | 'paiements';
 interface StudentPortalViewProps {
   tab: StudentUniTab;
   state: ScolaProState;
+  studentId?: string;
   onMarkPaymentPaid: (
     paymentId: string,
     method: MobileMoneyProvider,
@@ -33,12 +34,29 @@ interface StudentPortalViewProps {
 export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
   tab,
   state,
+  studentId,
   onMarkPaymentPaid,
   onToast,
 }) => {
-  // STRICTEMENT l'étudiant universitaire/institut connecté (Emmanuel Ngouabi — ISBFT)
-  const me = state.students.find((s) => s.id === 's-emmanuel') || state.students[0];
-  const school = state.schools.find((s) => s.id === me.schoolId) || state.schools[0];
+  // STRICTEMENT l'élève / étudiant connecté
+  const me =
+    (studentId ? state.students.find((s) => s.id === studentId) : undefined) ||
+    state.students.find((s) => s.id === 's-kevin') ||
+    state.students.find((s) => s.id === 's-emmanuel') ||
+    state.students[0];
+  const school = state.schools.find((s) => s.id === me?.schoolId) || state.schools[0];
+
+  const [momoTarget, setMomoTarget] = useState<PaymentRecord | null>(null);
+  const [momoProvider, setMomoProvider] = useState<'Airtel Money' | 'MTN MoMo'>('Airtel Money');
+  const [momoPhone, setMomoPhone] = useState(me?.parentPhone || '+242 06 903 14 55');
+
+  if (!me) {
+    return (
+      <div className="rounded-2xl border border-[#FFD700]/30 bg-[#0B0D12] p-6 text-center text-sm text-slate-300">
+        Aucun dossier élève associé à ce compte.
+      </div>
+    );
+  }
 
   const myGrades = state.grades.filter((g) => g.studentId === me.id);
   const myAvg = computeStudentAverage(me.id, state.grades);
@@ -46,9 +64,7 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
   const mySchedule = state.schedule.filter((sc) => sc.classId === me.classId);
   const myPayments = state.payments.filter((p) => p.studentId === me.id);
 
-  const [momoTarget, setMomoTarget] = useState<PaymentRecord | null>(null);
-  const [momoProvider, setMomoProvider] = useState<'Airtel Money' | 'MTN MoMo'>('Airtel Money');
-  const [momoPhone, setMomoPhone] = useState('+242 06 903 14 55');
+  const isUni = school.type === 'universite' || school.type === 'institut';
 
   const handlePay = (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,13 +80,13 @@ export const StudentPortalView: React.FC<StudentPortalViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Carte identité Étudiant Université / Institut */}
+      {/* Carte identité Élève / Étudiant */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FFD700]/35 bg-[#0B0D12] p-4">
         <div className="flex items-center gap-3">
           <Avatar src={me.photoUrl} name={`${me.firstName} ${me.lastName}`} size="lg" />
           <div>
             <p className="text-xs font-bold uppercase text-[#FFD700]">
-              Espace Étudiant (Université / Institut) · {school.name}
+              {isUni ? 'Espace Étudiant' : 'Espace Élève'} · {school.name}
             </p>
             <h2 className="text-lg font-extrabold text-white">
               {me.firstName} {me.lastName}

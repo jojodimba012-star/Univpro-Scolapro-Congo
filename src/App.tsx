@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import type {
   AttendanceRecord,
+  AuthSession,
   BehaviorNote,
   DetentionRecord,
   GradeEntry,
@@ -32,6 +33,7 @@ import { WorkspaceApp } from './components/WorkspaceApp';
 export function App() {
   const [state, setState] = useState<ScolaProState>(() => loadState());
   const [activeRole, setActiveRole] = useState<UserRole | null>(null);
+  const [activeSession, setActiveSession] = useState<AuthSession | undefined>(undefined);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -285,17 +287,23 @@ export function App() {
     }));
   };
 
-  const handleSendMessage = (text: string, senderRole: 'parent' | 'enseignant') => {
+  const handleSendMessage = (
+    text: string,
+    senderRole: 'parent' | 'enseignant',
+    meta?: { threadKey?: string; studentId?: string; senderName?: string }
+  ) => {
     setState((prev) => ({
       ...prev,
       chatMessages: [
         ...prev.chatMessages,
         {
           id: `msg-${Date.now()}`,
-          threadKey: 'fam-moukala__t-paul',
-          studentId: 's-kevin',
+          threadKey: meta?.threadKey || 'fam-moukala__t-paul',
+          studentId: meta?.studentId || 's-kevin',
           senderRole,
-          senderName: senderRole === 'parent' ? 'M. Roger Moukala' : 'M. Paul Ngoma',
+          senderName:
+            meta?.senderName ||
+            (senderRole === 'parent' ? 'M. Roger Moukala' : 'M. Paul Ngoma'),
           text,
           sentAt: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
           read: true,
@@ -459,13 +467,11 @@ export function App() {
           school={activeSchool}
           schools={state.schools}
           classes={state.classes}
+          students={state.students}
           superAdminPassword={state.superAdminPassword}
-          onEnterRole={(role, schoolId) => {
-            if (role === 'eleve') {
-              showToast('Pas de compte Élève au niveau École — le Parent suit son enfant.');
-              return;
-            }
+          onEnterRole={(role, schoolId, customSession) => {
             if (schoolId) setState((prev) => ({ ...prev, activeSchoolId: schoolId }));
+            setActiveSession(customSession);
             setActiveRole(role);
           }}
           onResetSuperAdminPassword={handleResetSuperAdminPassword}
@@ -475,9 +481,13 @@ export function App() {
       ) : (
         <WorkspaceApp
           role={activeRole}
+          session={activeSession}
           state={state}
           onChangeRole={(role) => setActiveRole(role)}
-          onBackHome={() => setActiveRole(null)}
+          onBackHome={() => {
+            setActiveRole(null);
+            setActiveSession(undefined);
+          }}
           onResetDemo={() => {
             setState(resetState());
             showToast('Données UnivPro ScolaPro réinitialisées.');

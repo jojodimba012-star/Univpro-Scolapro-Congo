@@ -26,18 +26,24 @@ export type TeacherTab = 'classes' | 'notes' | 'devoirs' | 'emploi' | 'profil';
 interface TeacherPortalViewProps {
   tab: TeacherTab;
   state: ScolaProState;
+  teacherId?: string;
   onAddGrade: (entry: Omit<GradeEntry, 'id'>) => void;
   onAddAttendance: (entry: Omit<AttendanceRecord, 'id'>) => void;
   onAddHomework: (item: Omit<HomeworkItem, 'id'>) => void;
   onToggleHomeworkCheck: (homeworkId: string, studentId: string) => void;
   onToggleTeacherLeave: (teacherId: string) => void;
-  onSendMessage: (text: string, senderRole: 'parent' | 'enseignant') => void;
+  onSendMessage: (
+    text: string,
+    senderRole: 'parent' | 'enseignant',
+    meta?: { threadKey?: string; studentId?: string; senderName?: string }
+  ) => void;
   onToast: (msg: string) => void;
 }
 
 export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   tab,
   state,
+  teacherId,
   onAddGrade,
   onAddAttendance,
   onAddHomework,
@@ -46,7 +52,9 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   onSendMessage,
   onToast,
 }) => {
-  const teacher = state.teachers.find((t) => t.id === 't-paul') || state.teachers[0];
+  const teacher =
+    (teacherId ? state.teachers.find((t) => t.id === teacherId) : undefined) ||
+    state.teachers[0];
 
   // Filtrage STRICT sur SES classes, SES élèves, SES notes, SES devoirs, SON emploi du temps, SES livres
   const myClassNames = new Set(teacher.classes);
@@ -61,7 +69,7 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
   const mySupplies = state.teacherSupplies.filter((sup) => sup.teacherId === teacher.id);
   const myAttendance = state.attendance.filter((a) => myClassIds.has(a.classId));
 
-  const [selectedStudentId, setSelectedStudentId] = useState(myStudents[0]?.id || 's-kevin');
+  const [selectedStudentId, setSelectedStudentId] = useState(myStudents[0]?.id || '');
   const [score, setScore] = useState('15');
   const [coef, setCoef] = useState('3');
   const [kind, setKind] = useState<'Devoir' | 'Interrogation' | 'Examen'>('Devoir');
@@ -452,25 +460,36 @@ export const TeacherPortalView: React.FC<TeacherPortalViewProps> = ({
               <MessageSquare className="h-4 w-4" /> Chat avec les parents de mes élèves
             </h3>
             <div className="max-h-60 space-y-2 overflow-y-auto">
-              {state.chatMessages.map((m) => (
-                <div
-                  key={m.id}
-                  className={`max-w-[85%] rounded-xl p-2.5 text-xs ${
-                    m.senderRole === 'enseignant'
-                      ? 'ml-auto bg-[#FFD700] text-[#05070B]'
-                      : 'bg-[#081226] text-slate-200 border border-white/10'
-                  }`}
-                >
-                  <p className="font-bold">{m.senderName}</p>
-                  <p>{m.text}</p>
-                </div>
-              ))}
+              {state.chatMessages
+                .filter(
+                  (m) =>
+                    m.threadKey.endsWith(`__${teacher.id}`) ||
+                    myStudents.some((st) => st.id === m.studentId)
+                )
+                .map((m) => (
+                  <div
+                    key={m.id}
+                    className={`max-w-[85%] rounded-xl p-2.5 text-xs ${
+                      m.senderRole === 'enseignant'
+                        ? 'ml-auto bg-[#FFD700] text-[#05070B]'
+                        : 'bg-[#081226] text-slate-200 border border-white/10'
+                    }`}
+                  >
+                    <p className="font-bold">{m.senderName}</p>
+                    <p>{m.text}</p>
+                  </div>
+                ))}
             </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!chatInput.trim()) return;
-                onSendMessage(chatInput.trim(), 'enseignant');
+                const targetStudent = myStudents.find((s) => s.id === selectedStudentId) || myStudents[0];
+                onSendMessage(chatInput.trim(), 'enseignant', {
+                  threadKey: `${targetStudent?.siblingGroupId || 'fam-moukala'}__${teacher.id}`,
+                  studentId: targetStudent?.id || 's-kevin',
+                  senderName: `${teacher.title === 'Monsieur' ? 'M.' : 'Mme'} ${teacher.firstName} ${teacher.lastName}`,
+                });
                 setChatInput('');
               }}
               className="flex gap-2"

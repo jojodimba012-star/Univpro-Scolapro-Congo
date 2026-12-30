@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import type {
   AttendanceRecord,
+  AuthSession,
   BehaviorNote,
   DetentionRecord,
   GradeEntry,
@@ -98,6 +99,7 @@ type PlusPanel =
 
 interface WorkspaceAppProps {
   role: UserRole;
+  session?: AuthSession;
   state: ScolaProState;
   onChangeRole: (role: UserRole) => void;
   onBackHome: () => void;
@@ -132,7 +134,11 @@ interface WorkspaceAppProps {
     baseAmount: number
   ) => void;
   onUpdateTeacherAdvance: (teacherId: string, advance: number) => void;
-  onSendMessage: (text: string, senderRole: 'parent' | 'enseignant') => void;
+  onSendMessage: (
+    text: string,
+    senderRole: 'parent' | 'enseignant',
+    meta?: { threadKey?: string; studentId?: string; senderName?: string }
+  ) => void;
   onApproveRegistration: (regId: string) => void;
   onAddRepair: (item: Omit<RepairItem, 'id'>) => void;
   onCycleRepairStatus: (repairId: string) => void;
@@ -150,7 +156,7 @@ function formatDateFR(iso: string): string {
 }
 
 export const WorkspaceApp: React.FC<WorkspaceAppProps> = (props) => {
-  const { role, state } = props;
+  const { role, session, state } = props;
   const school = state.schools.find((s) => s.id === state.activeSchoolId) || state.schools[0];
 
   const [tab, setTab] = useState<MainTab>('tableau');
@@ -167,7 +173,16 @@ export const WorkspaceApp: React.FC<WorkspaceAppProps> = (props) => {
   const [teacherTab, setTeacherTab] = useState<TeacherTab>('classes');
   const [studentTab, setStudentTab] = useState<StudentUniTab>('notes');
 
-  const [selectedChildId, setSelectedChildId] = useState<string>('s-kevin');
+  const [selectedChildId, setSelectedChildId] = useState<string>(
+    session?.studentIds?.[0] || 's-kevin'
+  );
+
+  React.useEffect(() => {
+    if (session?.studentIds?.[0]) {
+      setSelectedChildId(session.studentIds[0]);
+    }
+  }, [session]);
+
   const [fontScale, setFontScale] = useState<0 | 1 | 2>(0);
   const [brightNavy, setBrightNavy] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -387,7 +402,7 @@ export const WorkspaceApp: React.FC<WorkspaceAppProps> = (props) => {
               onClick={props.onBackHome}
               className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#0B0D12] px-3 py-3 text-xs font-bold text-slate-200 hover:bg-white/10 sm:col-span-1"
             >
-              <Home className="h-4 w-4" /> Retour accueil
+              <LogOut className="h-4 w-4" /> Déconnexion
             </button>
           </div>
         </div>
@@ -596,11 +611,11 @@ export const WorkspaceApp: React.FC<WorkspaceAppProps> = (props) => {
             type="button"
             onClick={props.onBackHome}
             className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[#FFD700]/45 bg-[#0C0F16] px-3 text-[15px] font-bold text-[#FFD700] transition hover:bg-[#171C28]"
-            aria-label="Quitter"
-            title="Retour à l'accueil"
+            aria-label="Se déconnecter"
+            title="Se déconnecter"
           >
             <LogOut className="h-5 w-5" />
-            <span className="hidden sm:inline">Quitter</span>
+            <span className="hidden sm:inline">Déconnexion</span>
           </button>
         </div>
       </div>
@@ -631,32 +646,64 @@ export const WorkspaceApp: React.FC<WorkspaceAppProps> = (props) => {
     );
   }
 
-  // 2. RÈGLE CONGO — PAS DE COMPARTIMENT ÉLÈVE AU NIVEAU ÉCOLE
-  if (role === 'eleve') {
+  // 2. COMPARTIMENT ÉLÈVE / ÉTUDIANT — COMME AVANT (Notes, Devoirs, Emploi du temps, Paiements)
+  if (role === 'eleve' || role === 'etudiant') {
+    const studentId = session?.studentId || (role === 'etudiant' ? 's-emmanuel' : 's-kevin');
+    const myRecord = state.students.find((st) => st.id === studentId) || state.students[0];
+    const studentSchool =
+      state.schools.find((s) => s.id === myRecord.schoolId) || school;
+    const isUni = studentSchool.type === 'universite' || studentSchool.type === 'institut';
+    const studentNav: Array<{ id: StudentUniTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+      { id: 'notes', label: 'Notes', icon: BookOpen },
+      { id: 'devoirs', label: 'Devoirs', icon: ClipboardList },
+      { id: 'emploi', label: 'Emploi', icon: Calendar },
+      { id: 'paiements', label: 'Paiements', icon: CreditCard },
+    ];
     return (
       <div
         className={`univpro-watermark flex min-h-screen flex-col text-slate-100 ${
           brightNavy ? 'bg-[#0A1931]' : 'bg-[#05070B]'
         } ${fontClass}`}
       >
-        {renderIsolatedHeader('UnivPro — ScolaPro Congo', 'Accès restreint')}
-        <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 items-center px-4 py-10">
-          <div className="w-full space-y-4 rounded-2xl border border-[#FFD700]/45 bg-[#0B0D12] p-6 text-center">
-            <h2 className="text-[22px] font-extrabold text-[#FFD700]">
-              Pas de compte Élève au niveau École
-            </h2>
-            <p className="text-[16px] leading-relaxed text-slate-200">
-              Au Congo, les élèves (préscolaire, primaire, collège, lycée) n&apos;utilisent pas de téléphone à l&apos;école. Veuillez utiliser l&apos;espace Parent pour suivre votre enfant.
-            </p>
-            <button
-              type="button"
-              onClick={props.onBackHome}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FFD700] py-3.5 text-[17px] font-extrabold text-[#05070B]"
-            >
-              <Home className="h-5 w-5" /> Retour à l&apos;accueil
-            </button>
-          </div>
+        {renderIsolatedHeader(
+          studentSchool.name,
+          `${isUni ? 'Espace Étudiant' : 'Espace Élève'} · ${myRecord.firstName} ${myRecord.lastName}`
+        )}
+        <main className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-3 pb-28 pt-4 sm:px-5">
+          <StudentPortalView
+            tab={studentTab}
+            state={state}
+            studentId={myRecord.id}
+            onMarkPaymentPaid={props.onMarkPaymentPaid}
+            onToast={props.onToast}
+          />
         </main>
+        <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0A0B0E]/95 backdrop-blur-md">
+          <div className="mx-auto grid max-w-5xl grid-cols-4 items-center py-2">
+            {studentNav.map((item) => {
+              const Icon = item.icon;
+              const active = studentTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setStudentTab(item.id);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-1 transition ${
+                    active ? 'text-[#FFD700]' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <Icon className="h-6 w-6 shrink-0" />
+                  <span className={`max-w-full truncate text-[14px] leading-tight sm:text-[14px] ${active ? 'font-extrabold text-[#FFD700]' : 'font-semibold'}`}>
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </div>
     );
   }
@@ -670,18 +717,26 @@ export const WorkspaceApp: React.FC<WorkspaceAppProps> = (props) => {
       { id: 'devoirs', label: 'Devoirs', icon: ClipboardList },
       { id: 'chat', label: 'Chat', icon: MessageSquare },
     ];
+    const isSingleChild = Boolean(session?.studentIds && session.studentIds.length === 1);
+    const parentSubtitle = isSingleChild
+      ? 'ESPACE PARENT · MON ENFANT'
+      : 'ESPACE PARENT · MES ENFANTS UNIQUEMENT';
+
     return (
       <div
         className={`univpro-watermark flex min-h-screen flex-col text-slate-100 ${
           brightNavy ? 'bg-[#0A1931]' : 'bg-[#05070B]'
         } ${fontClass}`}
       >
-        {renderIsolatedHeader(school.name, 'Espace Parent · Famille Moukala')}
+        {renderIsolatedHeader(school.name, parentSubtitle)}
         <main className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-3 pb-28 pt-4 sm:px-5">
           <ParentPortalView
             tab={parentTab}
             state={state}
             selectedChildId={selectedChildId}
+            allowedStudentIds={session?.studentIds}
+            familyKey={session?.familyKey || (isSingleChild ? undefined : 'fam-moukala')}
+            parentName={session?.displayName || 'M. Roger Moukala'}
             onSelectChild={setSelectedChildId}
             onMarkPaymentPaid={props.onMarkPaymentPaid}
             onSendMessage={props.onSendMessage}
@@ -843,11 +898,12 @@ export const WorkspaceApp: React.FC<WorkspaceAppProps> = (props) => {
           brightNavy ? 'bg-[#0A1931]' : 'bg-[#05070B]'
         } ${fontClass}`}
       >
-        {renderIsolatedHeader(school.name, 'Espace Enseignant')}
+        {renderIsolatedHeader(school.name, 'Espace Professeur · Mes classes')}
         <main className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-3 pb-28 pt-4 sm:px-5">
           <TeacherPortalView
             tab={teacherTab}
             state={state}
+            teacherId={session?.teacherId || 't-paul'}
             onAddGrade={props.onAddGrade}
             onAddAttendance={props.onAddAttendance}
             onAddHomework={props.onAddHomework}
@@ -887,62 +943,6 @@ export const WorkspaceApp: React.FC<WorkspaceAppProps> = (props) => {
     );
   }
 
-  // 7. ÉTUDIANT (UNIVERSITÉ / INSTITUT UNIQUEMENT) — STRICTEMENT SES PROPRES DONNÉES
-  if (role === 'etudiant') {
-    const studentUni =
-      state.schools.find(
-        (s) => s.id === (state.students.find((st) => st.id === 's-emmanuel')?.schoolId || '')
-      ) || school;
-    const studentNav: Array<{ id: StudentUniTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-      { id: 'notes', label: 'Notes', icon: BookOpen },
-      { id: 'devoirs', label: 'Devoirs', icon: ClipboardList },
-      { id: 'emploi', label: 'Emploi', icon: Calendar },
-      { id: 'paiements', label: 'Paiements', icon: CreditCard },
-    ];
-    return (
-      <div
-        className={`univpro-watermark flex min-h-screen flex-col text-slate-100 ${
-          brightNavy ? 'bg-[#0A1931]' : 'bg-[#05070B]'
-        } ${fontClass}`}
-      >
-        {renderIsolatedHeader(studentUni.name, 'Espace Étudiant (Université / Institut)')}
-        <main className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-3 pb-28 pt-4 sm:px-5">
-          <StudentPortalView
-            tab={studentTab}
-            state={state}
-            onMarkPaymentPaid={props.onMarkPaymentPaid}
-            onToast={props.onToast}
-          />
-        </main>
-        <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0A0B0E]/95 backdrop-blur-md">
-          <div className="mx-auto grid max-w-5xl grid-cols-4 items-center py-2">
-            {studentNav.map((item) => {
-              const Icon = item.icon;
-              const active = studentTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setStudentTab(item.id);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-1 transition ${
-                    active ? 'text-[#FFD700]' : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  <Icon className="h-6 w-6 shrink-0" />
-                  <span className={`max-w-full truncate text-[14px] leading-tight sm:text-[14px] ${active ? 'font-extrabold text-[#FFD700]' : 'font-semibold'}`}>
-                    {item.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-      </div>
-    );
-  }
 
   // 8. DIRECTEUR / RECTEUR — SEUL RÔLE QUI VOIT TOUT DANS SON ÉTABLISSEMENT
   return (
@@ -1000,6 +1000,17 @@ export const WorkspaceApp: React.FC<WorkspaceAppProps> = (props) => {
               title="Paramètres et établissement"
             >
               <Settings className="h-5.5 w-5.5" />
+            </button>
+
+            {/* Bouton Déconnexion [➡️] */}
+            <button
+              type="button"
+              onClick={props.onBackHome}
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#FFD700]/45 bg-[#0C0F16] text-[#FFD700] transition hover:bg-[#171C28]"
+              aria-label="Se déconnecter"
+              title="Se déconnecter"
+            >
+              <LogOut className="h-5 w-5" />
             </button>
           </div>
         </div>
@@ -1335,7 +1346,7 @@ export const WorkspaceApp: React.FC<WorkspaceAppProps> = (props) => {
                 }}
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#F5C518] py-2.5 text-xs font-extrabold text-[#05070B]"
               >
-                <Home className="h-4 w-4" /> Retour à l&apos;accueil
+                <LogOut className="h-4 w-4" /> Se déconnecter
               </button>
               <button
                 type="button"
