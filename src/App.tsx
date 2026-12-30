@@ -1,972 +1,537 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
-import React, {useEffect, useState} from 'react';
-import {ContactModal} from './components/ContactModal';
-import {LoginModal} from './components/LoginModal';
-import {OfflineBanner} from './components/OfflineBanner';
-import {OnlineRegistrationModal} from './components/OnlineRegistrationModal';
-import {PublicPortal} from './components/PublicPortal';
-import {WorkspaceShell} from './components/WorkspaceShell';
-import {useFontSize} from './hooks/useFontSize';
-import {useThemeMode} from './hooks/useThemeMode';
+import React, { useCallback, useEffect, useState } from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import type {
-  AppDatabase,
   AttendanceRecord,
-  ContactRequest,
-  DashboardTab,
+  BehaviorNote,
+  DetentionRecord,
   GradeEntry,
-  OnlineApplication,
-  ScheduleSlot,
+  HomeworkItem,
+  InfirmaryRecord,
+  MobileMoneyProvider,
+  PaymentRecord,
+  PlanCycle,
+  RepairItem,
   School,
-  SchoolClass,
-  SchoolSubscription,
+  ScolaProState,
   Student,
-  Subject,
-  Teacher,
-  Transaction,
-  UserAccount,
+  TeacherEvaluation,
+  TeacherSupply,
   UserRole,
 } from './types';
 import {
-  PRESCHOOL_CLASSES,
-  PRESCHOOL_SUBJECTS,
-  getEffectiveRegistrationFee,
-  getSubscriptionAccessInfo,
-  isPreschoolSchool,
-  loadDatabase,
-  loadSessionUserId,
-  saveDatabase,
-  saveSessionUserId,
+  computeSiblingDiscount,
+  findDuplicateStudent,
+  loadState,
+  resetState,
+  saveState,
 } from './utils/storage';
+import { localDateISO } from './data/seedData';
+import { PublicLanding } from './components/PublicLanding';
+import { WorkspaceApp } from './components/WorkspaceApp';
 
-const FlagWatermark: React.FC = () => (
-  <div className="flag-watermark" aria-hidden="true"></div>
-);
-
-export default function App() {
-  const [db, setDb] = useState<AppDatabase>(() => loadDatabase());
-  const [currentUserId, setCurrentUserId] = useState<string | null>(() =>
-    loadSessionUserId()
-  );
-  const [viewMode, setViewMode] = useState<'public' | 'workspace'>(() =>
-    loadSessionUserId() ? 'workspace' : 'public'
-  );
-
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
-  const [loginDefaultSchool, setLoginDefaultSchool] = useState<string>('isbft');
-  const [loginDefaultRole, setLoginDefaultRole] = useState<UserRole>('recteur');
-  const [workspaceInitialTab, setWorkspaceInitialTab] = useState<DashboardTab>('dashboard');
-  const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
-  const [registrationSchoolId, setRegistrationSchoolId] = useState<string>('isbft');
-  const [isContactOpen, setIsContactOpen] = useState(false);
-  const [contactOfferSummary, setContactOfferSummary] = useState<string | undefined>(undefined);
-  const [customEstablishmentName, setCustomEstablishmentName] = useState<string>(() => {
-    try {
-      return localStorage.getItem('univpro_custom_establishment') ?? '';
-    } catch {
-      return '';
-    }
-  });
-  const [customEstablishments, setCustomEstablishments] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem('univpro_custom_establishments');
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
-    } catch {
-      return [];
-    }
-  });
-  const {themeMode, isDark, setThemeMode, toggleLightDark} = useThemeMode();
-  const {fontSize, setFontSize} = useFontSize(currentUserId);
+export function App() {
+  const [state, setState] = useState<ScolaProState>(() => loadState());
+  const [activeRole, setActiveRole] = useState<UserRole | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    saveDatabase(db);
-  }, [db]);
+    saveState(state);
+  }, [state]);
 
-  const currentUser: UserAccount | undefined = db.users.find(
-    (u) => u.id === currentUserId
-  );
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev));
+    }, 3600);
+  }, []);
 
-  const currentUserSub =
-    currentUser && currentUser.role !== 'super_admin'
-      ? (db.subscriptions ?? []).find((s) => s.schoolId === currentUser.schoolId)
-      : undefined;
-  const isSchoolReadOnly =
-    Boolean(currentUser) &&
-    currentUser?.role !== 'super_admin' &&
-    getSubscriptionAccessInfo(currentUserSub).isBlockedReadOnly;
+  const enqueueIfOffline = (prev: ScolaProState, action: string) => {
+    if (!prev.offlineMode) return prev.offlineQueue;
+    return [
+      { id: `oq-${Date.now()}`, action, createdAt: new Date().toLocaleTimeString('fr-FR') },
+      ...prev.offlineQueue,
+    ];
+  };
 
-  const handleLoginSuccess = (user: UserAccount, typedEstablishment?: string) => {
-    const cleanEst = typedEstablishment?.trim() ?? '';
-    setCustomEstablishmentName(cleanEst);
-    try {
-      if (cleanEst) {
-        localStorage.setItem('univpro_custom_establishment', cleanEst);
-      } else {
-        localStorage.removeItem('univpro_custom_establishment');
-      }
-    } catch {
-      // ignore storage errors
-    }
+  const activeSchool =
+    state.schools.find((s) => s.id === state.activeSchoolId) || state.schools[0];
 
-    if (cleanEst) {
-      const existsInSchools = db.schools.some(
-        (s) =>
-          s.name.toLowerCase() === cleanEst.toLowerCase() ||
-          s.shortName.toLowerCase() === cleanEst.toLowerCase()
-      );
-      if (!existsInSchools) {
-        setCustomEstablishments((prev) => {
-          if (prev.some((p) => p.toLowerCase() === cleanEst.toLowerCase())) return prev;
-          const next = [cleanEst, ...prev].slice(0, 12);
-          try {
-            localStorage.setItem('univpro_custom_establishments', JSON.stringify(next));
-          } catch {
-            // ignore storage errors
-          }
-          return next;
-        });
-      }
-    }
+  const handleActivatePlan = (schoolId: string, cycle: PlanCycle) => {
+    const days = cycle === 'annuel' ? 365 : cycle === 'trimestriel' ? 90 : 30;
+    const start = localDateISO(0);
+    const end = localDateISO(days);
+    setState((prev) => ({
+      ...prev,
+      schools: prev.schools.map((s) =>
+        s.id === schoolId
+          ? { ...s, planCycle: cycle, status: 'Actif', subscriptionStart: start, subscriptionEnd: end }
+          : s
+      ),
+      offlineQueue: enqueueIfOffline(prev, `Activation abonnement ${cycle}`),
+    }));
+    const msg =
+      cycle === 'annuel'
+        ? 'Abonnement annuel activé pour 1 an'
+        : cycle === 'trimestriel'
+        ? 'Abonnement trimestriel activé pour 3 mois'
+        : 'Abonnement mensuel activé pour 1 mois';
+    showToast(msg);
+  };
 
-    setCurrentUserId(user.id);
-    saveSessionUserId(user.id);
-    setIsLoginOpen(false);
-    setWorkspaceInitialTab(
-      user.role === 'super_admin'
-        ? 'subscriptions'
-        : user.role === 'parent'
-        ? 'students'
-        : 'dashboard'
+  const handleToggleBlockSchool = (schoolId: string) => {
+    const target = state.schools.find((s) => s.id === schoolId);
+    if (!target) return;
+    const isBlocked = target.status === 'Bloqué';
+    const nextStatus = isBlocked ? 'Actif' : 'Bloqué';
+    setState((prev) => ({
+      ...prev,
+      schools: prev.schools.map((s) =>
+        s.id === schoolId ? { ...s, status: nextStatus } : s
+      ),
+    }));
+    showToast(
+      isBlocked
+        ? `${target.name} débloqué — accès rétabli.`
+        : `${target.name} bloqué pour défaut de paiement.`
     );
-    setViewMode('workspace');
   };
 
-  const handleLogout = () => {
-    setCurrentUserId(null);
-    saveSessionUserId(null);
-    setWorkspaceInitialTab('dashboard');
-    setViewMode('public');
+  const handleChangeSuperAdminPassword = (oldPwd: string, newPwd: string): boolean => {
+    if (oldPwd !== state.superAdminPassword) return false;
+    setState((prev) => ({ ...prev, superAdminPassword: newPwd }));
+    return true;
   };
 
-  const handleSaveStudent = (student: Student) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => {
-      const exists = prev.students.some((s) => s.id === student.id);
-      const students = exists
-        ? prev.students.map((s) => (s.id === student.id ? student : s))
-        : [student, ...prev.students];
-      return {...prev, students};
-    });
+  const handleResetSuperAdminPassword = (email: string, newPassword: string) => {
+    setState((prev) => ({
+      ...prev,
+      superAdminRecoveryEmail: email,
+      superAdminPassword: newPassword,
+    }));
+  };
+
+  const handleAddSchool = (schoolData: Omit<School, 'id'>) => {
+    const newSch: School = { ...schoolData, id: `sch-${Date.now()}` };
+    setState((prev) => ({
+      ...prev,
+      schools: [newSch, ...prev.schools],
+      offlineQueue: enqueueIfOffline(prev, `Ajout établissement ${newSch.name}`),
+    }));
+    showToast(`Établissement « ${newSch.name} » ajouté.`);
+  };
+
+  const handleAddStudent = (studentData: Omit<Student, 'id' | 'matricule'>) => {
+    const seq = String(state.students.length + 1).padStart(3, '0');
+    const newStu: Student = {
+      ...studentData,
+      id: `s-${Date.now()}`,
+      matricule: `ELG-2026-${seq}`,
+    };
+    setState((prev) => ({
+      ...prev,
+      students: [newStu, ...prev.students],
+      offlineQueue: enqueueIfOffline(prev, `Inscription ${newStu.firstName}`),
+    }));
+    showToast(`${newStu.firstName} ${newStu.lastName} inscrit (${newStu.matricule}).`);
   };
 
   const handleDeleteStudent = (studentId: string) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => ({
+    setState((prev) => ({
       ...prev,
       students: prev.students.filter((s) => s.id !== studentId),
     }));
+    showToast('Dossier supprimé.');
   };
 
-  const handleSaveTeacher = (teacher: Teacher) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => ({
+  const handleUpdateStudent = (studentId: string, patch: Partial<Student>) => {
+    setState((prev) => ({
       ...prev,
-      teachers: [teacher, ...prev.teachers],
+      students: prev.students.map((s) => (s.id === studentId ? { ...s, ...patch } : s)),
     }));
   };
 
-  const handleDeleteTeacher = (teacherId: string) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => ({
+  const handleTransferStudent = (studentId: string, targetSchoolId: string, reason: string) => {
+    const targetSchool = state.schools.find((s) => s.id === targetSchoolId);
+    const fromSchool = state.schools.find((s) => s.id === state.activeSchoolId) || activeSchool;
+    if (!targetSchool) return;
+    setState((prev) => ({
       ...prev,
-      teachers: prev.teachers.filter((t) => t.id !== teacherId),
-    }));
-  };
-
-  const handleToggleSalaryPaid = (teacher: Teacher) => {
-    if (isSchoolReadOnly) return;
-    const nextPaid = !teacher.salaryPaidThisMonth;
-    setDb((prev) => {
-      const teachers = prev.teachers.map((t) =>
-        t.id === teacher.id ? {...t, salaryPaidThisMonth: nextPaid} : t
-      );
-      if (nextPaid) {
-        const school = prev.schools.find((s) => s.id === teacher.schoolId);
-        const salaryTx: Transaction = {
-          id: `tr-sal-${Date.now()}`,
-          schoolId: teacher.schoolId,
-          type: 'depense',
-          category: 'Salaires',
-          description: `Salaire mensuel — ${teacher.fullName}`,
-          amount: teacher.monthlySalary,
-          date: new Date().toISOString().slice(0, 10),
-          paymentMethod: 'Virement bancaire',
-          receiptNumber: `SAL-${school?.logoText ?? 'UP'}-${String(
-            prev.transactions.length + 101
-          )}`,
-        };
-        return {...prev, teachers, transactions: [salaryTx, ...prev.transactions]};
-      }
-      return {...prev, teachers};
-    });
-  };
-
-  const handleSaveClass = (cls: SchoolClass) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => {
-      const exists = prev.classes.some((c) => c.id === cls.id);
-      return {
-        ...prev,
-        classes: exists
-          ? prev.classes.map((c) => (c.id === cls.id ? cls : c))
-          : [...prev.classes, cls],
-      };
-    });
-  };
-
-  const handleDeleteClass = (classId: string) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => ({
-      ...prev,
-      classes: prev.classes.filter((c) => c.id !== classId),
-    }));
-  };
-
-  const handleSaveSubject = (sub: Subject) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => ({...prev, subjects: [...prev.subjects, sub]}));
-  };
-
-  const handleDeleteSubject = (subjectId: string) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => ({
-      ...prev,
-      subjects: prev.subjects.filter((s) => s.id !== subjectId),
-    }));
-  };
-
-  const handleAddTransaction = (tx: Transaction) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => {
-      let students = prev.students;
-      if (tx.type === 'recette' && tx.studentId && tx.category !== "Frais d'inscription") {
-        students = prev.students.map((st) =>
-          st.id === tx.studentId
-            ? {...st, totalFeePaid: st.totalFeePaid + tx.amount}
-            : st
-        );
-      }
-      return {
-        ...prev,
-        students,
-        transactions: [tx, ...prev.transactions],
-      };
-    });
-  };
-
-  const handleCollectRegistrationFee = (params: {
-    student: Student;
-    amount: number;
-    paymentMethod: Transaction['paymentMethod'];
-    date: string;
-  }): {
-    transaction: Transaction;
-    updatedStudent: Student;
-    due: number;
-    paid: number;
-    remaining: number;
-    isValidated: boolean;
-  } => {
-    const {student, amount, paymentMethod, date} = params;
-    const schoolObj = db.schools.find((s) => s.id === student.schoolId) ?? db.schools[0];
-    const clsObj = db.classes.find((c) => c.id === student.classId);
-    const due =
-      typeof student.registrationFeeDue === 'number' && student.registrationFeeDue >= 0
-        ? student.registrationFeeDue
-        : getEffectiveRegistrationFee(schoolObj, clsObj);
-    const prevPaid =
-      student.registrationStatus !== 'En attente' &&
-      student.status !== 'En attente' &&
-      typeof student.registrationFeePaid !== 'number'
-        ? due
-        : Math.max(0, Number(student.registrationFeePaid) || 0);
-    const paidNow = Math.max(0, Number(amount) || 0);
-    const newPaid = prevPaid + paidNow;
-    const remaining = Math.max(0, due - newPaid);
-    const isValidated = newPaid >= due;
-
-    const updatedStudent: Student = {
-      ...student,
-      registrationFeeDue: due,
-      registrationFeePaid: newPaid,
-      registrationStatus: isValidated ? 'Validée' : 'En attente',
-      status: isValidated ? 'Actif' : 'En attente',
-    };
-
-    const tx: Transaction = {
-      id: `tr-insc-${Date.now()}`,
-      schoolId: student.schoolId,
-      type: 'recette',
-      category: "Frais d'inscription",
-      description: `Frais d'inscription — ${student.lastName.toUpperCase()} ${student.firstName} (${clsObj?.name ?? ''})`,
-      amount: paidNow,
-      date: date || new Date().toISOString().slice(0, 10),
-      studentId: student.id,
-      paymentMethod,
-      receiptNumber: `INS-${schoolObj?.logoText ?? 'UP'}-2026-${String(
-        db.transactions.length + 101
-      )}`,
-    };
-
-    setDb((prev) => ({
-      ...prev,
-      students: prev.students.map((st) => (st.id === student.id ? updatedStudent : st)),
-      applications: isValidated
-        ? prev.applications.map((a) =>
-            a.linkedStudentId === student.id ||
-            (a.schoolId === student.schoolId &&
-              a.status === 'En attente' &&
-              a.firstName.toLowerCase() === student.firstName.toLowerCase() &&
-              a.lastName.toLowerCase() === student.lastName.toLowerCase())
-              ? {...a, status: 'Validée', linkedStudentId: student.id}
-              : a
-          )
-        : prev.applications,
-      transactions: [tx, ...prev.transactions],
-    }));
-
-    return {transaction: tx, updatedStudent, due, paid: newPaid, remaining, isValidated};
-  };
-
-  const handleSaveGrade = (entry: GradeEntry) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => {
-      const idx = prev.grades.findIndex(
-        (g) =>
-          g.studentId === entry.studentId &&
-          g.subjectId === entry.subjectId &&
-          g.term === entry.term
-      );
-      const grades =
-        idx >= 0
-          ? prev.grades.map((g, i) => (i === idx ? entry : g))
-          : [...prev.grades, entry];
-      return {...prev, grades};
-    });
-  };
-
-  const handleSaveSlot = (slot: ScheduleSlot) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => ({
-      ...prev,
-      scheduleSlots: [...prev.scheduleSlots, slot],
-    }));
-  };
-
-  const handleDeleteSlot = (slotId: string) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => ({
-      ...prev,
-      scheduleSlots: prev.scheduleSlots.filter((s) => s.id !== slotId),
-    }));
-  };
-
-  const handleSetAttendance = (record: AttendanceRecord) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => {
-      const idx = prev.attendance.findIndex(
-        (a) => a.studentId === record.studentId && a.date === record.date
-      );
-      const attendance =
-        idx >= 0
-          ? prev.attendance.map((a, i) => (i === idx ? record : a))
-          : [record, ...prev.attendance];
-      return {...prev, attendance};
-    });
-  };
-
-  const buildStudentFromApplication = (
-    prev: AppDatabase,
-    app: OnlineApplication,
-    forceValidated: boolean
-  ): {newStudent: Student; newUser: UserAccount; feeTx?: Transaction} => {
-    const school = prev.schools.find((s) => s.id === app.schoolId) ?? prev.schools[0];
-    const cls = prev.classes.find((c) => c.id === app.desiredClassId);
-    const matricule = `${school?.logoText ?? 'UP'}-2026-${String(
-      prev.students.length + 1
-    ).padStart(3, '0')}`;
-    const newStudentId = app.linkedStudentId ?? `st-${Date.now()}`;
-    const regFeeDue = school ? getEffectiveRegistrationFee(school, cls) : 5000;
-    const paidAmount = forceValidated
-      ? Math.max(Number(app.registrationFeePaid) || 0, regFeeDue)
-      : Math.max(0, Number(app.registrationFeePaid) || 0);
-    const isPaid = forceValidated || paidAmount >= regFeeDue;
-    const dueAmount = Number(app.tuitionFee ?? cls?.annualFee ?? 200000);
-
-    const newStudent: Student = {
-      id: newStudentId,
-      schoolId: app.schoolId,
-      establishmentName: app.establishmentName,
-      matricule,
-      firstName: app.firstName,
-      lastName: app.lastName,
-      gender: app.gender,
-      birthDate: app.birthDate,
-      classId: app.desiredClassId,
-      filiere: app.filiere,
-      academicYear: app.academicYear ?? '2026 - 2027',
-      photo: app.photo,
-      parentName: app.parentName,
-      parentPhone: app.parentPhone,
-      totalFeeDue: dueAmount,
-      totalFeePaid: 0,
-      enrollmentDate: new Date().toISOString().slice(0, 10),
-      status: isPaid ? 'Actif' : 'En attente',
-      registrationStatus: isPaid ? 'Validée' : 'En attente',
-      registrationFeeDue: regFeeDue,
-      registrationFeePaid: paidAmount,
-    };
-
-    const newUser: UserAccount = {
-      id: `u-etu-${Date.now()}`,
-      schoolId: app.schoolId,
-      role: 'etudiant',
-      fullName: `${app.firstName} ${app.lastName}`,
-      identifier: matricule,
-      password: 'etudiant2026',
-      linkedStudentId: newStudentId,
-    };
-
-    let feeTx: Transaction | undefined;
-    if (paidAmount > 0) {
-      const normalizedMethod: Transaction['paymentMethod'] =
-        app.paymentMethod === 'MTN MoMo'
-          ? 'MTN MoMo'
-          : app.paymentMethod === 'Airtel Money'
-          ? 'Airtel Money'
-          : app.paymentMethod === 'Virement bancaire' || app.paymentMethod === 'Virement'
-          ? 'Virement bancaire'
-          : app.paymentMethod === 'Mobile Money'
-          ? 'Mobile Money'
-          : 'Espèces';
-
-      feeTx = {
-        id: `tr-insc-${Date.now()}`,
-        schoolId: app.schoolId,
-        type: 'recette',
-        category: "Frais d'inscription",
-        description: `Frais d'inscription — ${app.lastName.toUpperCase()} ${app.firstName} (${cls?.name ?? ''})`,
-        amount: paidAmount,
-        date: new Date().toISOString().slice(0, 10),
-        studentId: newStudentId,
-        paymentMethod: normalizedMethod,
-        receiptNumber: `INS-${school?.logoText ?? 'UP'}-2026-${String(
-          prev.transactions.length + 101
-        )}`,
-      };
-    }
-
-    return {newStudent, newUser, feeTx};
-  };
-
-  const handleSubmitApplication = (
-    app: OnlineApplication,
-    validateImmediately: boolean
-  ) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => {
-      const {newStudent, newUser, feeTx} = buildStudentFromApplication(
-        prev,
-        app,
-        validateImmediately
-      );
-      const isValidated = newStudent.registrationStatus === 'Validée';
-      const storedApp: OnlineApplication = {
-        ...app,
-        linkedStudentId: newStudent.id,
-        status: isValidated ? 'Validée' : 'En attente',
-      };
-      return {
-        ...prev,
-        applications: [storedApp, ...prev.applications],
-        students: [newStudent, ...prev.students],
-        users: isValidated ? [...prev.users, newUser] : prev.users,
-        transactions: feeTx ? [feeTx, ...prev.transactions] : prev.transactions,
-      };
-    });
-  };
-
-  const handleApproveApplication = (app: OnlineApplication) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => {
-      const existingStudent = app.linkedStudentId
-        ? prev.students.find((s) => s.id === app.linkedStudentId)
-        : undefined;
-      if (existingStudent) {
-        const school = prev.schools.find((s) => s.id === app.schoolId) ?? prev.schools[0];
-        const cls = prev.classes.find((c) => c.id === existingStudent.classId);
-        const regFeeDue =
-          typeof existingStudent.registrationFeeDue === 'number'
-            ? existingStudent.registrationFeeDue
-            : getEffectiveRegistrationFee(school, cls);
-        const updatedStudent: Student = {
-          ...existingStudent,
-          registrationFeeDue: regFeeDue,
-          registrationFeePaid: Math.max(existingStudent.registrationFeePaid ?? 0, regFeeDue),
-          registrationStatus: 'Validée',
-          status: 'Actif',
-        };
-        return {
-          ...prev,
-          applications: prev.applications.map((a) =>
-            a.id === app.id ? {...a, status: 'Validée'} : a
-          ),
-          students: prev.students.map((s) =>
-            s.id === existingStudent.id ? updatedStudent : s
-          ),
-        };
-      }
-      const {newStudent, newUser, feeTx} = buildStudentFromApplication(prev, app, true);
-      return {
-        ...prev,
-        applications: prev.applications.map((a) =>
-          a.id === app.id ? {...a, status: 'Validée', linkedStudentId: newStudent.id} : a
-        ),
-        students: [newStudent, ...prev.students],
-        users: [...prev.users, newUser],
-        transactions: feeTx ? [feeTx, ...prev.transactions] : prev.transactions,
-      };
-    });
-  };
-
-  const handleSubmitContact = (req: ContactRequest) => {
-    setDb((prev) => ({
-      ...prev,
-      contactRequests: [req, ...(prev.contactRequests ?? [])],
-    }));
-  };
-
-  const handleRejectApplication = (appId: string) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => ({
-      ...prev,
-      applications: prev.applications.map((a) =>
-        a.id === appId ? {...a, status: 'Refusée'} : a
-      ),
-    }));
-  };
-
-  const handleSaveSchool = (school: School) => {
-    if (isSchoolReadOnly) return;
-    setDb((prev) => {
-      const existingClasses = prev.classes.filter((c) => c.schoolId === school.id);
-      const existingSubjects = prev.subjects.filter((s) => s.schoolId === school.id);
-      const shouldSeedPreschool = isPreschoolSchool(school);
-      const newClasses: SchoolClass[] = [];
-      const newSubjects: Subject[] = [];
-
-      if (shouldSeedPreschool) {
-        const ts = Date.now();
-        PRESCHOOL_CLASSES.forEach((secName, idx) => {
-          const exists = existingClasses.some(
-            (c) => c.name.trim().toLowerCase() === secName.toLowerCase()
-          );
-          if (!exists) {
-            newClasses.push({
-              id: `c-pre-${ts}-${idx}`,
-              schoolId: school.id,
-              name: secName,
-              level: 'Préscolaire',
-              capacity: 30,
-              annualFee: 100000,
-              registrationFee: 5000,
-            });
-          }
-        });
-        const firstPreClassId = newClasses[0]?.id ?? existingClasses[0]?.id;
-        if (firstPreClassId && existingSubjects.length === 0) {
-          PRESCHOOL_SUBJECTS.forEach((subName, idx) => {
-            newSubjects.push({
-              id: `sub-pre-${ts}-${idx}`,
-              schoolId: school.id,
-              classId: firstPreClassId,
-              name: subName,
-              coefficient: 1,
-              weeklyHours: 3,
-              teacherId: '',
-            });
-          });
-        }
-      }
-
-      return {
-        ...prev,
-        schools: prev.schools.map((s) => (s.id === school.id ? school : s)),
-        classes: newClasses.length > 0 ? [...prev.classes, ...newClasses] : prev.classes,
-        subjects: newSubjects.length > 0 ? [...prev.subjects, ...newSubjects] : prev.subjects,
-        subscriptions: (prev.subscriptions ?? []).map((sub) =>
-          sub.schoolId === school.id
-            ? {
-                ...sub,
-                installFeeStatus:
-                  typeof school.installFeePaid === 'boolean'
-                    ? school.installFeePaid
-                      ? 'Payé'
-                      : 'Non payé'
-                    : sub.installFeeStatus,
-                installFeeAmount:
-                  typeof school.installFeeAmount === 'number'
-                    ? Math.max(0, school.installFeeAmount)
-                    : sub.installFeeAmount,
-              }
-            : sub
-        ),
-      };
-    });
-  };
-
-  const handleToggleContactStatus = (contactId: string) => {
-    setDb((prev) => ({
-      ...prev,
-      contactRequests: (prev.contactRequests ?? []).map((c) =>
-        c.id === contactId
-          ? {...c, status: c.status === 'Contacté' ? 'Nouvelle' : 'Contacté'}
-          : c
-      ),
-    }));
-  };
-
-  const handleUpdateSuperAdminPassword = (
-    newPassword: string,
-    newRecoveryEmail?: string
-  ) => {
-    setDb((prev) => ({
-      ...prev,
-      users: prev.users.map((u) =>
-        u.role === 'super_admin'
+      students: prev.students.map((s) =>
+        s.id === studentId
           ? {
-              ...u,
-              password: newPassword,
-              ...(newRecoveryEmail && newRecoveryEmail.trim()
-                ? {identifier: newRecoveryEmail.trim()}
-                : {}),
+              ...s,
+              schoolId: targetSchool.id,
+              status: 'Transféré',
+              transferLog: [
+                {
+                  date: localDateISO(0),
+                  fromSchool: fromSchool.name,
+                  fromCity: fromSchool.city,
+                  toSchool: targetSchool.name,
+                  toCity: targetSchool.city,
+                  reason,
+                },
+                ...(s.transferLog || []),
+              ],
             }
-          : u
+          : s
+      ),
+    }));
+    showToast(`Transfert vers ${targetSchool.name} (${targetSchool.city}) effectué !`);
+  };
+
+  const handleAddGrade = (entry: Omit<GradeEntry, 'id'>) => {
+    setState((prev) => ({
+      ...prev,
+      grades: [{ ...entry, id: `g-${Date.now()}` }, ...prev.grades],
+      offlineQueue: enqueueIfOffline(prev, `Note ${entry.subject} ${entry.score}/20`),
+    }));
+  };
+
+  const handleAddAttendance = (entry: Omit<AttendanceRecord, 'id'>) => {
+    setState((prev) => ({
+      ...prev,
+      attendance: [{ ...entry, id: `att-${Date.now()}` }, ...prev.attendance],
+      offlineQueue: enqueueIfOffline(prev, `Présence ${entry.type}`),
+    }));
+  };
+
+  const handleAddHomework = (item: Omit<HomeworkItem, 'id'>) => {
+    setState((prev) => ({
+      ...prev,
+      homework: [{ ...item, id: `hw-${Date.now()}` }, ...prev.homework],
+    }));
+  };
+
+  const handleToggleHomeworkCheck = (homeworkId: string, studentId: string) => {
+    setState((prev) => ({
+      ...prev,
+      homework: prev.homework.map((hw) =>
+        hw.id === homeworkId
+          ? { ...hw, studentChecks: { ...hw.studentChecks, [studentId]: !hw.studentChecks[studentId] } }
+          : hw
       ),
     }));
   };
 
-  const handleUpdateSubscription = (sub: SchoolSubscription) => {
-    setDb((prev) => ({
+  const handleAddBehavior = (entry: Omit<BehaviorNote, 'id'>) => {
+    setState((prev) => ({ ...prev, behaviorNotes: [{ ...entry, id: `bn-${Date.now()}` }, ...prev.behaviorNotes] }));
+  };
+
+  const handleAddInfirmary = (entry: Omit<InfirmaryRecord, 'id'>) => {
+    setState((prev) => ({ ...prev, infirmary: [{ ...entry, id: `inf-${Date.now()}` }, ...prev.infirmary] }));
+  };
+
+  const handleAddDetention = (entry: Omit<DetentionRecord, 'id'>) => {
+    setState((prev) => ({ ...prev, detentions: [{ ...entry, id: `det-${Date.now()}` }, ...prev.detentions] }));
+  };
+
+  const handleMarkPaymentPaid = (
+    paymentId: string,
+    method: MobileMoneyProvider,
+    reference: string
+  ): PaymentRecord | undefined => {
+    const existing = state.payments.find((p) => p.id === paymentId);
+    if (!existing) return undefined;
+    const updated: PaymentRecord = {
+      ...existing,
+      status: 'paye',
+      paidAmount: existing.amount,
+      method,
+      reference,
+      paidAt: localDateISO(0),
+    };
+    setState((prev) => ({
       ...prev,
-      subscriptions: (prev.subscriptions ?? []).map((s) =>
-        s.id === sub.id ? sub : s
-      ),
-      schools: sub.schoolId
-        ? prev.schools.map((sch) =>
-            sch.id === sub.schoolId
-              ? {
-                  ...sch,
-                  installFeePaid: sub.installFeeStatus === 'Payé',
-                  installFeeAmount:
-                    typeof sub.installFeeAmount === 'number'
-                      ? Math.max(0, sub.installFeeAmount)
-                      : sch.installFeeAmount,
-                }
-              : sch
-          )
-        : prev.schools,
+      payments: prev.payments.map((p) => (p.id === paymentId ? updated : p)),
+      offlineQueue: enqueueIfOffline(prev, `Paiement ${method} (${reference})`),
     }));
+    return updated;
   };
 
-  const handleAddSubscription = (sub: SchoolSubscription) => {
-    setDb((prev) => {
-      const ts = Date.now();
-      const linkedSchoolId = sub.schoolId ?? `sch-${ts}`;
-      const existingSchool = prev.schools.find((s) => s.id === linkedSchoolId);
-      const isPreschool = sub.establishmentType === 'Préscolaire';
-
-      const newSchool: School | null = existingSchool
-        ? null
-        : {
-            id: linkedSchoolId,
-            name: sub.schoolName,
-            shortName: sub.schoolName,
-            type:
-              sub.establishmentType === 'Préscolaire'
-                ? 'Préscolaire'
-                : sub.establishmentType === 'Université'
-                ? 'Université'
-                : sub.establishmentType === 'Institut'
-                ? 'Institut Supérieur & Technique'
-                : 'École',
-            city: 'Brazzaville',
-            address: '',
-            phone: sub.phone,
-            email: '',
-            website: '',
-            slogan: '',
-            description: '',
-            programs: isPreschool ? [...PRESCHOOL_CLASSES] : [],
-            heroImage: prev.schools[0]?.heroImage ?? '',
-            logoText: sub.schoolName
-              .split(/\s+/)
-              .map((w) => w[0])
-              .join('')
-              .slice(0, 4)
-              .toUpperCase() || 'UP',
-            directorName: sub.directorName,
-            foundedYear: new Date().getFullYear(),
-            hours: '',
-            registrationFee: isPreschool ? 5000 : sub.establishmentType === 'École' ? 5000 : 10000,
-            installFeePaid: sub.installFeeStatus === 'Payé',
-            installFeeAmount: sub.installFeeAmount,
-          };
-
-      const seededClasses: SchoolClass[] =
-        isPreschool && !existingSchool
-          ? PRESCHOOL_CLASSES.map((secName, idx) => ({
-              id: `c-pre-${ts}-${idx}`,
-              schoolId: linkedSchoolId,
-              name: secName,
-              level: 'Préscolaire',
-              capacity: 30,
-              annualFee: 100000,
-              registrationFee: 5000,
-            }))
-          : [];
-
-      const seededSubjects: Subject[] =
-        isPreschool && seededClasses.length > 0
-          ? PRESCHOOL_SUBJECTS.map((subName, idx) => ({
-              id: `sub-pre-${ts}-${idx}`,
-              schoolId: linkedSchoolId,
-              classId: seededClasses[0].id,
-              name: subName,
-              coefficient: 1,
-              weeklyHours: 3,
-              teacherId: '',
-            }))
-          : [];
-
-      const linkedSub: SchoolSubscription = {
-        ...sub,
-        schoolId: linkedSchoolId,
-      };
-
-      return {
-        ...prev,
-        schools: newSchool ? [...prev.schools, newSchool] : prev.schools,
-        classes: seededClasses.length > 0 ? [...prev.classes, ...seededClasses] : prev.classes,
-        subjects: seededSubjects.length > 0 ? [...prev.subjects, ...seededSubjects] : prev.subjects,
-        subscriptions: [linkedSub, ...(prev.subscriptions ?? [])],
-      };
-    });
-  };
-
-  const handleCreateStaffAccount = (user: UserAccount, newTeacher?: Teacher) => {
-    setDb((prev) => ({
-      ...prev,
-      users: [...prev.users, user],
-      teachers: newTeacher ? [newTeacher, ...prev.teachers] : prev.teachers,
-    }));
-  };
-
-  const handleSaveStudentAccount = (
-    student: Student,
-    identifier: string,
-    password: string
+  const handleAddExtraPayment = (
+    studentId: string,
+    category: 'cantine' | 'bus' | 'scolarite',
+    label: string,
+    baseAmount: number
   ) => {
-    const cleanId = identifier.trim();
-    const cleanPassword = password;
-    setDb((prev) => {
-      const existing = prev.users.find(
-        (u) => u.role === 'etudiant' && u.linkedStudentId === student.id
-      );
-      if (existing) {
-        return {
-          ...prev,
-          users: prev.users.map((u) =>
-            u.id === existing.id
-              ? {
-                  ...u,
-                  schoolId: student.schoolId,
-                  fullName: `${student.firstName} ${student.lastName}`,
-                  identifier: cleanId,
-                  password: cleanPassword,
-                }
-              : u
-          ),
-        };
-      }
-      const newUser: UserAccount = {
-        id: `u-etu-${Date.now()}`,
-        schoolId: student.schoolId,
-        role: 'etudiant',
-        fullName: `${student.firstName} ${student.lastName}`,
-        identifier: cleanId,
-        password: cleanPassword,
-        linkedStudentId: student.id,
-        blocked: false,
-      };
-      return {
-        ...prev,
-        users: [...prev.users, newUser],
-      };
-    });
+    const stu = state.students.find((s) => s.id === studentId);
+    if (!stu) return;
+    const disc = category === 'scolarite' ? computeSiblingDiscount(stu, state.students) : { percent: 0 };
+    const finalAmount = Math.round(baseAmount * (1 - disc.percent / 100));
+    const newPay: PaymentRecord = {
+      id: `pay-${Date.now()}`,
+      receiptNo: `REC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 8999)}`,
+      studentId: stu.id,
+      schoolId: stu.schoolId,
+      monthLabel: label,
+      category,
+      baseAmount,
+      discountPercent: disc.percent,
+      discountReason: disc.reason,
+      amount: finalAmount,
+      paidAmount: 0,
+      status: 'en_retard',
+      method: 'Airtel Money',
+      dueDate: localDateISO(5),
+    };
+    setState((prev) => ({ ...prev, payments: [newPay, ...prev.payments] }));
   };
 
-  const handleToggleBlockStudentAccount = (userId: string) => {
-    setDb((prev) => ({
+  const handleUpdateTeacherAdvance = (teacherId: string, advance: number) => {
+    setState((prev) => ({
       ...prev,
-      users: prev.users.map((u) =>
-        u.id === userId && u.role === 'etudiant' ? {...u, blocked: !u.blocked} : u
+      teachers: prev.teachers.map((t) => (t.id === teacherId ? { ...t, salaryAdvance: advance } : t)),
+    }));
+  };
+
+  const handleSendMessage = (text: string, senderRole: 'parent' | 'enseignant') => {
+    setState((prev) => ({
+      ...prev,
+      chatMessages: [
+        ...prev.chatMessages,
+        {
+          id: `msg-${Date.now()}`,
+          threadKey: 'fam-moukala__t-paul',
+          studentId: 's-kevin',
+          senderRole,
+          senderName: senderRole === 'parent' ? 'M. Roger Moukala' : 'M. Paul Ngoma',
+          text,
+          sentAt: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+          read: true,
+        },
+      ],
+    }));
+  };
+
+  const handleSubmitOnlineRegistration = (data: {
+    studentFirstName: string;
+    studentLastName: string;
+    birthDate: string;
+    desiredClass: string;
+    parentName: string;
+    parentPhone: string;
+    previousSchool: string;
+    canteen: boolean;
+    bus: boolean;
+  }) => {
+    const dup = findDuplicateStudent(
+      data.studentFirstName,
+      data.studentLastName,
+      state.students,
+      (sid) => state.schools.find((x) => x.id === sid)?.name || ''
+    );
+    const duplicateWarning = dup
+      ? `Attention, élève déjà inscrit à ${state.schools.find((x) => x.id === dup.schoolId)?.name || activeSchool.name} (${dup.matricule})`
+      : undefined;
+
+    setState((prev) => ({
+      ...prev,
+      onlineRegistrations: [
+        {
+          id: `reg-${Date.now()}`,
+          submittedAt: localDateISO(0),
+          ...data,
+          status: 'En attente',
+          duplicateWarning,
+          offlineCreated: prev.offlineMode,
+        },
+        ...prev.onlineRegistrations,
+      ],
+    }));
+    showToast(duplicateWarning ? duplicateWarning : 'Inscription en ligne envoyée.');
+    return { duplicateWarning };
+  };
+
+  const handleApproveRegistration = (regId: string) => {
+    const reg = state.onlineRegistrations.find((r) => r.id === regId);
+    if (!reg) return;
+    const cls = state.classes.find((c) => c.name === reg.desiredClass) || state.classes[0];
+    setState((prev) => ({
+      ...prev,
+      onlineRegistrations: prev.onlineRegistrations.map((r) =>
+        r.id === regId ? { ...r, status: 'Validée' } : r
+      ),
+      students: [
+        {
+          id: `s-${Date.now()}`,
+          matricule: `ELG-2026-${String(prev.students.length + 1).padStart(3, '0')}`,
+          schoolId: prev.activeSchoolId,
+          firstName: reg.studentFirstName,
+          lastName: reg.studentLastName,
+          gender: 'F',
+          birthDate: reg.birthDate,
+          birthPlace: 'Brazzaville',
+          photoUrl: '',
+          classId: cls.id,
+          className: cls.name,
+          parentName: reg.parentName,
+          parentPhone: reg.parentPhone,
+          parentEmail: '',
+          address: activeSchool.city,
+          scholarship: false,
+          preRegisteredNextYear: false,
+          canteenSubscribed: reg.canteen,
+          busSubscribed: reg.bus,
+          tuitionStatus: 'partiel',
+          medical: { bloodGroup: 'O+', allergies: 'À préciser', chronicIllness: 'Aucune', emergencyContactName: reg.parentName, emergencyPhone: reg.parentPhone, notes: 'Inscription en ligne.' },
+          history: [{ year: '2026', className: cls.name, average: 12.0, rank: '—', decision: 'Inscrit' }],
+          status: 'Actif',
+          enrolledAt: localDateISO(0),
+        },
+        ...prev.students,
+      ],
+    }));
+    showToast(`${reg.studentFirstName} validé(e) !`);
+  };
+
+  const handleAddRepair = (item: Omit<RepairItem, 'id'>) => {
+    setState((prev) => ({ ...prev, repairs: [{ ...item, id: `rep-${Date.now()}` }, ...prev.repairs] }));
+  };
+
+  const handleCycleRepairStatus = (repairId: string) => {
+    const nextMap: Record<RepairItem['status'], RepairItem['status']> = {
+      'À faire': 'En cours',
+      'En cours': 'Réparé',
+      Réparé: 'À faire',
+    };
+    setState((prev) => ({
+      ...prev,
+      repairs: prev.repairs.map((r) => (r.id === repairId ? { ...r, status: nextMap[r.status] } : r)),
+    }));
+  };
+
+  const handleToggleTeacherLeave = (teacherId: string) => {
+    setState((prev) => ({
+      ...prev,
+      teachers: prev.teachers.map((t) =>
+        t.id === teacherId
+          ? { ...t, isOnLeaveToday: !t.isOnLeaveToday, replacementName: !t.isOnLeaveToday ? 'Mme Nadège Okemba' : undefined }
+          : t
       ),
     }));
+    showToast('Statut enseignant mis à jour.');
+  };
+
+  const handleVoteTeacher = (teacherId: string) => {
+    const prevVote = state.votedTeacherIds['parent-moukala'];
+    if (prevVote === teacherId) {
+      showToast('Vote déjà enregistré pour ce professeur.');
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      votedTeacherIds: { ...prev.votedTeacherIds, 'parent-moukala': teacherId },
+      teachers: prev.teachers.map((t) => {
+        if (t.id === teacherId) return { ...t, votesCount: t.votesCount + 1 };
+        if (t.id === prevVote) return { ...t, votesCount: Math.max(0, t.votesCount - 1) };
+        return t;
+      }),
+    }));
+    showToast('Vote enregistré !');
+  };
+
+  const handleAddEvaluation = (teacherId: string, evalData: Omit<TeacherEvaluation, 'id'>) => {
+    setState((prev) => ({
+      ...prev,
+      teachers: prev.teachers.map((t) =>
+        t.id === teacherId
+          ? { ...t, evaluations: [...t.evaluations, { ...evalData, id: `ev-${Date.now()}` }] }
+          : t
+      ),
+    }));
+  };
+
+  const handleAddTeacherSupply = (supply: Omit<TeacherSupply, 'id'>) => {
+    setState((prev) => ({ ...prev, teacherSupplies: [{ ...supply, id: `ts-${Date.now()}` }, ...prev.teacherSupplies] }));
+  };
+
+  const handleSyncOfflineQueue = () => {
+    const now = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    setState((prev) => ({ ...prev, offlineMode: false, offlineQueue: [], lastSyncedAt: now }));
+    showToast(`Synchronisation terminée (${now}).`);
   };
 
   return (
-    <div className="congo-theme min-h-screen">
-      <OfflineBanner />
-
-      {viewMode === 'workspace' && currentUser ? (
-        <>
-          <FlagWatermark />
-          <WorkspaceShell
-          db={db}
-          currentUser={currentUser}
-          themeMode={themeMode}
-          isDark={isDark}
-          onSetThemeMode={setThemeMode}
-          onToggleLightDark={toggleLightDark}
-          fontSize={fontSize}
-          onSetFontSize={setFontSize}
-          onLogout={handleLogout}
-          onViewPublicSite={() => setViewMode('public')}
-          onOpenNewApplication={() => {
-            if (isSchoolReadOnly) return;
-            if (!['super_admin', 'recteur', 'secretaire'].includes(currentUser.role)) {
+    <>
+      {!activeRole ? (
+        <PublicLanding
+          school={activeSchool}
+          schools={state.schools}
+          classes={state.classes}
+          superAdminPassword={state.superAdminPassword}
+          onEnterRole={(role, schoolId) => {
+            if (role === 'eleve') {
+              showToast('Pas de compte Élève au niveau École — le Parent suit son enfant.');
               return;
             }
-            setRegistrationSchoolId(
-              currentUser.schoolId === 'all' ? 'isbft' : currentUser.schoolId
-            );
-            setIsRegistrationOpen(true);
+            if (schoolId) setState((prev) => ({ ...prev, activeSchoolId: schoolId }));
+            setActiveRole(role);
           }}
-          onSaveStudent={handleSaveStudent}
-          onDeleteStudent={handleDeleteStudent}
-          onSaveTeacher={handleSaveTeacher}
-          onDeleteTeacher={handleDeleteTeacher}
-          onToggleSalaryPaid={handleToggleSalaryPaid}
-          onSaveClass={handleSaveClass}
-          onDeleteClass={handleDeleteClass}
-          onSaveSubject={handleSaveSubject}
-          onDeleteSubject={handleDeleteSubject}
-          onAddTransaction={handleAddTransaction}
-          onCollectRegistrationFee={handleCollectRegistrationFee}
-          onSaveGrade={handleSaveGrade}
-          onSaveSlot={handleSaveSlot}
-          onDeleteSlot={handleDeleteSlot}
-          onSetAttendance={handleSetAttendance}
-          onApproveApplication={handleApproveApplication}
-          onRejectApplication={handleRejectApplication}
-          onSaveSchool={handleSaveSchool}
-          onToggleContactStatus={handleToggleContactStatus}
-          onUpdateSubscription={handleUpdateSubscription}
-          onAddSubscription={handleAddSubscription}
-          onCreateStaffAccount={handleCreateStaffAccount}
-          onSaveStudentAccount={handleSaveStudentAccount}
-          onToggleBlockStudentAccount={handleToggleBlockStudentAccount}
-          onUpdateSuperAdminPassword={handleUpdateSuperAdminPassword}
-          initialTab={workspaceInitialTab}
+          onResetSuperAdminPassword={handleResetSuperAdminPassword}
+          onSubmitOnlineRegistration={handleSubmitOnlineRegistration}
+          onToast={showToast}
         />
-        </>
       ) : (
-        <>
-          {currentUser && (
-            <div className="bg-[#000000] text-[#FFFFFF] px-4 py-2 text-xs flex items-center justify-between border-b border-[#D4AF37]/60">
-              <span>
-                Session active : <strong className="text-[#FACC15]">{currentUser.fullName}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => setViewMode('workspace')}
-                className="px-3 py-1 rounded-lg bg-[#FACC15] text-[#000000] font-bold hover:bg-[#EAB308] cursor-pointer"
-              >
-                Retour au tableau de bord
-              </button>
-            </div>
-          )}
-
-          <PublicPortal
-            db={db}
-            isDark={isDark}
-            onToggleLightDark={toggleLightDark}
-            onOpenLogin={(schoolId) => {
-              if (currentUser) {
-                setWorkspaceInitialTab(
-                  currentUser.role === 'super_admin'
-                    ? 'subscriptions'
-                    : currentUser.role === 'parent'
-                    ? 'students'
-                    : 'dashboard'
-                );
-                setViewMode('workspace');
-              } else {
-                setLoginDefaultRole('recteur');
-                setLoginDefaultSchool(schoolId ?? 'isbft');
-                setIsLoginOpen(true);
-              }
-            }}
-            onOpenCeoLogin={() => {
-              setLoginDefaultRole('super_admin');
-              setLoginDefaultSchool('all');
-              setIsLoginOpen(true);
-            }}
-            onOpenContact={(offerSummary) => {
-              setContactOfferSummary(offerSummary);
-              setIsContactOpen(true);
-            }}
-          />
-        </>
-      )}
-
-      <LoginModal
-        isOpen={isLoginOpen}
-        onClose={() => setIsLoginOpen(false)}
-        schools={db.schools}
-        users={db.users}
-        defaultSchoolId={loginDefaultSchool}
-        defaultRole={loginDefaultRole}
-        customEstablishments={customEstablishments}
-        onLoginSuccess={handleLoginSuccess}
-        onResetSuperAdminPassword={(newPwd) => handleUpdateSuperAdminPassword(newPwd)}
-      />
-
-      <ContactModal
-        isOpen={isContactOpen}
-        onClose={() => setIsContactOpen(false)}
-        prefilledOffer={contactOfferSummary}
-        onSubmitContact={handleSubmitContact}
-      />
-
-      {currentUser && ['super_admin', 'recteur', 'secretaire'].includes(currentUser.role) && (
-        <OnlineRegistrationModal
-          isOpen={isRegistrationOpen}
-          onClose={() => setIsRegistrationOpen(false)}
-          schools={db.schools}
-          classes={db.classes}
-          defaultSchoolId={registrationSchoolId}
-          defaultEstablishmentName={customEstablishmentName}
-          customEstablishments={customEstablishments}
-          userRole={currentUser.role}
-          onSubmitApplication={handleSubmitApplication}
+        <WorkspaceApp
+          role={activeRole}
+          state={state}
+          onChangeRole={(role) => setActiveRole(role)}
+          onBackHome={() => setActiveRole(null)}
+          onResetDemo={() => {
+            setState(resetState());
+            showToast('Données UnivPro ScolaPro réinitialisées.');
+          }}
+          onToggleOffline={() =>
+            setState((prev) => {
+              const next = !prev.offlineMode;
+              showToast(next ? 'Mode hors-connexion activé.' : 'Connexion rétablie.');
+              return { ...prev, offlineMode: next };
+            })
+          }
+          onSyncOfflineQueue={handleSyncOfflineQueue}
+          onChangeSuperAdminPassword={handleChangeSuperAdminPassword}
+          onActivatePlan={handleActivatePlan}
+          onToggleBlockSchool={handleToggleBlockSchool}
+          onAddSchool={handleAddSchool}
+          onSelectActiveSchool={(schoolId) => {
+            setState((prev) => ({ ...prev, activeSchoolId: schoolId }));
+            showToast('Établissement actif sélectionné.');
+          }}
+          onAddStudent={handleAddStudent}
+          onDeleteStudent={handleDeleteStudent}
+          onUpdateStudent={handleUpdateStudent}
+          onTransferStudent={handleTransferStudent}
+          onAddGrade={handleAddGrade}
+          onAddAttendance={handleAddAttendance}
+          onAddHomework={handleAddHomework}
+          onToggleHomeworkCheck={handleToggleHomeworkCheck}
+          onAddBehavior={handleAddBehavior}
+          onAddInfirmary={handleAddInfirmary}
+          onAddDetention={handleAddDetention}
+          onMarkPaymentPaid={handleMarkPaymentPaid}
+          onAddExtraPayment={handleAddExtraPayment}
+          onUpdateTeacherAdvance={handleUpdateTeacherAdvance}
+          onSendMessage={handleSendMessage}
+          onApproveRegistration={handleApproveRegistration}
+          onAddRepair={handleAddRepair}
+          onCycleRepairStatus={handleCycleRepairStatus}
+          onToggleTeacherLeave={handleToggleTeacherLeave}
+          onVoteTeacher={handleVoteTeacher}
+          onAddEvaluation={handleAddEvaluation}
+          onAddTeacherSupply={handleAddTeacherSupply}
+          onToast={showToast}
         />
       )}
-    </div>
+
+      {toast && (
+        <div className="no-print fixed bottom-24 left-1/2 z-[100] flex max-w-[92vw] -translate-x-1/2 items-center gap-2.5 rounded-xl border border-[#F5C518]/50 bg-[#081226] px-4 py-3 text-[15px] leading-snug font-bold text-[#F5C518] shadow-2xl lg:bottom-6">
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+          <span>{toast}</span>
+        </div>
+      )}
+    </>
   );
 }
+
+export default App;

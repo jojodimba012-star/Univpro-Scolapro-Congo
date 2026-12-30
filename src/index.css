@@ -5,488 +5,278 @@
   --font-display: "Outfit", system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --color-navy-950: #061021;
-  --color-navy-900: #0A1931;
-  --color-navy-800: #12284B;
-  --color-navy-700: #1B396A;
-  --color-gold-500: #D4AF37;
-  --color-gold-400: #E5C158;
-  --color-gold-600: #B59024;
-  --text-xs: 1rem;
-  --text-xs--line-height: 1.45;
-  --text-sm: 1.0625rem;
-  --text-sm--line-height: 1.5;
-  --text-base: 1.125rem;
+
+  --color-navy-950: #05070b;
+  --color-navy-900: #081226;
+  --color-navy-800: #0a1d42;
+  --color-navy-700: #112c5e;
+  --color-navy-600: #1a3f80;
+
+  --color-gold-300: #fde047;
+  --color-gold-400: #facc15;
+  --color-gold-500: #f5c518;
+  --color-gold-600: #d4af37;
+
+  /* Agrandissement global pour lecture facile sur téléphone (AUCUN texte < 14px) */
+  --text-xs: 0.9375rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.55;
+  --text-base: 1.0625rem;
   --text-base--line-height: 1.55;
-  --text-lg: 1.3125rem;
-  --text-lg--line-height: 1.35;
-  --text-xl: 1.5625rem;
-  --text-xl--line-height: 1.3;
-  --text-2xl: 1.875rem;
-  --text-2xl--line-height: 1.25;
-  --text-3xl: 2.25rem;
-  --text-3xl--line-height: 1.2;
-  --text-4xl: 2.625rem;
-  --text-4xl--line-height: 1.15;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.4375rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 1.95rem;
+  --text-3xl--line-height: 1.25;
 }
 
 @layer base {
   html {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: var(--font-sans);
     font-size: 16px;
+    line-height: 1.55;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
-    overflow-x: clip;
-  }
-
-  html[data-font-size="small"] {
-    font-size: 14px;
-  }
-
-  html[data-font-size="normal"] {
-    font-size: 16px;
-  }
-
-  html[data-font-size="large"] {
-    font-size: 18px;
-  }
-
-  html[data-font-size="xlarge"] {
-    font-size: 20px;
-  }
-
-  html[data-font-size="small"] .text-\[12px\],
-  html[data-font-size="small"] .text-\[13px\] {
-    font-size: 0.85rem;
-  }
-
-  html[data-font-size="large"] .text-\[12px\],
-  html[data-font-size="large"] .text-\[13px\],
-  html[data-font-size="xlarge"] .text-\[12px\],
-  html[data-font-size="xlarge"] .text-\[13px\] {
-    font-size: 0.88rem;
+    background-color: #05070b;
+    color: #f8fafc;
   }
 
   body {
-    font-size: 1rem;
+    background-color: #05070b;
+    color: #f8fafc;
+    font-size: 16px;
     line-height: 1.55;
-    overflow-x: clip;
+    overflow-x: hidden;
   }
 
-  h1, h2, h3, .font-display {
-    font-family: "Outfit", system-ui, sans-serif;
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    line-height: 1.3;
   }
 
-  h1, h2 {
-    font-weight: 800;
-  }
-
-  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  p,
+  li,
+  label,
+  input,
   select,
   textarea {
-    font-size: 1rem;
-    line-height: 1.5;
-    min-height: 3rem;
+    line-height: 1.55;
   }
 
-  table {
-    font-size: 1rem;
+  button,
+  [role="button"] {
+    cursor: pointer;
+    line-height: 1.35;
   }
 
-  table th {
-    font-size: 1rem;
-    line-height: 1.4;
-    padding-top: 1rem;
-    padding-bottom: 1rem;
-  }
-
-  table td {
-    font-size: 1rem;
-    line-height: 1.45;
-    padding-top: 0.9375rem;
-    padding-bottom: 0.9375rem;
-  }
-
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
-  }
-
-  .pb-safe {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-
-  .pt-safe {
-    padding-top: env(safe-area-inset-top, 0px);
+  select option {
+    background-color: #081226;
+    color: #f8fafc;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+/* Plancher strict : AUCUN texte en dessous de 14px dans toute l'application */
+.text-\[8px\],
+.text-\[9px\],
+.text-\[10px\],
+.text-\[11px\],
+.text-\[12px\],
+.text-\[13px\] {
+  font-size: 14px !important;
+  line-height: 1.45 !important;
 }
 
-/* =====================================================================
-   Dual Theme (Mode Sombre / Mode Clair) — UnivPro / ScolaPro Congo-Brazzaville
-   ===================================================================== */
-:root {
-  --up-bg: #FFFFFF;
-  --up-card: #FFFFFF;
-  --up-border: #E2E8F0;
-  --up-text: #000000;
-  --up-text-secondary: #333333;
-  --up-gold: #D4A017;
-  --up-hover: #F1F5F9;
-  --up-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px -1px rgba(15, 23, 42, 0.06);
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-html.dark {
-  --up-bg: #000000;
-  --up-card: #111111;
-  --up-border: #D4AF37;
-  --up-text: #FFFFFF;
-  --up-text-secondary: #CBD5E1;
-  --up-gold: #FACC15;
-  --up-hover: #1A1A1A;
-  --up-card-shadow: none;
+/* Filigrane discret UnivPro ScolaPro sur le fond */
+.univpro-watermark {
+  position: relative;
 }
 
-html:not(.dark):has(.congo-theme),
-html:not(.dark):has(.congo-theme) body {
-  background-color: #FFFFFF;
-  color: #000000;
-}
-
-html.dark:has(.congo-theme),
-html.dark:has(.congo-theme) body {
-  background-color: #000000;
-  color: #FFFFFF;
-}
-
-.congo-theme {
-  background-color: var(--up-bg);
-  color: var(--up-text);
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-/* MODE CLAIR overrides (unlayered after Tailwind v4 so they beat @layer utilities) */
-html:not(.dark) .congo-theme .bg-\[\#000000\] {
-  background-color: #FFFFFF;
-}
-
-html:not(.dark) .congo-theme .bg-\[\#000000\]\/95 {
-  background-color: rgba(255, 255, 255, 0.96);
-}
-
-html:not(.dark) .congo-theme .bg-\[\#000000\]\/80 {
-  background-color: rgba(15, 23, 42, 0.55);
-}
-
-html:not(.dark) .congo-theme .bg-\[\#111111\] {
-  background-color: #FFFFFF;
-}
-
-html:not(.dark) .congo-theme .bg-\[\#111111\].rounded-2xl,
-html:not(.dark) .congo-theme .bg-\[\#111111\].rounded-xl,
-html:not(.dark) .congo-theme .bg-\[\#111111\].rounded-t-3xl {
-  box-shadow: var(--up-card-shadow);
-}
-
-html:not(.dark) .congo-theme .bg-\[\#D4AF37\]\/50 {
-  background-color: #CBD5E1;
-}
-
-html:not(.dark) .congo-theme .hover\:bg-\[\#000000\]:hover,
-html:not(.dark) .congo-theme .hover\:bg-\[\#111111\]:hover,
-html:not(.dark) .congo-theme .hover\:bg-\[\#1A1A1A\]:hover {
-  background-color: #F1F5F9;
-}
-
-/* Keep primary yellow buttons bright yellow with black text */
-html:not(.dark) .congo-theme .bg-\[\#FACC15\] {
-  background-color: #FACC15;
-}
-
-html:not(.dark) .congo-theme .hover\:bg-\[\#FACC15\]:hover {
-  background-color: #FACC15;
-}
-
-html:not(.dark) .congo-theme .hover\:bg-\[\#EAB308\]:hover {
-  background-color: #EAB308;
-}
-
-/* Borders & Dividers */
-html:not(.dark) .congo-theme .border-\[\#D4AF37\],
-html:not(.dark) .congo-theme .border-\[\#D4AF37\]\/40,
-html:not(.dark) .congo-theme .border-\[\#D4AF37\]\/50,
-html:not(.dark) .congo-theme .border-\[\#D4AF37\]\/60,
-html:not(.dark) .congo-theme .border-\[\#D4AF37\]\/70 {
-  border-color: #E2E8F0;
-}
-
-/* Secondary outlined buttons retain crisp gold border on white */
-html:not(.dark) .congo-theme button.border-\[\#D4AF37\],
-html:not(.dark) .congo-theme a.border-\[\#D4AF37\],
-html:not(.dark) .congo-theme button.border-\[\#D4AF37\]\/60,
-html:not(.dark) .congo-theme button.border-\[\#D4AF37\]\/70,
-html:not(.dark) .congo-theme a.border-\[\#D4AF37\]\/70 {
-  border-color: #D4A017;
-}
-
-html:not(.dark) .congo-theme .border-\[\#FACC15\] {
-  border-color: #D4A017;
-}
-
-html:not(.dark) .congo-theme .hover\:border-\[\#FACC15\]:hover,
-html:not(.dark) .congo-theme .focus\:border-\[\#FACC15\]:focus {
-  border-color: #D4A017;
-}
-
-html:not(.dark) .congo-theme .divide-\[\#D4AF37\]\/25 > :not(:last-child) {
-  border-color: #E2E8F0;
-}
-
-html:not(.dark) .congo-theme .ring-\[\#D4AF37\]\/80 {
-  --tw-ring-color: rgba(212, 160, 23, 0.75);
-}
-
-html:not(.dark) .congo-theme .ring-\[\#FACC15\]\/40 {
-  --tw-ring-color: rgba(212, 160, 23, 0.45);
-}
-
-/* Typography in Light Mode: pure black #000000 for maximum contrast over the flag watermark */
-html:not(.dark) .congo-theme .text-\[\#FFFFFF\],
-html:not(.dark) .congo-theme .hover\:text-\[\#FFFFFF\]:hover {
-  color: #000000;
-}
-
-html:not(.dark) .congo-theme .text-\[\#CBD5E1\] {
-  color: #333333;
-}
-
-html:not(.dark) .congo-theme .placeholder-\[\#CBD5E1\]\/60::placeholder {
-  color: #525252;
-}
-
-html:not(.dark) .congo-theme h1:not(.text-white),
-html:not(.dark) .congo-theme h2:not(.text-white),
-html:not(.dark) .congo-theme h3:not(.text-white),
-html:not(.dark) .congo-theme h4:not(.text-white),
-html:not(.dark) .congo-theme h5:not(.text-white),
-html:not(.dark) .congo-theme h6:not(.text-white),
-html:not(.dark) .congo-theme p:not(.text-white):not(.text-amber-300):not(.text-emerald-400):not(.text-emerald-300):not(.text-emerald-200):not(.text-red-400):not(.text-orange-400) {
-  color: #000000;
-}
-
-html:not(.dark) .congo-theme .text-\[\#FACC15\] {
-  color: #D4A017;
-}
-
-html:not(.dark) .congo-theme h1.text-\[\#FACC15\],
-html:not(.dark) .congo-theme h2.text-\[\#FACC15\],
-html:not(.dark) .congo-theme h3.text-\[\#FACC15\],
-html:not(.dark) .congo-theme h4.text-\[\#FACC15\],
-html:not(.dark) .congo-theme p.text-\[\#FACC15\],
-html:not(.dark) .congo-theme #accueil .text-\[\#FACC15\]:not(svg):not(path):not(circle):not(rect) {
-  color: #000000;
-}
-
-html:not(.dark) .congo-theme #accueil .text-\[\#CBD5E1\] {
-  color: #000000;
-}
-
-html:not(.dark) .congo-theme .hover\:text-\[\#FACC15\]:hover,
-html:not(.dark) .congo-theme .hover\:text-\[\#EAB308\]:hover {
-  color: #000000;
-}
-
-html:not(.dark) .congo-theme .accent-\[\#D4AF37\] {
-  accent-color: #D4A017;
-}
-
-/* Preserve readable status colors & green PWA installed badge in Light Mode */
-html:not(.dark) .congo-theme .text-emerald-400,
-html:not(.dark) .congo-theme .text-emerald-300 {
-  color: #047857;
-}
-
-html:not(.dark) .congo-theme .text-emerald-200 {
-  color: #065F46;
-}
-
-html:not(.dark) .congo-theme .bg-emerald-500\/15 {
-  background-color: #ECFDF5;
-}
-
-html:not(.dark) .congo-theme .border-emerald-400\/40 {
-  border-color: #A7F3D0;
-}
-
-html:not(.dark) .congo-theme .border-emerald-500\/70 {
-  border-color: #10B981;
-}
-
-html:not(.dark) .congo-theme .text-red-400 {
-  color: #B91C1C;
-}
-
-html:not(.dark) .congo-theme .bg-red-600\/20 {
-  background-color: #FEF2F2;
-}
-
-html:not(.dark) .congo-theme .border-red-400\/50 {
-  border-color: #FCA5A5;
-}
-
-html:not(.dark) .congo-theme .border-red-500\/60,
-html:not(.dark) .congo-theme .border-red-500\/70,
-html:not(.dark) .congo-theme .border-red-500\/80 {
-  border-color: #DC2626;
-}
-
-html:not(.dark) .congo-theme .hover\:bg-red-950\/60:hover,
-html:not(.dark) .congo-theme .hover\:bg-red-950\/40:hover {
-  background-color: #FEF2F2;
-}
-
-html:not(.dark) .congo-theme .text-orange-400 {
-  color: #C2410C;
-}
-
-html:not(.dark) .congo-theme .border-orange-500\/70 {
-  border-color: #EA580C;
-}
-
-/* Crisp form fields in Light Mode */
-html:not(.dark) .congo-theme input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-html:not(.dark) .congo-theme select,
-html:not(.dark) .congo-theme textarea {
-  background-color: #FFFFFF;
-  color: #000000;
-  border-color: #CBD5E1;
-}
-
-html:not(.dark) .congo-theme input::placeholder,
-html:not(.dark) .congo-theme textarea::placeholder {
-  color: #64748B;
-}
-
-/* Dark Mode subtle polish on form controls */
-html.dark .congo-theme input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-html.dark .congo-theme select,
-html.dark .congo-theme textarea {
-  color-scheme: dark;
-}
-
-html:not(.dark) .congo-theme input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-html:not(.dark) .congo-theme select,
-html:not(.dark) .congo-theme textarea {
-  color-scheme: light;
-}
-
-/* =====================================================================
-   Global Internal Flag Watermark — République du Congo (Congo-Brazzaville)
-   ===================================================================== */
-.flag-watermark {
+.univpro-watermark::before {
+  content: "UnivPro ScolaPro \1F1E8\1F1EC";
   position: fixed;
-  right: 0;
-  bottom: 44px;
-  width: 280px;
-  height: 185px;
-  z-index: 0;
+  right: 18px;
+  bottom: 72px;
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 2.2vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: rgba(245, 197, 24, 0.055);
+  transform: rotate(-10deg);
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'%3E%3Cpolygon points='0,0 2,0 0,2' fill='%23009543'/%3E%3Cpolygon points='2,0 3,0 1,2 0,2' fill='%23FBDE4A'/%3E%3Cpolygon points='3,0 3,2 1,2' fill='%23DC241F'/%3E%3C/svg%3E");
-  background-size: cover;
-  background-repeat: no-repeat;
-  opacity: 0.12;
-  transition: opacity 0.25s ease;
+  z-index: 0;
+  user-select: none;
 }
 
 @media (min-width: 1024px) {
-  .flag-watermark {
-    bottom: 0;
+  .univpro-watermark::before {
+    right: 28px;
+    bottom: 22px;
   }
 }
 
-html.dark .flag-watermark {
-  opacity: 0.06;
+/* Mode clair optionnel (toggle soleil/lune dans l'en-tête) */
+.theme-light body,
+html.theme-light {
+  background-color: #0f1f3d;
 }
 
-.workspace-main {
-  position: relative;
-  z-index: 1;
+/* Scrollbars discrets */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
 
-/* Ensure the global watermark stays subtly visible behind non-modal cards in all internal pages */
-html:not(.dark) .congo-theme .workspace-main .bg-\[\#111111\]:not(button):not(input):not(select):not(textarea):not(.fixed):not(.fixed *),
-html:not(.dark) .congo-theme .workspace-main .bg-\[\#000000\]:not(button):not(input):not(select):not(textarea):not(.fixed):not(.fixed *) {
-  background-color: rgba(255, 255, 255, 0.72);
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-html.dark .congo-theme .workspace-main .bg-\[\#111111\]:not(button):not(input):not(select):not(textarea):not(.fixed):not(.fixed *) {
-  background-color: rgba(17, 17, 17, 0.76);
+::-webkit-scrollbar-thumb {
+  background: rgba(245, 197, 24, 0.28);
+  border-radius: 9999px;
 }
 
-html.dark .congo-theme .workspace-main .bg-\[\#000000\]:not(button):not(input):not(select):not(textarea):not(.fixed):not(.fixed *) {
-  background-color: rgba(0, 0, 0, 0.68);
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 197, 24, 0.5);
 }
 
-/* =====================================================================
-   Modal Flag Watermark — ALL modals (Connexion Établissement, etc.)
-   ===================================================================== */
-.modal-flag-watermark {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 280px;
-  height: 185px;
-  z-index: 0;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'%3E%3Cpolygon points='0,0 2,0 0,2' fill='%23009543'/%3E%3Cpolygon points='2,0 3,0 1,2 0,2' fill='%23FBDE4A'/%3E%3Cpolygon points='3,0 3,2 1,2' fill='%23DC241F'/%3E%3C/svg%3E");
-  background-size: cover;
-  background-repeat: no-repeat;
-  opacity: 0.12;
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .univpro-watermark::before {
+    display: none !important;
+  }
 }
 
-html.dark .modal-flag-watermark {
-  opacity: 0.06;
+/* Harmonisation bleu nuit / noir / jaune or des 60 fonctionnalités dans l'espace connecté */
+.univpro-dark-module .bg-white {
+  background-color: #081226 !important;
+  color: #f1f5f9;
 }
 
-.congo-theme [role="dialog"] > div:not(:has(> .modal-flag-watermark)) {
-  position: relative;
-  overflow-x: hidden;
-  isolation: isolate;
+.univpro-dark-module .bg-\[\#F8FAFC\],
+.univpro-dark-module .bg-slate-50,
+.univpro-dark-module .bg-slate-50\/70,
+.univpro-dark-module .bg-slate-100 {
+  background-color: #0a1d42 !important;
+  color: #f1f5f9;
 }
 
-.congo-theme [role="dialog"] > div:not(:has(> .modal-flag-watermark))::before {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 280px;
-  height: 185px;
-  z-index: 0;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'%3E%3Cpolygon points='0,0 2,0 0,2' fill='%23009543'/%3E%3Cpolygon points='2,0 3,0 1,2 0,2' fill='%23FBDE4A'/%3E%3Cpolygon points='3,0 3,2 1,2' fill='%23DC241F'/%3E%3C/svg%3E");
-  background-size: cover;
-  background-repeat: no-repeat;
-  opacity: 0.12;
+.univpro-dark-module .bg-\[\#EFF6FF\] {
+  background-color: rgba(15, 61, 138, 0.45) !important;
+  color: #fde047 !important;
 }
 
-html.dark .congo-theme [role="dialog"] > div:not(:has(> .modal-flag-watermark))::before {
-  opacity: 0.06;
+.univpro-dark-module .bg-\[\#FFF7ED\] {
+  background-color: rgba(245, 197, 24, 0.14) !important;
 }
 
-.congo-theme [role="dialog"] > div:not(:has(> .modal-flag-watermark)) > * {
-  position: relative;
-  z-index: 1;
+.univpro-dark-module .bg-emerald-50,
+.univpro-dark-module .bg-emerald-50\/50,
+.univpro-dark-module .bg-emerald-50\/60 {
+  background-color: rgba(6, 78, 59, 0.45) !important;
 }
 
-/* Keep modal text crisp black #000000 in Light Mode */
-html:not(.dark) .congo-theme [role="dialog"] .text-\[\#CBD5E1\],
-html:not(.dark) .congo-theme [role="dialog"] label {
-  color: #000000;
+.univpro-dark-module .bg-red-50,
+.univpro-dark-module .bg-red-50\/40,
+.univpro-dark-module .bg-red-50\/50,
+.univpro-dark-module .bg-red-50\/60,
+.univpro-dark-module .bg-red-50\/70 {
+  background-color: rgba(127, 29, 29, 0.42) !important;
 }
 
+.univpro-dark-module .bg-amber-50,
+.univpro-dark-module .bg-amber-50\/50 {
+  background-color: rgba(120, 53, 15, 0.45) !important;
+}
+
+.univpro-dark-module .border-slate-200,
+.univpro-dark-module .border-slate-100,
+.univpro-dark-module .border-slate-300,
+.univpro-dark-module .divide-slate-100 > * + * {
+  border-color: rgba(245, 197, 24, 0.22) !important;
+}
+
+.univpro-dark-module .text-slate-900,
+.univpro-dark-module .text-slate-800 {
+  color: #f8fafc !important;
+}
+
+.univpro-dark-module .text-slate-700,
+.univpro-dark-module .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+.univpro-dark-module .text-slate-500,
+.univpro-dark-module .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+.univpro-dark-module .text-\[\#0F3D8A\],
+.univpro-dark-module .text-\[\#EA580C\] {
+  color: #ffd700 !important;
+}
+
+.univpro-dark-module .text-red-700,
+.univpro-dark-module .text-red-800,
+.univpro-dark-module .text-red-900,
+.univpro-dark-module .text-red-600 {
+  color: #fca5a5 !important;
+}
+
+.univpro-dark-module .text-emerald-800,
+.univpro-dark-module .text-emerald-700,
+.univpro-dark-module .text-emerald-900 {
+  color: #6ee7b7 !important;
+}
+
+.univpro-dark-module .text-amber-800,
+.univpro-dark-module .text-amber-900,
+.univpro-dark-module .text-\[\#9A3412\],
+.univpro-dark-module .text-orange-800 {
+  color: #ffd700 !important;
+}
+
+.univpro-dark-module .bg-\[\#0F3D8A\],
+.univpro-dark-module .bg-\[\#F97316\],
+.univpro-dark-module .bg-\[\#0F3D8A\].text-white,
+.univpro-dark-module .bg-\[\#F97316\].text-white {
+  background-color: #ffd700 !important;
+  color: #05070b !important;
+}
+
+.univpro-dark-module .bg-\[\#0F3D8A\] *,
+.univpro-dark-module .bg-\[\#F97316\] * {
+  color: #05070b !important;
+}
+
+.univpro-dark-module input,
+.univpro-dark-module select,
+.univpro-dark-module textarea {
+  background-color: #05070b !important;
+  color: #f8fafc !important;
+  border-color: rgba(245, 197, 24, 0.3) !important;
+}
+
+.univpro-dark-module input::placeholder,
+.univpro-dark-module textarea::placeholder {
+  color: #64748b !important;
+}
+
+.univpro-dark-module button.hover\:bg-slate-50:hover,
+.univpro-dark-module div.hover\:bg-\[\#F8FAFC\]:hover,
+.univpro-dark-module div.hover\:bg-slate-50:hover {
+  background-color: #112c5e !important;
+}

@@ -1,594 +1,181 @@
-import {INITIAL_DATABASE} from '../data/seedData';
-import type {
-  AppDatabase,
-  GradeEntry,
-  ScheduleSlot,
-  School,
-  SchoolClass,
-  SchoolSubscription,
-  Student,
-  Subject,
-  SubscriptionStatus,
-} from '../types';
+import type { AttendanceRecord, GradeEntry, ScolaProState, Student } from '../types';
+import { createSeedState } from '../data/seedData';
 
-const STORAGE_KEY = 'univpro_scolapro_db_v1';
-const SESSION_KEY = 'univpro_scolapro_session_v1';
+const STORAGE_KEY = 'univpro_scolapro_congo_v3';
 
-export function loadDatabase(): AppDatabase {
+export function loadState(): ScolaProState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_DATABASE));
-      return INITIAL_DATABASE;
+    if (!raw) return createSeedState();
+    const parsed = JSON.parse(raw) as ScolaProState;
+    if (!parsed || !parsed.schools?.length || !parsed.students?.length) {
+      return createSeedState();
     }
-    const parsed = JSON.parse(raw) as AppDatabase;
-    // Garanti que les établissements initiaux restent présents
-    if (!parsed.schools || parsed.schools.length < 3) {
-      return INITIAL_DATABASE;
-    }
-
-    const seedMotomoto = INITIAL_DATABASE.schools.find((s) => s.id === 'motomoto')!;
-    const seedPreschool = INITIAL_DATABASE.schools.find((s) => s.id === 'lespetitsanges')!;
-
-    // 1. Restauration d'École Primaire Moto Moto si écrasée par un ancien build + ajout de lespetitsanges
-    let schools: School[] = (parsed.schools ?? []).map((sch) => {
-      if (sch.id === 'motomoto' && isPreschoolSchool(sch)) {
-        return seedMotomoto;
-      }
-      return sch;
-    });
-    if (!schools.some((s) => s.id === 'lespetitsanges')) {
-      schools = [...schools, seedPreschool];
-    }
-
-    const preschoolSchoolIds = new Set(
-      schools.filter((s) => isPreschoolSchool(s)).map((s) => s.id)
-    );
-
-    // 2. Classes : restaure CM2 A / CE2 B / CP1 A pour motomoto et interdit toute classe Primaire dans Préscolaire
-    const seedMotoClasses = INITIAL_DATABASE.classes.filter((c) => c.schoolId === 'motomoto');
-    const seedPreClasses = INITIAL_DATABASE.classes.filter((c) => c.schoolId === 'lespetitsanges');
-
-    let classes: SchoolClass[] = (parsed.classes ?? []).map((cls) => {
-      if (cls.schoolId === 'motomoto') {
-        const lower = cls.name.toLowerCase();
-        if (lower.includes('section') || cls.level.toLowerCase().includes('préscolaire')) {
-          return seedMotoClasses.find((sc) => sc.id === cls.id) ?? cls;
-        }
-      }
-      return cls;
-    });
-    // Supprime toute classe non-préscolaire (CM2, CE2, CP1, etc.) présente par erreur dans un établissement préscolaire
-    classes = classes.filter((cls) => {
-      if (preschoolSchoolIds.has(cls.schoolId)) {
-        return isValidPreschoolClassName(cls.name);
-      }
-      // Et empêche une classe de type "Petite/Moyenne/Grande Section" d'apparaître dans motomoto
-      if (cls.schoolId === 'motomoto' && isValidPreschoolClassName(cls.name)) {
-        return false;
-      }
-      return true;
-    });
-    // Garantit les 3 sections exactement pour lespetitsanges
-    seedPreClasses.forEach((sc) => {
-      if (!classes.some((c) => c.id === sc.id)) {
-        classes.push(sc);
-      }
-    });
-    seedMotoClasses.forEach((sc) => {
-      if (!classes.some((c) => c.id === sc.id)) {
-        classes.push(sc);
-      }
-    });
-
-    // 3. Enseignants : garantit Mme MBOKO pour lespetitsanges
-    const seedPreTeachers = INITIAL_DATABASE.teachers.filter((t) => t.schoolId === 'lespetitsanges');
-    const teachers = [...(parsed.teachers ?? [])];
-    seedPreTeachers.forEach((st) => {
-      if (!teachers.some((t) => t.id === st.id)) {
-        teachers.push(st);
-      }
-    });
-
-    // 4. Matières / Activités : garantit les activités d'éveil pour lespetitsanges et supprime les matières Primaire de lespetitsanges
-    const seedPreSubjects = INITIAL_DATABASE.subjects.filter((s) => s.schoolId === 'lespetitsanges');
-    const validPreClassIds = new Set(
-      classes.filter((c) => preschoolSchoolIds.has(c.schoolId)).map((c) => c.id)
-    );
-    const subjects = (parsed.subjects ?? []).filter((sub) => {
-      if (preschoolSchoolIds.has(sub.schoolId)) {
-        return validPreClassIds.has(sub.classId);
-      }
-      return true;
-    });
-    seedPreSubjects.forEach((ss) => {
-      if (!subjects.some((s) => s.id === ss.id)) {
-        subjects.push(ss);
-      }
-    });
-
-    // 5. Élèves / Enfants : restaure s-moto-1 si écrasé en PRE-2026-001, garantit s-pre-1 dans lespetitsanges uniquement
-    const seedMotoStudent1 = INITIAL_DATABASE.students.find((s) => s.id === 's-moto-1')!;
-    const seedPreStudent1 = INITIAL_DATABASE.students.find((s) => s.id === 's-pre-1')!;
-    let students: Student[] = (parsed.students ?? [])
-      .map((st) => {
-        if (st.id === 's-moto-1' && st.matricule.startsWith('PRE-')) {
-          return seedMotoStudent1;
-        }
-        return st;
-      })
-      .filter((st) => {
-        // Un enfant préscolaire (PRE-*) ne doit jamais apparaître dans un établissement non-préscolaire
-        if (!preschoolSchoolIds.has(st.schoolId) && (st.id.startsWith('s-pre-') || st.matricule.startsWith('PRE-'))) {
-          return false;
-        }
-        // Un élève de Primaire (EMM-*) ne doit jamais apparaître dans un établissement préscolaire
-        if (preschoolSchoolIds.has(st.schoolId) && st.matricule.startsWith('EMM-')) {
-          return false;
-        }
-        return true;
-      });
-    // Garantit que tout enfant de lespetitsanges est rattaché à une section valide (Petite/Moyenne/Grande)
-    students = students.map((st) => {
-      if (st.schoolId === 'lespetitsanges' && !validPreClassIds.has(st.classId)) {
-        return {...st, classId: 'c-pre-ms'};
-      }
-      return st;
-    });
-    if (!students.some((s) => s.id === 's-pre-1')) {
-      students.push(seedPreStudent1);
-    }
-
-    // 6. Comptes utilisateurs : restaure motomoto si écrasé en @petitsanges.cg, retire u-moto-parent de motomoto, injecte u-pre-*
-    const seedMotoUsers = INITIAL_DATABASE.users.filter((u) => u.schoolId === 'motomoto');
-    const seedPreUsers = INITIAL_DATABASE.users.filter((u) => u.schoolId === 'lespetitsanges');
-    const users = (parsed.users ?? [])
-      .filter((u) => u.id !== 'u-moto-parent')
-      .map((u) => {
-        if (u.id === 'u-sa' && u.role === 'super_admin') {
-          return {
-            ...u,
-            fullName: 'Pasteur Josué (Super Admin)',
-            password: u.password === 'admin2026' || !u.password ? '1234' : u.password,
-          };
-        }
-        if (u.schoolId === 'motomoto' && u.identifier.toLowerCase().includes('petitsanges')) {
-          return seedMotoUsers.find((su) => su.id === u.id) ?? u;
-        }
-        if (u.role === 'parent') {
-          return {
-            ...u,
-            schoolId: 'lespetitsanges',
-            linkedStudentId: 's-pre-1',
-          };
-        }
-        return u;
-      });
-    seedPreUsers.forEach((su) => {
-      if (!users.some((u) => u.id === su.id || (su.role === 'parent' && u.role === 'parent'))) {
-        users.push(su);
-      }
-    });
-
-    // 7. Transactions : garantit les paiements préscolaires pour s-pre-1
-    const seedPreTx = INITIAL_DATABASE.transactions.filter((tr) => tr.schoolId === 'lespetitsanges');
-    const transactions = [...(parsed.transactions ?? [])];
-    seedPreTx.forEach((stx) => {
-      if (!transactions.some((tr) => tr.id === stx.id)) {
-        transactions.push(stx);
-      }
-    });
-
-    // 8. Présences : garantit la présence de s-pre-1 dans Moyenne Section
-    const seedPreAtt = INITIAL_DATABASE.attendance.filter((a) => a.schoolId === 'lespetitsanges');
-    const attendance = [...(parsed.attendance ?? [])];
-    seedPreAtt.forEach((sa) => {
-      if (!attendance.some((a) => a.id === sa.id)) {
-        attendance.push(sa);
-      }
-    });
-
-    // 9. Abonnements : garantit sub-lespetitsanges
-    const seedPreSub = (INITIAL_DATABASE.subscriptions ?? []).find(
-      (sub) => sub.schoolId === 'lespetitsanges'
-    );
-    const subscriptions = (
-      parsed.subscriptions && parsed.subscriptions.length > 0
-        ? [...parsed.subscriptions]
-        : [...(INITIAL_DATABASE.subscriptions ?? [])]
-    ).map((sub) => ({
-      ...sub,
-      installFeeAmount:
-        typeof sub.installFeeAmount === 'number'
-          ? sub.installFeeAmount
-          : sub.establishmentType === 'Institut' ||
-            sub.establishmentType === 'Université'
-          ? 50000
-          : 25000,
-    }));
-    if (seedPreSub && !subscriptions.some((sub) => sub.schoolId === 'lespetitsanges')) {
-      subscriptions.push({
-        ...seedPreSub,
-        installFeeAmount: 25000,
-      });
-    }
-
-    // 10. Notes / Emploi du temps : retire toute note ou créneau Primaire (CM2) qui serait lié à lespetitsanges
-    const grades = (parsed.grades ?? []).filter((g) => {
-      if (preschoolSchoolIds.has(g.schoolId)) {
-        return validPreClassIds.has(g.classId);
-      }
-      return true;
-    });
-    const scheduleSlots = (parsed.scheduleSlots ?? []).filter((sl) => {
-      if (preschoolSchoolIds.has(sl.schoolId)) {
-        return validPreClassIds.has(sl.classId) && !sl.room.toLowerCase().includes('cm2');
-      }
-      return true;
-    });
-
     return {
+      ...createSeedState(),
       ...parsed,
-      schools,
-      classes,
-      teachers,
-      subjects,
-      students,
-      users,
-      transactions,
-      attendance,
-      grades,
-      scheduleSlots,
-      applications: (parsed.applications ?? []).map((app) => ({
-        ...app,
-        status: app.status === 'Approuvée' ? 'Validée' : app.status,
-      })),
-      contactRequests: (parsed.contactRequests ?? []).map((req) => {
-        const legacy = req as unknown as Record<string, unknown>;
-        return {
-          ...req,
-          directorName: req.directorName ?? (typeof legacy.name === 'string' ? legacy.name : ''),
-          city: req.city ?? '—',
-          establishmentType: req.establishmentType ?? 'École',
-          estimatedStudents: req.estimatedStudents ?? '—',
-          status: req.status ?? 'Nouvelle',
-        };
-      }),
-      subscriptions,
+      superAdminPassword: parsed.superAdminPassword || '1234',
+      superAdminRecoveryEmail: parsed.superAdminRecoveryEmail || 'ceo@univpro.cg',
     };
   } catch {
-    return INITIAL_DATABASE;
+    return createSeedState();
   }
 }
 
-export function saveDatabase(db: AppDatabase): void {
+export function saveState(state: ScolaProState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-  } catch (err) {
-    console.error('Erreur de sauvegarde locale UnivPro:', err);
-  }
-}
-
-export function loadSessionUserId(): string | null {
-  try {
-    return localStorage.getItem(SESSION_KEY);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    return null;
+    // Quota plein ou navigation privée — ignore silencieusement
   }
 }
 
-export function saveSessionUserId(userId: string | null): void {
-  try {
-    if (userId) {
-      localStorage.setItem(SESSION_KEY, userId);
-    } else {
-      localStorage.removeItem(SESSION_KEY);
-    }
-  } catch {
-    // ignore storage errors
-  }
+export function resetState(): ScolaProState {
+  const seed = createSeedState();
+  saveState(seed);
+  return seed;
 }
 
-export function computeSubjectAverage(grade: Pick<GradeEntry, 'devoir1' | 'devoir2' | 'composition'>): number {
-  return (grade.devoir1 + grade.devoir2 + grade.composition * 2) / 4;
+/** Formate un montant en FCFA avec séparateur de milliers propre */
+export function formatFCFA(amount: number): string {
+  const n = Math.round(Number.isFinite(amount) ? amount : 0);
+  return `${n.toLocaleString('fr-FR').replace(/\u202f/g, ' ')} FCFA`;
 }
 
-export function computeStudentTermAverage(
-  studentId: string,
+/** Calcule la moyenne pondérée d'un élève sur /20 */
+export function computeStudentAverage(studentId: string, grades: GradeEntry[]): number {
+  const list = grades.filter((g) => g.studentId === studentId);
+  if (!list.length) return 0;
+  const totalCoef = list.reduce((acc, g) => acc + (g.coef || 1), 0);
+  const totalPts = list.reduce((acc, g) => acc + g.score * (g.coef || 1), 0);
+  return totalCoef > 0 ? Math.round((totalPts / totalCoef) * 100) / 100 : 0;
+}
+
+/** Retourne le rang d'un élève dans sa classe */
+export function computeClassRanking(
   classId: string,
-  term: string,
-  grades: GradeEntry[],
-  subjects: Subject[]
+  students: Student[],
+  grades: GradeEntry[]
+): Array<{ student: Student; average: number; rank: number; rankLabel: string }> {
+  const inClass = students.filter((s) => s.classId === classId && s.status !== 'Transféré');
+  const ranked = inClass
+    .map((student) => ({
+      student,
+      average: computeStudentAverage(student.id, grades),
+    }))
+    .sort((a, b) => b.average - a.average);
+
+  return ranked.map((item, idx) => ({
+    ...item,
+    rank: idx + 1,
+    rankLabel: idx === 0 ? '1er' : `${idx + 1}ème`,
+  }));
+}
+
+/** Détecte si un élève a 3 absences consécutives récentes non justifiées */
+export function hasThreeConsecutiveAbsences(
+  studentId: string,
+  attendance: AttendanceRecord[]
 ): number {
-  const classSubjects = subjects.filter((s) => s.classId === classId);
-  if (classSubjects.length === 0) return 0;
+  const absences = attendance
+    .filter((a) => a.studentId === studentId && a.type === 'absent')
+    .map((a) => a.date)
+    .filter((v, i, arr) => arr.indexOf(v) === i)
+    .sort();
+  if (absences.length < 3) return absences.length;
 
-  let totalWeighted = 0;
-  let totalCoeff = 0;
-
-  for (const sub of classSubjects) {
-    const g = grades.find(
-      (gr) =>
-        gr.studentId === studentId &&
-        gr.subjectId === sub.id &&
-        gr.term === term
-    );
-    if (g) {
-      const avg = computeSubjectAverage(g);
-      totalWeighted += avg * sub.coefficient;
-      totalCoeff += sub.coefficient;
+  let maxStreak = 1;
+  let currentStreak = 1;
+  for (let i = 1; i < absences.length; i++) {
+    const prev = new Date(absences[i - 1] + 'T00:00:00').getTime();
+    const curr = new Date(absences[i] + 'T00:00:00').getTime();
+    const diffDays = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+    if (diffDays === 1) {
+      currentStreak += 1;
+      maxStreak = Math.max(maxStreak, currentStreak);
+    } else {
+      currentStreak = 1;
     }
   }
-
-  return totalCoeff > 0 ? totalWeighted / totalCoeff : 0;
+  return maxStreak;
 }
 
-export function formatLocalISODate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-export function getTodayISODate(): string {
+/** Détecte si c'est l'anniversaire d'un élève aujourd'hui */
+export function isBirthdayToday(birthDate: string): { isToday: boolean; age: number } {
+  const parts = birthDate.split('-').map(Number);
+  if (parts.length !== 3) return { isToday: false, age: 0 };
+  const [y, m, d] = parts;
   const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  return formatLocalISODate(now);
+  const isToday = now.getMonth() + 1 === m && now.getDate() === d;
+  const age = now.getFullYear() - y;
+  return { isToday, age };
 }
 
-export function computeDaysRemaining(endDate: string): number {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const end = new Date(`${endDate}T00:00:00`);
-  if (Number.isNaN(end.getTime())) return 0;
-  return Math.round((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-}
-
-export function addDaysToISODate(baseDate: string, days: number): string {
-  const parsed = new Date(`${baseDate}T00:00:00`);
-  const anchor = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-  anchor.setHours(0, 0, 0, 0);
-  const next = new Date(anchor);
-  next.setDate(next.getDate() + days);
-  return formatLocalISODate(next);
-}
-
-export function getEffectiveSubscriptionStatus(sub: SchoolSubscription): SubscriptionStatus {
-  if (sub.status === 'Bloqué') return 'Bloqué';
-  if (sub.status === 'En Essai') {
-    const trialEnd = sub.trialEndDate || sub.endDate;
-    if (computeDaysRemaining(trialEnd) <= 0) return 'Bloqué';
-    return 'En Essai';
+/** Vérifie les doublons anti-fraude lors d'une inscription */
+export function findDuplicateStudent(
+  firstName: string,
+  lastName: string,
+  students: Student[],
+  schoolNameLookup: (schoolId: string) => string
+): Student | undefined {
+  const fn = firstName.trim().toLowerCase();
+  const ln = lastName.trim().toLowerCase();
+  if (!fn || !ln) return undefined;
+  const found = students.find(
+    (s) =>
+      s.firstName.trim().toLowerCase() === fn &&
+      s.lastName.trim().toLowerCase() === ln
+  );
+  if (found) {
+    // accessible via helper caller
+    void schoolNameLookup(found.schoolId);
   }
-  if (sub.status === 'En attente') {
-    if (sub.trialEndDate && computeDaysRemaining(sub.trialEndDate) <= 0) {
-      return 'Bloqué';
+  return found;
+}
+
+/** Calcule automatiquement la réduction fratrie (-10% dès le 3ème enfant) */
+export function computeSiblingDiscount(
+  student: Student,
+  allStudents: Student[]
+): { percent: number; reason?: string } {
+  if (student.siblingGroupId) {
+    const siblings = allStudents
+      .filter((s) => s.siblingGroupId === student.siblingGroupId && s.schoolId === student.schoolId)
+      .sort((a, b) => (a.siblingOrder || 1) - (b.siblingOrder || 1));
+    const idx = siblings.findIndex((s) => s.id === student.id);
+    if (siblings.length >= 3 && idx >= 2) {
+      return { percent: 10, reason: 'Réduction fratrie -10% (3ème enfant même école)' };
     }
-    return 'En Essai';
   }
-  const activeEnd = sub.paidEndDate || sub.endDate;
-  const days = computeDaysRemaining(activeEnd);
-  if (sub.status === 'Expiré' || days <= 0) return 'Expiré';
-  return 'Actif';
-}
-
-export function getSubscriptionAccessInfo(sub: SchoolSubscription | undefined): {
-  effectiveStatus: SubscriptionStatus;
-  daysRemaining: number;
-  activeEndDate: string;
-  trialStartDate?: string;
-  trialEndDate?: string;
-  paidEndDate?: string;
-  isTrial: boolean;
-  isTrialEndingSoon: boolean;
-  isBlockedReadOnly: boolean;
-  isTrialExpired: boolean;
-} {
-  if (!sub) {
-    return {
-      effectiveStatus: 'Actif',
-      daysRemaining: 30,
-      activeEndDate: '',
-      isTrial: false,
-      isTrialEndingSoon: false,
-      isBlockedReadOnly: false,
-      isTrialExpired: false,
-    };
+  if (student.scholarship && student.scholarshipAmount && student.scholarshipAmount > 0) {
+    return { percent: 20, reason: student.scholarshipReason || 'Bourse scolaire' };
   }
-  const effectiveStatus = getEffectiveSubscriptionStatus(sub);
-  const isTrialStatus = sub.status === 'En Essai' || sub.status === 'En attente';
-  const activeEndDate = isTrialStatus
-    ? sub.trialEndDate || sub.endDate
-    : sub.paidEndDate || sub.endDate;
-  const daysRemaining = computeDaysRemaining(activeEndDate);
-  const isTrial = effectiveStatus === 'En Essai';
-  const isTrialEndingSoon = isTrial && daysRemaining > 0 && daysRemaining <= 3;
-  const isBlockedReadOnly =
-    effectiveStatus === 'Bloqué' || effectiveStatus === 'Expiré';
-  const isTrialExpired =
-    isBlockedReadOnly && (isTrialStatus || Boolean(sub.trialEndDate && !sub.paidEndDate));
-
-  return {
-    effectiveStatus,
-    daysRemaining: Math.max(0, daysRemaining),
-    activeEndDate,
-    trialStartDate: sub.trialStartDate,
-    trialEndDate: sub.trialEndDate || (isTrialStatus ? sub.endDate : undefined),
-    paidEndDate: sub.paidEndDate || (!isTrialStatus ? sub.endDate : undefined),
-    isTrial,
-    isTrialEndingSoon,
-    isBlockedReadOnly,
-    isTrialExpired,
-  };
+  return { percent: 0 };
 }
 
-export function addMonthsToISODate(baseDate: string, months: number): string {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const parsed = new Date(`${baseDate}T00:00:00`);
-  const anchor = Number.isNaN(parsed.getTime()) || parsed < today ? today : parsed;
-  const next = new Date(anchor);
-  next.setMonth(next.getMonth() + months);
-  return formatLocalISODate(next);
+/** Exporte une sauvegarde JSON locale téléchargeable */
+export function exportBackupJSON(state: ScolaProState): void {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ScolaPro_Sauvegarde_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
-export function getTeacherClassIds(
-  teacherId: string | undefined,
-  schoolId: string,
-  subjects: Subject[],
-  scheduleSlots: ScheduleSlot[]
-): string[] {
-  if (!teacherId) return [];
-  const subClasses = subjects
-    .filter((s) => s.schoolId === schoolId && s.teacherId === teacherId)
-    .map((s) => s.classId);
-  const slotClasses = scheduleSlots
-    .filter((sl) => sl.schoolId === schoolId && sl.teacherId === teacherId)
-    .map((sl) => sl.classId);
-  return Array.from(new Set([...subClasses, ...slotClasses]));
+/** Crée un lien WhatsApp propre pour rappel ou groupe */
+export function buildWhatsAppLink(phone: string, message: string): string {
+  const clean = phone.replace(/[^\d]/g, '');
+  const full = clean.startsWith('242') ? clean : `242${clean}`;
+  return `https://wa.me/${full}?text=${encodeURIComponent(message)}`;
 }
 
-export const PRESCHOOL_CLASSES = [
-  'Petite Section',
-  'Moyenne Section',
-  'Grande Section',
-] as const;
-
-export function isValidPreschoolClassName(name: string): boolean {
-  const n = name.trim().toLowerCase();
-  return (
-    n.includes('petite section') ||
-    n.includes('moyenne section') ||
-    n.includes('grande section')
-  );
+export function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('');
 }
-
-export const PRESCHOOL_SUBJECTS = [
-  'Éveil',
-  'Chant',
-  'Dessin',
-  'Jeux',
-  'Langage',
-  'Motricité',
-] as const;
-
-export const CONGO_CITIES = [
-  'Brazzaville',
-  'Pointe-Noire',
-  'Dolisie',
-  'Nkayi',
-  'Owando',
-  'Ouesso',
-  'Gamboma',
-  'Impfondo',
-] as const;
-
-export function isRdcText(value: string): boolean {
-  const normalized = value.toLowerCase();
-  return (
-    /\b(rdc|kinshasa|congo-kinshasa|lubumbashi|goma|kisangani|bukavu|scolardc|cdf|m-pesa|mpesa|exetat|tenasosp)\b/.test(
-      normalized
-    ) ||
-    normalized.includes('république démocratique') ||
-    normalized.includes('republique democratique') ||
-    normalized.includes('+243')
-  );
-}
-
-export function isPreschoolSchool(school: Pick<School, 'type' | 'name'>): boolean {
-  const haystack = `${school.type} ${school.name}`.toLowerCase();
-  return (
-    haystack.includes('préscolaire') ||
-    haystack.includes('prescolaire') ||
-    haystack.includes('maternelle') ||
-    haystack.includes('crèche') ||
-    haystack.includes('creche') ||
-    haystack.includes('jardin d')
-  );
-}
-
-export function isUniversitySchool(school: Pick<School, 'type' | 'name'>): boolean {
-  const haystack = `${school.type} ${school.name}`.toLowerCase();
-  return (
-    haystack.includes('institut') ||
-    haystack.includes('universit') ||
-    haystack.includes('supérieur') ||
-    haystack.includes('superieur')
-  );
-}
-
-export type RegistrationPaymentLabel = 'Payée' | 'Partielle' | 'Non Payée';
-
-export function getDefaultSchoolRegistrationFee(school: Pick<School, 'type' | 'name'>): number {
-  return isUniversitySchool(school) ? 10000 : 5000;
-}
-
-export function getSchoolRegistrationFee(
-  school: Pick<School, 'type' | 'name' | 'registrationFee'>
-): number {
-  if (typeof school.registrationFee === 'number' && school.registrationFee >= 0) {
-    return school.registrationFee;
-  }
-  return getDefaultSchoolRegistrationFee(school);
-}
-
-export function getEffectiveRegistrationFee(
-  school: Pick<School, 'type' | 'name' | 'registrationFee'>,
-  schoolClass?: Pick<SchoolClass, 'registrationFee'>
-): number {
-  if (typeof schoolClass?.registrationFee === 'number' && schoolClass.registrationFee >= 0) {
-    return schoolClass.registrationFee;
-  }
-  return getSchoolRegistrationFee(school);
-}
-
-export function getStudentRegistrationFeeInfo(
-  student: Pick<
-    Student,
-    'registrationFeeDue' | 'registrationFeePaid' | 'registrationStatus' | 'status'
-  >,
-  school: Pick<School, 'type' | 'name' | 'registrationFee'>,
-  schoolClass?: Pick<SchoolClass, 'registrationFee'>
-): {
-  due: number;
-  paid: number;
-  remaining: number;
-  paymentLabel: RegistrationPaymentLabel;
-  isValidated: boolean;
-} {
-  const due =
-    typeof student.registrationFeeDue === 'number' && student.registrationFeeDue >= 0
-      ? student.registrationFeeDue
-      : getEffectiveRegistrationFee(school, schoolClass);
-
-  const isLegacyValidated =
-    student.registrationStatus !== 'En attente' &&
-    student.status !== 'En attente' &&
-    typeof student.registrationFeePaid !== 'number';
-
-  const paid = isLegacyValidated
-    ? due
-    : Math.max(0, Number(student.registrationFeePaid) || 0);
-
-  const remaining = Math.max(0, due - paid);
-  const isValidated =
-    isLegacyValidated ||
-    (student.registrationStatus === 'Validée' && remaining === 0) ||
-    (remaining === 0 && student.registrationStatus !== 'En attente');
-
-  const paymentLabel: RegistrationPaymentLabel =
-    remaining === 0 && (due === 0 || paid >= due)
-      ? 'Payée'
-      : paid > 0
-      ? 'Partielle'
-      : 'Non Payée';
-
-  return {due, paid, remaining, paymentLabel, isValidated};
-}
-
-export function isStudentValidatedForClassList(
-  student: Pick<Student, 'registrationStatus' | 'status'>
-): boolean {
-  return student.registrationStatus !== 'En attente' && student.status !== 'En attente';
-}
-

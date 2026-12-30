@@ -1,275 +1,390 @@
+export type EstablishmentType = 'ecole' | 'universite' | 'institut' | 'prescolaire';
+
+export type LoginCategory = 'ecole' | 'universite' | 'prescolaire';
+
 export type UserRole =
   | 'super_admin'
   | 'recteur'
+  | 'directeur'
   | 'secretaire'
   | 'comptable'
   | 'enseignant'
-  | 'etudiant'
-  | 'parent';
+  | 'parent'
+  | 'eleve'
+  | 'etudiant';
 
-export type TermPeriod =
-  | 'Trimestre 1'
-  | 'Trimestre 2'
-  | 'Trimestre 3'
-  | 'Semestre 1 - Ordinaire'
-  | 'Semestre 1 - Rattrapage'
-  | 'Semestre 2 - Ordinaire'
-  | 'Semestre 2 - Rattrapage';
+export type CityName = 'Brazzaville' | 'Pointe-Noire' | 'Dolisie';
 
-export type LmdSemester = 'Semestre 1' | 'Semestre 2';
-export type LmdSession = 'Ordinaire' | 'Rattrapage';
-export type LmdMention = 'Validé' | 'Rattrapage' | 'Échoué';
+export type PaymentStatus = 'paye' | 'en_retard' | 'partiel';
 
-export type AttendanceStatus = 'Présent' | 'Absent' | 'Retard' | 'Excusé';
+export type PaymentCategory =
+  | 'scolarite'
+  | 'inscription'
+  | 'cantine'
+  | 'bus'
+  | 'fournitures';
 
-export type DayOfWeek = 'Lundi' | 'Mardi' | 'Mercredi' | 'Jeudi' | 'Vendredi' | 'Samedi';
+export type MobileMoneyProvider = 'Airtel Money' | 'MTN MoMo' | 'Espèces' | 'Virement';
+
+export type PlanCycle = 'mensuel' | 'trimestriel' | 'annuel';
 
 export interface School {
   id: string;
   name: string;
-  shortName: string;
-  type: string;
-  city: string;
+  type: EstablishmentType;
+  city: CityName;
+  district: string;
   address: string;
-  phone: string;
-  email: string;
-  website: string;
-  slogan: string;
-  description: string;
-  programs: string[];
-  heroImage: string;
-  logoText: string;
   directorName: string;
-  foundedYear: number;
-  hours: string;
-  registrationFee?: number;
-  installFeePaid?: boolean;
-  installFeeAmount?: number;
-}
-
-export interface UserAccount {
-  id: string;
-  schoolId: string; // 'all' for Super Admin or specific school ID
-  role: UserRole;
-  fullName: string;
-  identifier: string;
-  password: string;
-  linkedStudentId?: string;
-  linkedTeacherId?: string;
-  blocked?: boolean;
-}
-
-export interface SchoolClass {
-  id: string;
-  schoolId: string;
-  name: string;
-  level: string;
-  capacity: number;
+  directorPhone: string;
+  studentCount: number;
+  teacherCount: number;
+  installPrice: number;
+  monthlyFee: number;
+  quarterlyFee: number;
   annualFee: number;
-  registrationFee?: number;
+  planCycle: PlanCycle;
+  status: 'Actif' | 'En retard' | 'Expiré' | 'Essai gratuit 14 jours' | 'Bloqué' | 'En attente';
+  commissionRate: number;
+  paidThisMonth: number;
+  expectedThisMonth: number;
+  avgGrade: number;
+  examPassRate: number;
+  subscriptionStart: string;
+  subscriptionEnd: string;
+  whatsappMain: string;
+  accentColor: string;
+  coverImage?: string;
 }
 
-export interface Subject {
+export interface MedicalRecord {
+  bloodGroup: string;
+  allergies: string;
+  chronicIllness: string;
+  emergencyContactName: string;
+  emergencyPhone: string;
+  notes: string;
+}
+
+export interface YearHistory {
+  year: string;
+  className: string;
+  average: number;
+  rank: string;
+  decision: string;
+}
+
+export interface Student {
   id: string;
+  matricule: string;
   schoolId: string;
+  firstName: string;
+  lastName: string;
+  gender: 'M' | 'F';
+  birthDate: string;
+  birthPlace: string;
+  photoUrl: string;
   classId: string;
-  name: string;
-  coefficient: number;
-  weeklyHours: number;
+  className: string;
+  parentName: string;
+  parentPhone: string;
+  parentEmail: string;
+  siblingGroupId?: string;
+  siblingOrder?: number;
+  address: string;
+  scholarship: boolean;
+  scholarshipReason?: string;
+  scholarshipAmount?: number;
+  preRegisteredNextYear: boolean;
+  examCandidate?: 'BEPC' | 'BAC' | 'Licence' | 'BTS' | null;
+  canteenSubscribed: boolean;
+  busSubscribed: boolean;
+  tuitionStatus: PaymentStatus;
+  medical: MedicalRecord;
+  history: YearHistory[];
+  transferLog?: Array<{
+    date: string;
+    fromSchool: string;
+    fromCity: CityName;
+    toSchool: string;
+    toCity: CityName;
+    reason: string;
+  }>;
+  status: 'Actif' | 'Transféré' | 'Pré-inscrit';
+  enrolledAt: string;
+}
+
+export interface TeacherEvaluation {
+  id: string;
+  date: string;
+  punctuality: number;
+  pedagogy: number;
+  discipline: number;
+  comment: string;
+}
+
+export interface TeacherSupply {
+  id: string;
   teacherId: string;
+  item: string;
+  quantity: number;
+  date: string;
+  note?: string;
+}
+
+export interface TeacherLeave {
+  id: string;
+  teacherId: string;
+  date: string;
+  reason: string;
+  replacementName: string;
+  status: 'En cours' | 'Validé' | 'Terminé';
 }
 
 export interface Teacher {
   id: string;
   schoolId: string;
-  fullName: string;
-  specialty: string;
-  phone: string;
-  email: string;
-  monthlySalary: number;
-  salaryPaidThisMonth: boolean;
-  hireDate: string;
-}
-
-export interface Student {
-  id: string;
-  schoolId: string;
-  establishmentName?: string;
-  matricule: string;
   firstName: string;
   lastName: string;
-  gender: 'M' | 'F';
-  birthDate: string;
-  classId: string;
-  filiere?: string;
-  academicYear?: string;
-  photo?: string;
-  parentName: string;
-  parentPhone: string;
-  allergies?: string;
-  authorizedPickup?: string;
-  totalFeeDue: number;
-  totalFeePaid: number;
-  enrollmentDate: string;
-  status: 'Actif' | 'Suspendu' | 'En attente';
-  registrationStatus?: 'En attente' | 'Validée';
-  registrationFeeDue?: number;
-  registrationFeePaid?: number;
+  title: string;
+  subject: string;
+  phone: string;
+  email: string;
+  photoUrl: string;
+  baseSalary: number;
+  salaryAdvance: number;
+  lastPaidMonth: string;
+  isOnLeaveToday: boolean;
+  replacementName?: string;
+  classes: string[];
+  votesCount: number;
+  evaluations: TeacherEvaluation[];
 }
 
-export interface Transaction {
+export interface Classroom {
   id: string;
   schoolId: string;
-  type: 'recette' | 'depense';
-  category: string;
-  description: string;
-  amount: number;
-  date: string;
-  studentId?: string;
-  paymentMethod:
-    | 'Espèces'
-    | 'MTN MoMo'
-    | 'Airtel Money'
-    | 'Virement bancaire'
-    | 'Mobile Money';
-  receiptNumber: string;
+  name: string;
+  level: string;
+  roomId: string;
+  roomName: string;
+  mainTeacherId: string;
+  whatsappGroupUrl: string;
+  monthlyTuition: number;
+  capacity: number;
+  suppliesList: string[];
+}
+
+export interface SchoolRoom {
+  id: string;
+  schoolId: string;
+  name: string;
+  capacity: number;
+  status: 'Libre' | 'Occupée' | 'À réparer';
+  equipment: string;
 }
 
 export interface GradeEntry {
   id: string;
-  schoolId: string;
   studentId: string;
-  subjectId: string;
   classId: string;
-  term: TermPeriod;
-  devoir1: number;
-  devoir2: number;
-  composition: number;
-}
-
-export interface ScheduleSlot {
-  id: string;
-  schoolId: string;
-  classId: string;
-  day: DayOfWeek;
-  startTime: string;
-  endTime: string;
-  subjectId: string;
-  teacherId: string;
-  room: string;
+  subject: string;
+  trimester: 1 | 2 | 3;
+  score: number;
+  coef: number;
+  type: 'Devoir' | 'Interrogation' | 'Examen';
+  date: string;
+  teacherName: string;
+  comment?: string;
 }
 
 export interface AttendanceRecord {
   id: string;
-  schoolId: string;
   studentId: string;
   classId: string;
   date: string;
-  status: AttendanceStatus;
-  note?: string;
+  type: 'absent' | 'retard' | 'present';
+  arrivalTime?: string;
+  reason?: string;
+  justified: boolean;
+  notifiedParent: boolean;
 }
 
-export type RegistrationPaymentMethod =
-  | 'Espèces'
-  | 'MTN MoMo'
-  | 'Airtel Money'
-  | 'Virement bancaire'
-  | 'Mobile Money'
-  | 'Virement';
-
-export interface OnlineApplication {
+export interface PaymentRecord {
   id: string;
+  receiptNo: string;
+  studentId: string;
   schoolId: string;
-  establishmentName?: string;
-  desiredClassId: string;
-  filiere?: string;
-  academicYear?: string;
-  firstName: string;
-  lastName: string;
-  gender: 'M' | 'F';
+  monthLabel: string;
+  category: PaymentCategory;
+  baseAmount: number;
+  discountPercent: number;
+  discountReason?: string;
+  amount: number;
+  paidAmount: number;
+  status: PaymentStatus;
+  method: MobileMoneyProvider;
+  reference?: string;
+  paidAt?: string;
+  dueDate: string;
+}
+
+export interface BehaviorNote {
+  id: string;
+  studentId: string;
+  date: string;
+  type: 'positif' | 'avertissement' | 'grave';
+  note: string;
+  author: string;
+}
+
+export interface InfirmaryRecord {
+  id: string;
+  studentId: string;
+  date: string;
+  time: string;
+  symptom: string;
+  action: string;
+  parentCalled: boolean;
+  parentCalledAt?: string;
+  handledBy: string;
+}
+
+export interface DetentionRecord {
+  id: string;
+  studentId: string;
+  scheduledDate: string;
+  dayLabel: string;
+  reason: string;
+  duration: string;
+  status: 'Programmée' | 'Effectuée' | 'Annulée';
+}
+
+export interface HomeworkItem {
+  id: string;
+  classId: string;
+  className: string;
+  subject: string;
+  teacherId: string;
+  teacherName: string;
+  title: string;
+  description: string;
+  dueDate: string;
+  kind: 'Devoir' | 'Examen';
+  photoDataUrl?: string;
+  photoCaption?: string;
+  studentChecks: Record<string, boolean>;
+}
+
+export interface ScheduleSlot {
+  id: string;
+  classId: string;
+  className: string;
+  day: 'Lundi' | 'Mardi' | 'Mercredi' | 'Jeudi' | 'Vendredi' | 'Samedi';
+  startTime: string;
+  endTime: string;
+  subject: string;
+  teacherId: string;
+  teacherName: string;
+  roomName: string;
+}
+
+export interface SchoolEvent {
+  id: string;
+  title: string;
+  date: string;
+  time: string;
+  location: string;
+  type: 'remise_bulletins' | 'reunion' | 'rappel_minerval' | 'concours' | 'anniversaire';
+  description: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  threadKey: string;
+  studentId: string;
+  senderRole: 'parent' | 'enseignant' | 'directeur' | 'secretaire';
+  senderName: string;
+  text: string;
+  sentAt: string;
+  read: boolean;
+}
+
+export interface OnlineRegistration {
+  id: string;
+  submittedAt: string;
+  studentFirstName: string;
+  studentLastName: string;
   birthDate: string;
-  previousSchool: string;
+  desiredClass: string;
   parentName: string;
   parentPhone: string;
-  email: string;
-  registrationFeePaid?: number;
-  tuitionFee?: number;
-  paymentMethod?: RegistrationPaymentMethod;
-  photo?: string;
-  submittedAt: string;
-  status: 'En attente' | 'Validée' | 'Approuvée' | 'Refusée';
-  linkedStudentId?: string;
+  previousSchool: string;
+  canteen: boolean;
+  bus: boolean;
+  status: 'En attente' | 'Validée' | 'Refusée';
+  duplicateWarning?: string;
+  offlineCreated?: boolean;
 }
 
-export type EstablishmentCategory = 'Préscolaire' | 'École' | 'Institut' | 'Université';
-
-export interface ContactRequest {
+export interface RepairItem {
   id: string;
-  directorName: string;
-  phone: string;
-  schoolName: string;
-  city: string;
-  establishmentType: EstablishmentCategory;
-  estimatedStudents: string;
-  message: string;
-  offerSummary?: string;
-  status?: 'Nouvelle' | 'Contacté';
+  schoolId: string;
+  title: string;
+  location: string;
+  urgency: 'Urgent' | 'Normal' | 'Faible';
+  status: 'À faire' | 'En cours' | 'Réparé';
+  estimatedCost: number;
+  reportedAt: string;
+  reportedBy: string;
+}
+
+export interface InterSchoolMatch {
+  id: string;
+  title: string;
+  date: string;
+  category: string;
+  schoolAName: string;
+  schoolAScore: number;
+  schoolBName: string;
+  schoolBScore: number;
+  location: string;
+  status: 'À venir' | 'Terminé';
+}
+
+export interface OfflineQueueItem {
+  id: string;
+  action: string;
   createdAt: string;
 }
 
-export type SubscriptionPlanDuration = 'Mensuel' | 'Annuel' | 'Trimestriel' | '9 mois';
-export type SubscriptionInstallStatus = 'Payé' | 'Non payé';
-export type SubscriptionStatus = 'En Essai' | 'Actif' | 'Expiré' | 'Bloqué' | 'En attente';
-
-export interface SchoolSubscription {
-  id: string;
-  schoolId?: string; // Lien vers l'établissement si présent dans UnivPro
-  schoolName: string;
-  establishmentType: EstablishmentCategory;
-  directorName: string;
-  phone: string;
-  planDuration: SubscriptionPlanDuration;
-  studentCount: number;
-  monthlyAmount: number;
-  installFeeStatus: SubscriptionInstallStatus;
-  installFeeAmount?: number;
-  startDate: string;
-  endDate: string;
-  trialStartDate?: string;
-  trialEndDate?: string;
-  paidEndDate?: string;
-  status: SubscriptionStatus;
-}
-
-export interface AppDatabase {
+export interface ScolaProState {
+  version: number;
+  activeSchoolId: string;
+  superAdminPassword: string; // initial "1234", modifiable inside CEO ADM
+  superAdminRecoveryEmail: string;
   schools: School[];
-  users: UserAccount[];
-  classes: SchoolClass[];
-  subjects: Subject[];
-  teachers: Teacher[];
   students: Student[];
-  transactions: Transaction[];
+  teachers: Teacher[];
+  teacherSupplies: TeacherSupply[];
+  teacherLeaves: TeacherLeave[];
+  classes: Classroom[];
+  rooms: SchoolRoom[];
   grades: GradeEntry[];
-  scheduleSlots: ScheduleSlot[];
   attendance: AttendanceRecord[];
-  applications: OnlineApplication[];
-  contactRequests?: ContactRequest[];
-  subscriptions?: SchoolSubscription[];
+  payments: PaymentRecord[];
+  behaviorNotes: BehaviorNote[];
+  infirmary: InfirmaryRecord[];
+  detentions: DetentionRecord[];
+  homework: HomeworkItem[];
+  schedule: ScheduleSlot[];
+  events: SchoolEvent[];
+  chatMessages: ChatMessage[];
+  onlineRegistrations: OnlineRegistration[];
+  repairs: RepairItem[];
+  competitions: InterSchoolMatch[];
+  votedTeacherIds: Record<string, string>;
+  offlineMode: boolean;
+  offlineQueue: OfflineQueueItem[];
+  lastSyncedAt: string;
 }
-
-export type DashboardTab =
-  | 'dashboard'
-  | 'students'
-  | 'teachers'
-  | 'classes'
-  | 'finances'
-  | 'payments'
-  | 'receipts'
-  | 'expenses'
-  | 'grades'
-  | 'schedule'
-  | 'attendance'
-  | 'applications'
-  | 'accounts'
-  | 'schools'
-  | 'subscriptions';

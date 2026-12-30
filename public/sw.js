@@ -1,5 +1,5 @@
-const CACHE_VERSION = 'univpro-pwa-v2';
-const RUNTIME_CACHE = 'univpro-runtime-v2';
+const CACHE_VERSION = 'univpro-pwa-v3';
+const RUNTIME_CACHE = 'univpro-runtime-v3';
 
 const APP_SHELL_ASSETS = [
   '/',
@@ -19,7 +19,7 @@ self.addEventListener('install', (event) => {
       .then((cache) =>
         Promise.allSettled(
           APP_SHELL_ASSETS.map((url) =>
-            cache.add(new Request(url, {cache: 'reload'})).catch(() => null)
+            cache.add(new Request(url, { cache: 'reload' })).catch(() => null)
           )
         )
       )
@@ -49,7 +49,7 @@ self.addEventListener('message', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const {request} = event;
+  const { request } = event;
 
   if (request.method !== 'GET') return;
 
@@ -79,6 +79,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Manifeste toujours frais
+  if (url.pathname === '/manifest.webmanifest') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(async () => (await caches.match(request)) || Response.error())
+    );
+    return;
+  }
+
   // Polices Google Fonts : cache en priorité
   if (
     url.origin === 'https://fonts.googleapis.com' ||
@@ -98,7 +114,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Ressources de même origine : réseau en priorité avec repli cache hors ligne (évite les bundles périmés)
+  // Ressources de même origine : réseau en priorité avec repli cache hors ligne
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(request)

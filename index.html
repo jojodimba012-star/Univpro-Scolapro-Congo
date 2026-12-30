@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>CONGO-BRAZZAVILLE - UnivPro / ScolaPro</title>
-    <meta name="description" content="La plateforme de gestion scolaire pour le Congo-Brazzaville — UnivPro / ScolaPro (République du Congo)." />
-    <meta property="og:title" content="CONGO-BRAZZAVILLE - UnivPro / ScolaPro" />
-    <meta property="og:description" content="La plateforme de gestion scolaire pour le Congo-Brazzaville — République du Congo." />
+    <title>UnivPro — ScolaPro Congo | Gestion Scolaire &amp; Universitaire</title>
+    <meta name="description" content="UnivPro — ScolaPro Congo : plateforme complète pour Écoles, Universités, Instituts et Préscolaires en République du Congo (FCFA, Mobile Money, PDF officiels, mode hors-connexion)." />
+    <meta property="og:title" content="UnivPro — ScolaPro Congo" />
+    <meta property="og:description" content="Gère ton école, université, institut ou préscolaire autrement au Congo-Brazzaville." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#4F46E5" />
+    <meta name="theme-color" content="#0A1931" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -19,22 +19,9 @@
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
-  <body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-[#D4AF37]/30 selection:text-[#0A1931] dark:selection:text-white">
-    <script>
-      (function () {
-        try {
-          var mode = localStorage.getItem('univpro_theme_mode_v1') || 'light';
-          var isDark =
-            mode === 'dark' ||
-            (mode === 'auto' &&
-              window.matchMedia &&
-              window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (isDark) document.documentElement.classList.add('dark');
-        } catch (e) {}
-      })();
-    </script>
+  <body class="bg-[#05070B] text-slate-100 antialiased selection:bg-[#F5C518]/30 selection:text-[#0A1931]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

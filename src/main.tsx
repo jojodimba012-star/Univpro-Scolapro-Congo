@@ -1,6 +1,7 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
+import './hooks/usePWAInstall';
 import './index.css';
 
 document.title = 'CONGO-BRAZZAVILLE - UnivPro / ScolaPro';

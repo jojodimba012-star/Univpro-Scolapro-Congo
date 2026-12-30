@@ -1,27 +1,60 @@
-import {useEffect, useState} from 'react';
+import { useEffect, useState } from 'react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
-  userChoice: Promise<{outcome: 'accepted' | 'dismissed'; platform: string}>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+// Capture globale dès le chargement du module pour ne JAMAIS rater beforeinstallprompt
+let globalDeferredPrompt: BeforeInstallPromptEvent | null = null;
+let globalInstalled = false;
+const listeners = new Set<() => void>();
+
+function notifyListeners() {
+  listeners.forEach((fn) => fn());
+}
+
+function detectStandalone(): boolean {
+  if (typeof window === 'undefined') return false;
+  const standaloneMedia = window.matchMedia?.('(display-mode: standalone)').matches ?? false;
+  const fullscreenMedia = window.matchMedia?.('(display-mode: fullscreen)').matches ?? false;
+  const iosStandalone =
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+  return standaloneMedia || fullscreenMedia || iosStandalone;
+}
+
+if (typeof window !== 'undefined') {
+  globalInstalled = detectStandalone();
+
+  window.addEventListener('beforeinstallprompt', (e: Event) => {
+    e.preventDefault();
+    globalDeferredPrompt = e as BeforeInstallPromptEvent;
+    notifyListeners();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    globalInstalled = true;
+    globalDeferredPrompt = null;
+    notifyListeners();
+  });
 }
 
 export function usePWAInstall() {
-  const [deferredPrompt, setDeferredPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
+  const [isInstallable, setIsInstallable] = useState<boolean>(!!globalDeferredPrompt);
+  const [isInstalled, setIsInstalled] = useState<boolean>(
+    globalInstalled || detectStandalone()
+  );
   const [isIOS, setIsIOS] = useState(false);
   const [isSafari, setIsSafari] = useState(false);
 
   useEffect(() => {
-    const checkStandalone = () => {
-      const standaloneMedia = window.matchMedia('(display-mode: standalone)').matches;
-      const fullscreenMedia = window.matchMedia('(display-mode: fullscreen)').matches;
-      const iosStandalone =
-        (window.navigator as unknown as {standalone?: boolean}).standalone === true;
-      setIsInstalled(standaloneMedia || fullscreenMedia || iosStandalone);
+    const sync = () => {
+      setIsInstallable(!!globalDeferredPrompt);
+      setIsInstalled(globalInstalled || detectStandalone());
     };
 
-    checkStandalone();
+    sync();
+    listeners.add(sync);
 
     const ua = window.navigator.userAgent.toLowerCase();
     const iosDevice =
@@ -30,44 +63,41 @@ export function usePWAInstall() {
     setIsIOS(iosDevice);
     setIsSafari(/safari/.test(ua) && !/chrome|crios|fxios|edg/.test(ua));
 
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-
-    const handleAppInstalled = () => {
-      setIsInstalled(true);
-      setDeferredPrompt(null);
-    };
-
     const mediaQuery = window.matchMedia('(display-mode: standalone)');
-    const handleDisplayChange = () => checkStandalone();
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
+    const handleDisplayChange = () => {
+      globalInstalled = detectStandalone();
+      sync();
+    };
     mediaQuery.addEventListener('change', handleDisplayChange);
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
+      listeners.delete(sync);
       mediaQuery.removeEventListener('change', handleDisplayChange);
     };
   }, []);
 
   const install = async (): Promise<'accepted' | 'dismissed' | 'unavailable'> => {
-    if (!deferredPrompt) return 'unavailable';
-    await deferredPrompt.prompt();
-    const {outcome} = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') {
-      setIsInstalled(true);
-      setDeferredPrompt(null);
-      return 'accepted';
+    if (!globalDeferredPrompt) return 'unavailable';
+    const promptEvent = globalDeferredPrompt;
+    try {
+      await promptEvent.prompt();
+      const { outcome } = await promptEvent.userChoice;
+      if (outcome === 'accepted') {
+        globalInstalled = true;
+        globalDeferredPrompt = null;
+        notifyListeners();
+        return 'accepted';
+      }
+      return 'dismissed';
+    } catch {
+      globalDeferredPrompt = null;
+      notifyListeners();
+      return 'unavailable';
     }
-    return 'dismissed';
   };
 
   return {
-    isInstallable: !!deferredPrompt,
+    isInstallable,
     isInstalled,
     isIOS,
     isSafari,
