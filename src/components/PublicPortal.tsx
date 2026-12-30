@@ -308,26 +308,20 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({
         </div>
       </section>
 
-      {/* Quiet Footer - Espace CEO - Super Administrateur */}
+      {/* Pied de page discret */}
       <footer className="mt-auto bg-[#000000] text-[#CBD5E1] border-t border-[#D4AF37]/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex flex-col items-center justify-center gap-2 text-xs text-center">
           <div className="flex items-center gap-2">
             <Building2 className="w-4 h-4 text-[#FACC15]" />
             <span>UnivPro / ScolaPro Congo — Plateforme de gestion des écoles et instituts</span>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <span className="text-[#CBD5E1] font-semibold">
-              Espace CEO - Super Administrateur
-            </span>
-            <button
-              type="button"
-              onClick={onOpenCeoLogin}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-xl bg-[#FACC15] text-[#000000] font-bold hover:bg-[#EAB308] transition-colors cursor-pointer"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>Connexion CEO</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onOpenCeoLogin}
+            className="mt-1 text-[10px] leading-none tracking-widest text-neutral-400 opacity-30 hover:opacity-65 bg-transparent border-0 p-1 transition-opacity cursor-pointer select-none"
+          >
+            CEO ADM
+          </button>
         </div>
       </footer>
     </div>

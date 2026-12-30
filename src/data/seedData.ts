@@ -143,7 +143,7 @@ export const INITIAL_DATABASE: AppDatabase = {
       role: 'super_admin',
       fullName: 'Pasteur Josué (Super Admin)',
       identifier: 'superadmin@univpro.cg',
-      password: 'admin2026',
+      password: '1234',
     },
     // ISBFT
     {

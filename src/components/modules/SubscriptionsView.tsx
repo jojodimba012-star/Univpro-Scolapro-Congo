@@ -6,6 +6,9 @@ import {
   CheckCircle2,
   Clock,
   Crown,
+  Eye,
+  EyeOff,
+  KeyRound,
   Lock,
   Plus,
   ShieldAlert,
@@ -35,6 +38,7 @@ interface SubscriptionsViewProps {
   onUpdateSubscription: (sub: SchoolSubscription) => void;
   onAddSubscription: (sub: SchoolSubscription) => void;
   onToggleContactStatus?: (contactId: string) => void;
+  onUpdateSuperAdminPassword?: (newPassword: string, newRecoveryEmail?: string) => void;
 }
 
 interface ActivationFeedback {
@@ -53,6 +57,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   onUpdateSubscription,
   onAddSubscription,
   onToggleContactStatus,
+  onUpdateSuperAdminPassword,
 }) => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -101,6 +106,53 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
     useState<SubscriptionInstallStatus>('Non payé');
   const [installFeeAmount, setInstallFeeAmount] = useState<string>('25000');
   const [installDrafts, setInstallDrafts] = useState<Record<string, string>>({});
+
+  // Rubrique "Changer le mot de passe" Super Administrateur
+  const superAdminUser = db.users.find((u) => u.role === 'super_admin');
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [recoveryEmailDraft, setRecoveryEmailDraft] = useState(
+    superAdminUser?.identifier ?? 'superadmin@univpro.cg'
+  );
+  const [showPwdFields, setShowPwdFields] = useState(false);
+  const [pwdError, setPwdError] = useState('');
+  const [pwdSuccess, setPwdSuccess] = useState('');
+
+  const handleSaveSuperAdminPassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwdError('');
+    setPwdSuccess('');
+    if (!superAdminUser) {
+      setPwdError('Compte Super Administrateur introuvable.');
+      return;
+    }
+    if (!oldPassword || oldPassword !== superAdminUser.password) {
+      setPwdError('Ancien mot de passe incorrect.');
+      return;
+    }
+    const trimmedNew = newPassword.trim();
+    if (!trimmedNew || trimmedNew.length < 4) {
+      setPwdError('Le nouveau mot de passe doit contenir au moins 4 caractères.');
+      return;
+    }
+    if (trimmedNew !== confirmPassword.trim()) {
+      setPwdError('La confirmation ne correspond pas au nouveau mot de passe.');
+      return;
+    }
+    const trimmedEmail = recoveryEmailDraft.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setPwdError('Adresse e-mail de récupération invalide.');
+      return;
+    }
+    if (onUpdateSuperAdminPassword) {
+      onUpdateSuperAdminPassword(trimmedNew, trimmedEmail || undefined);
+    }
+    setOldPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPwdSuccess('Nouveau mot de passe enregistré avec succès. Il sera demandé lors de votre prochaine connexion.');
+  };
 
   const handleEstablishmentTypeChange = (nextType: EstablishmentCategory) => {
     setEstablishmentType(nextType);
@@ -892,6 +944,107 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Rubrique "Changer le mot de passe" Super Administrateur */}
+      <div className="bg-[#111111] rounded-2xl border border-[#D4AF37]/60 p-5 sm:p-6 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-base sm:text-lg font-bold text-[#FACC15] flex items-center gap-2">
+              <KeyRound className="w-5 h-5 shrink-0" />
+              <span>Changer le mot de passe</span>
+            </h3>
+            <p className="text-xs text-[#CBD5E1] mt-1">
+              Le nouveau mot de passe sera sauvegardé et demandé lors de la prochaine connexion Super Administrateur.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowPwdFields((prev) => !prev)}
+            className="min-h-[38px] px-3 rounded-xl border border-[#D4AF37]/50 text-[#FACC15] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#000000] cursor-pointer shrink-0"
+          >
+            {showPwdFields ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            <span>{showPwdFields ? 'Masquer' : 'Afficher'}</span>
+          </button>
+        </div>
+
+        {pwdError && (
+          <div className="p-3 rounded-xl bg-[#000000] border border-red-500/70 text-red-400 text-xs font-semibold">
+            {pwdError}
+          </div>
+        )}
+        {pwdSuccess && (
+          <div className="p-3 rounded-xl bg-[#000000] border border-emerald-500/70 text-emerald-400 text-xs font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{pwdSuccess}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSaveSuperAdminPassword} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                Ancien mot de passe *
+              </label>
+              <input
+                type={showPwdFields ? 'text' : 'password'}
+                required
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
+                placeholder="Ancien mot de passe"
+                className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                Nouveau mot de passe *
+              </label>
+              <input
+                type={showPwdFields ? 'text' : 'password'}
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Nouveau mot de passe"
+                className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                Confirmer nouveau mot de passe *
+              </label>
+              <input
+                type={showPwdFields ? 'text' : 'password'}
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirmer nouveau mot de passe"
+                className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="flex-1 max-w-md">
+              <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                E-mail de récupération (pour « Mot de passe oublié ? »)
+              </label>
+              <input
+                type="email"
+                value={recoveryEmailDraft}
+                onChange={(e) => setRecoveryEmailDraft(e.target.value)}
+                placeholder="votre@email.com"
+                className="w-full min-h-[46px] px-3 rounded-xl border border-[#D4AF37]/50 bg-[#000000] text-sm text-[#FFFFFF] placeholder-[#CBD5E1]/50 focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#000000] text-sm font-extrabold transition-colors cursor-pointer shadow-sm shrink-0"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>Enregistrer</span>
+            </button>
+          </div>
+        </form>
+      </div>
 
       {/* Modal ajout d'un nouvel abonnement établissement */}
       {isAddOpen && (

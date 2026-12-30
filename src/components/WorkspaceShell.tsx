@@ -118,6 +118,7 @@ interface WorkspaceShellProps {
   onCreateStaffAccount: (user: UserAccount, newTeacher?: Teacher) => void;
   onSaveStudentAccount: (student: Student, identifier: string, password: string) => void;
   onToggleBlockStudentAccount: (userId: string) => void;
+  onUpdateSuperAdminPassword?: (newPassword: string, newRecoveryEmail?: string) => void;
   initialTab?: DashboardTab;
 }
 
@@ -258,6 +259,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   onCreateStaffAccount,
   onSaveStudentAccount,
   onToggleBlockStudentAccount,
+  onUpdateSuperAdminPassword,
   initialTab = 'dashboard',
 }) => {
   const role = currentUser.role;
@@ -557,6 +559,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               onUpdateSubscription={onUpdateSubscription}
               onAddSubscription={onAddSubscription}
               onToggleContactStatus={onToggleContactStatus}
+              onUpdateSuperAdminPassword={onUpdateSuperAdminPassword}
             />
           ) : (
             <>

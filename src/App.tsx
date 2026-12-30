@@ -640,6 +640,26 @@ export default function App() {
     }));
   };
 
+  const handleUpdateSuperAdminPassword = (
+    newPassword: string,
+    newRecoveryEmail?: string
+  ) => {
+    setDb((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.role === 'super_admin'
+          ? {
+              ...u,
+              password: newPassword,
+              ...(newRecoveryEmail && newRecoveryEmail.trim()
+                ? {identifier: newRecoveryEmail.trim()}
+                : {}),
+            }
+          : u
+      ),
+    }));
+  };
+
   const handleUpdateSubscription = (sub: SchoolSubscription) => {
     setDb((prev) => ({
       ...prev,
@@ -861,6 +881,7 @@ export default function App() {
           onCreateStaffAccount={handleCreateStaffAccount}
           onSaveStudentAccount={handleSaveStudentAccount}
           onToggleBlockStudentAccount={handleToggleBlockStudentAccount}
+          onUpdateSuperAdminPassword={handleUpdateSuperAdminPassword}
           initialTab={workspaceInitialTab}
         />
         </>
@@ -902,14 +923,9 @@ export default function App() {
               }
             }}
             onOpenCeoLogin={() => {
-              if (currentUser && currentUser.role === 'super_admin') {
-                setWorkspaceInitialTab('subscriptions');
-                setViewMode('workspace');
-              } else {
-                setLoginDefaultRole('super_admin');
-                setLoginDefaultSchool('all');
-                setIsLoginOpen(true);
-              }
+              setLoginDefaultRole('super_admin');
+              setLoginDefaultSchool('all');
+              setIsLoginOpen(true);
             }}
             onOpenContact={(offerSummary) => {
               setContactOfferSummary(offerSummary);
@@ -928,6 +944,7 @@ export default function App() {
         defaultRole={loginDefaultRole}
         customEstablishments={customEstablishments}
         onLoginSuccess={handleLoginSuccess}
+        onResetSuperAdminPassword={(newPwd) => handleUpdateSuperAdminPassword(newPwd)}
       />
 
       <ContactModal

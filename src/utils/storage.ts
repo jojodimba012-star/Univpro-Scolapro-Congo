@@ -146,7 +146,11 @@ export function loadDatabase(): AppDatabase {
       .filter((u) => u.id !== 'u-moto-parent')
       .map((u) => {
         if (u.id === 'u-sa' && u.role === 'super_admin') {
-          return {...u, fullName: 'Pasteur Josué (Super Admin)'};
+          return {
+            ...u,
+            fullName: 'Pasteur Josué (Super Admin)',
+            password: u.password === 'admin2026' || !u.password ? '1234' : u.password,
+          };
         }
         if (u.schoolId === 'motomoto' && u.identifier.toLowerCase().includes('petitsanges')) {
           return seedMotoUsers.find((su) => su.id === u.id) ?? u;
