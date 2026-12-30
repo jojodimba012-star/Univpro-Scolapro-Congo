@@ -63,16 +63,24 @@ export function usePWAInstall() {
     setIsIOS(iosDevice);
     setIsSafari(/safari/.test(ua) && !/chrome|crios|fxios|edg/.test(ua));
 
-    const mediaQuery = window.matchMedia('(display-mode: standalone)');
+    const mediaQuery = window.matchMedia?.('(display-mode: standalone)');
     const handleDisplayChange = () => {
       globalInstalled = detectStandalone();
       sync();
     };
-    mediaQuery.addEventListener('change', handleDisplayChange);
+    if (mediaQuery?.addEventListener) {
+      mediaQuery.addEventListener('change', handleDisplayChange);
+    } else if (mediaQuery?.addListener) {
+      mediaQuery.addListener(handleDisplayChange);
+    }
 
     return () => {
       listeners.delete(sync);
-      mediaQuery.removeEventListener('change', handleDisplayChange);
+      if (mediaQuery?.removeEventListener) {
+        mediaQuery.removeEventListener('change', handleDisplayChange);
+      } else if (mediaQuery?.removeListener) {
+        mediaQuery.removeListener(handleDisplayChange);
+      }
     };
   }, []);
 

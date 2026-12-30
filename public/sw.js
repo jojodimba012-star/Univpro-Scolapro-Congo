@@ -1,5 +1,5 @@
-const CACHE_VERSION = 'univpro-pwa-v3';
-const RUNTIME_CACHE = 'univpro-runtime-v3';
+const CACHE_VERSION = 'univpro-pwa-v4';
+const RUNTIME_CACHE = 'univpro-runtime-v4';
 
 const APP_SHELL_ASSETS = [
   '/',
@@ -11,6 +11,9 @@ const APP_SHELL_ASSETS = [
   '/pwa-512x512.png',
   '/pwa-maskable-512x512.png',
 ];
+
+const MEDIA_EXT_REGEX = /\.(mp4|webm|mov|m4v|mp3|wav|ogg|aac)$/i;
+const DEV_PATH_PREFIXES = ['/@vite/', '/@react-refresh', '/@fs/', '/src/', '/node_modules/', '/api/'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -53,27 +56,33 @@ self.addEventListener('fetch', (event) => {
 
   if (request.method !== 'GET') return;
 
+  // Ne JAMAIS intercepter les requêtes vidéo/audio ou Range (206 Partial Content)
+  if (request.headers.has('range')) return;
+
   const url = new URL(request.url);
 
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
-
-  if (url.pathname.startsWith('/api/')) return;
+  if (MEDIA_EXT_REGEX.test(url.pathname)) return;
+  if (DEV_PATH_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return;
 
   // Navigation SPA : réseau en priorité avec repli hors ligne sur index.html
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response && response.ok) {
+          if (response && response.status === 200 && response.type === 'basic') {
             const copy = response.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put('/index.html', copy));
+            caches
+              .open(CACHE_VERSION)
+              .then((cache) => cache.put('/index.html', copy))
+              .catch(() => {});
           }
           return response;
         })
         .catch(async () => {
           const cached = await caches.match('/index.html');
           if (cached) return cached;
-          return (await caches.match('/')) || Response.error();
+          return (await caches.match('/')) || new Response('Hors ligne', { status: 503 });
         })
     );
     return;
@@ -84,13 +93,16 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response && response.ok) {
+          if (response && response.status === 200 && response.type === 'basic') {
             const copy = response.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+            caches
+              .open(CACHE_VERSION)
+              .then((cache) => cache.put(request, copy))
+              .catch(() => {});
           }
           return response;
         })
-        .catch(async () => (await caches.match(request)) || Response.error())
+        .catch(async () => (await caches.match(request)) || new Response('', { status: 503 }))
     );
     return;
   }
@@ -101,32 +113,38 @@ self.addEventListener('fetch', (event) => {
     url.origin === 'https://fonts.gstatic.com'
   ) {
     event.respondWith(
-      caches.open(RUNTIME_CACHE).then(async (cache) => {
-        const cached = await cache.match(request);
-        if (cached) return cached;
-        const response = await fetch(request);
-        if (response && (response.ok || response.type === 'opaque')) {
-          cache.put(request, response.clone());
-        }
-        return response;
-      })
+      caches
+        .open(RUNTIME_CACHE)
+        .then(async (cache) => {
+          const cached = await cache.match(request);
+          if (cached) return cached;
+          const response = await fetch(request);
+          if (response && (response.status === 200 || response.type === 'opaque')) {
+            cache.put(request, response.clone()).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() => fetch(request))
     );
     return;
   }
 
-  // Ressources de même origine : réseau en priorité avec repli cache hors ligne
+  // Ressources statiques de même origine (uniquement réponses 200 complètes)
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response && response.ok && response.type === 'basic') {
+          if (response && response.status === 200 && response.type === 'basic') {
             const copy = response.clone();
-            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+            caches
+              .open(RUNTIME_CACHE)
+              .then((cache) => cache.put(request, copy))
+              .catch(() => {});
           }
           return response;
         })
         .catch(async () => {
-          return (await caches.match(request)) || Response.error();
+          return (await caches.match(request)) || new Response('', { status: 503 });
         })
     );
   }

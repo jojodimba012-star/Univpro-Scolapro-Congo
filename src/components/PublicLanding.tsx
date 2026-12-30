@@ -5,7 +5,6 @@ import {
   Building2,
   Check,
   CheckCircle2,
-  Download,
   Eye,
   Film,
   FolderOpen,
@@ -170,9 +169,13 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
   const pwa = usePWAInstall();
   const [installModal, setInstallModal] = useState<null | 'ios' | 'android'>(null);
 
-  const handleInstallAndroid = async () => {
+  const handleDownloadApp = async () => {
     if (pwa.isInstalled) {
       onToast('Application déjà installée.');
+      return;
+    }
+    if (pwa.isIOS) {
+      setInstallModal('ios');
       return;
     }
     const result = await pwa.install();
@@ -185,14 +188,6 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
       return;
     }
     setInstallModal('android');
-  };
-
-  const handleInstallIOS = () => {
-    if (pwa.isInstalled) {
-      onToast('Application déjà installée.');
-      return;
-    }
-    setInstallModal('ios');
   };
 
   const featuredSchools = schools.filter((s) =>
@@ -265,14 +260,6 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
     setCeoPassword('');
     setCeoError('');
     onToast('Nouveau mot de passe Super Admin enregistré.');
-  };
-
-  const handleDownloadVideo = () => {
-    const a = document.createElement('a');
-    a.href = MEDIA.promoVideoUrl;
-    a.download = 'UnivPro-ScolaPro-Congo.mp4';
-    a.click();
-    onToast('Téléchargement de la vidéo MP4 lancé.');
   };
 
   return (
@@ -355,7 +342,7 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
                   poster={MEDIA.promoPosterUrl}
                   controls
                   playsInline
-                  preload="metadata"
+                  preload="none"
                   onError={() => setVideoError(true)}
                   className="block h-full w-full object-cover"
                 >
@@ -368,30 +355,30 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
               Gère ton école autrement
             </p>
 
-            <p className="mx-auto mt-3 max-w-xl text-center text-[17px] leading-relaxed text-slate-100">
+            <div className="mt-5 flex justify-center">
+              {pwa.isInstalled ? (
+                <button
+                  type="button"
+                  disabled
+                  className="flex w-full max-w-md items-center justify-center gap-2 rounded-2xl border-2 border-emerald-500/60 bg-[#033A22] px-6 py-4 text-center text-[18px] font-extrabold text-[#34D399]"
+                >
+                  <CheckCircle2 className="h-6 w-6 shrink-0" />
+                  <span>Application déjà installée</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleDownloadApp}
+                  className="flex w-full max-w-md items-center justify-center rounded-2xl bg-[#FFD700] px-6 py-4 text-center text-[18px] font-extrabold text-[#05070B] shadow-lg transition hover:bg-[#FFE44D] active:scale-[0.99]"
+                >
+                  <span>📥 Télécharger l&apos;application</span>
+                </button>
+              )}
+            </div>
+
+            <p className="mx-auto mt-5 max-w-xl text-center text-[17px] leading-relaxed text-slate-100">
               Découvre comment UnivPro ScolaPro gère ton école, tes élèves, tes frais, tes notes, tout en 1 clic.
             </p>
-
-            <div className="mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setSubOffer('OFFRE 1 — POUR LES ÉCOLES (Primaire, Collège, Lycée)');
-                  setSubOpen(true);
-                }}
-                className="w-full rounded-xl bg-[#FFD700] px-6 py-4 text-center text-[17px] font-extrabold text-[#05070B] shadow-lg transition hover:bg-[#FFE44D] sm:w-auto"
-              >
-                Je veux m&apos;abonner
-              </button>
-              <button
-                type="button"
-                onClick={handleDownloadVideo}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#FFD700]/50 bg-[#0A1D42] px-5 py-4 text-center text-[17px] font-bold text-[#FFD700] transition hover:bg-[#112C5E] sm:w-auto"
-              >
-                <Download className="h-5 w-5" />
-                Télécharger la vidéo (MP4)
-              </button>
-            </div>
           </div>
         </section>
 
@@ -611,36 +598,6 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
           <p className="mx-auto mt-3 max-w-xl text-[16px] leading-relaxed text-white">
             Application autonome UnivPro ScolaPro - Installe-la directement sur ton téléphone, sans passer par Play Store.
           </p>
-
-          {pwa.isInstalled ? (
-            <div className="mt-5">
-              <button
-                type="button"
-                disabled
-                className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-emerald-500/60 bg-[#033A22] px-5 py-4 text-center text-[18px] font-extrabold text-[#34D399]"
-              >
-                <CheckCircle2 className="h-6 w-6 shrink-0" />
-                <span>Application déjà installée</span>
-              </button>
-            </div>
-          ) : (
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={handleInstallIOS}
-                className="flex min-h-[64px] items-center justify-center rounded-2xl border-2 border-[#FFD700] bg-[#05070B] px-3 py-3.5 text-center text-[17px] font-extrabold leading-snug text-white transition hover:bg-[#11192A]"
-              >
-                <span>🍎 Télécharger pour iOS</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleInstallAndroid}
-                className="flex min-h-[64px] items-center justify-center rounded-2xl bg-[#FFD700] px-3 py-3.5 text-center text-[17px] font-extrabold leading-snug text-[#05070B] shadow-lg transition hover:bg-[#FFE44D]"
-              >
-                <span>🤖 Télécharger pour Android</span>
-              </button>
-            </div>
-          )}
 
           <p className="mt-4 text-[14px] leading-relaxed text-slate-400">
             Application autonome - Pas encore sur Play Store

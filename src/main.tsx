@@ -1,16 +1,60 @@
 import React from 'react';
-import {createRoot} from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import './hooks/usePWAInstall';
 import './index.css';
 
 document.title = 'CONGO-BRAZZAVILLE - UnivPro / ScolaPro';
 
-// Enregistre le Service Worker /sw.js pour l'installation PWA et l'utilisation hors ligne
-if ('serviceWorker' in navigator) {
+function setupServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+
+  let isInIframe = false;
+  try {
+    isInIframe = window.self !== window.top;
+  } catch {
+    isInIframe = true;
+  }
+
+  const host = window.location.hostname || '';
+  const isPreviewOrDev =
+    import.meta.env.DEV ||
+    isInIframe ||
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.startsWith('ais-dev-') ||
+    host.startsWith('ais-pre-');
+
+  if (isPreviewOrDev) {
+    // Dans l'aperçu Google AI Studio / iframe / dev : désactive le Service Worker
+    // pour éviter tout blocage, cache obsolète ou plantage écran gris.
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) => {
+        registrations.forEach((registration) => {
+          registration.unregister().catch(() => {});
+        });
+      })
+      .catch(() => {});
+
+    if ('caches' in window) {
+      caches
+        .keys()
+        .then((keys) => {
+          keys
+            .filter((k) => k.startsWith('univpro-'))
+            .forEach((k) => caches.delete(k).catch(() => {}));
+        })
+        .catch(() => {});
+    }
+    return;
+  }
+
+  // En production autonome (ex. Vercel) : enregistre le Service Worker /sw.js
   window.addEventListener('load', () => {
     navigator.serviceWorker
-      .register('/sw.js', {scope: '/'})
+      .register('/sw.js', { scope: '/' })
       .then((registration) => {
         registration.addEventListener('updatefound', () => {
           const installing = registration.installing;
@@ -28,4 +72,13 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+setupServiceWorker();
+
+const rootEl = document.getElementById('root');
+if (rootEl) {
+  createRoot(rootEl).render(
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  );
+}
